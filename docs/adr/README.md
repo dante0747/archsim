@@ -163,3 +163,4 @@ what the repository shows.
 | [0119](0119-one-knee-the-highest-load-that-meets-the-objectives.md) | One knee: the highest load that meets the objectives | Proposed | 2026-11-29 |
 | [0120](0120-end-a-run-at-a-budget-of-events-and-calls-in-flight.md) | End a run at a budget of events and calls in flight | Proposed | 2026-11-29 |
 | [0121](0121-run-a-periodic-loop-at-most-ten-times-a-second.md) | Run a periodic loop at most ten times a second | Proposed | 2026-11-29 |
+| [0122](0122-require-one-ci-result-and-a-green-run-before-a-release.md) | Require one CI result, and a green run before a release | Proposed | 2026-11-29 |

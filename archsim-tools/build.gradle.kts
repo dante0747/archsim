@@ -13,7 +13,8 @@ dependencies {
     // the price refresh rounds, reads and writes JSON as scripts/prices did in Python
     implementation(project(":archsim-engine"))
     implementation(libs.picocli)
-    // the archsim-check action's test reads the step it runs from action.yml
+    // the workflows' tests read the workflows, and the archsim-check action's test the step it
+    // runs from action.yml
     testImplementation(libs.snakeyaml)
 }
 
@@ -29,11 +30,12 @@ tasks.named<JavaExec>("run") {
 }
 
 tasks.test {
-    // the CI rules' tests read ci.yml, the action's test runs its step from action.yml, the
-    // hook's tests run the hook, and the release's tests check release.yml against the version
-    // and compose's images, so a change to any of them reruns them. The rules' tests also check
-    // that every path a rule names exists, which depends on the whole tree: a path deleted
-    // elsewhere is caught on the next full run.
+    // the CI rules' tests and the workflows' tests read ci.yml and run its result check, the
+    // action's test runs its step from action.yml, the hook's tests run the hook, and the release's
+    // tests run release.yml's CI check and check the workflow against the version and compose's
+    // images, so a change to any of them reruns them. The rules' tests also check that every path
+    // a rule names exists, which depends on the whole tree: a path deleted elsewhere is caught on
+    // the next full run.
     systemProperty("archsim.repoRoot", rootDir.absolutePath)
     inputs.file(rootDir.resolve(".githooks/commit-msg")).withPropertyName("commitMsgHook")
         .withPathSensitivity(PathSensitivity.RELATIVE)
