@@ -67,38 +67,39 @@ class UpgradesTests {
 		Upgraded upgraded = Upgrades.toCurrent(document("1.5"));
 		assertThat(upgraded.notes()).containsExactly("migrated schema 1.5 -> 1.6", "migrated schema 1.6 -> 1.7",
 				"migrated schema 1.7 -> 1.8", "migrated schema 1.8 -> 1.9", "migrated schema 1.9 -> 1.10",
-				"migrated schema 1.10 -> 1.11");
-		assertThat(upgraded.document().get("schemaVersion").stringValue()).isEqualTo("1.11");
+				"migrated schema 1.10 -> 1.11", "migrated schema 1.11 -> 1.12");
+		assertThat(upgraded.document().get("schemaVersion").stringValue()).isEqualTo("1.12");
 		assertThat(upgraded.document().get("workload")).isEqualTo(JSON.readTree("{\"rps\": 5}"));
 	}
 
 	@Test
 	void toCurrent_currentDocument_isLeftAsItIs() {
-		Upgraded upgraded = Upgrades.toCurrent(document("1.11"));
+		Upgraded upgraded = Upgrades.toCurrent(document("1.12"));
 		assertThat(upgraded.notes()).isEmpty();
-		assertThat(upgraded.document()).isEqualTo(document("1.11"));
+		assertThat(upgraded.document()).isEqualTo(document("1.12"));
 	}
 
 	@Test
 	void toCurrent_aSchemaOnePointSevenDocumentWithoutAnArchitecture_changesOnlyItsVersion() {
 		Upgraded upgraded = Upgrades.toCurrent(document("1.7"));
 
-		assertThat(upgraded.document()).isEqualTo(document("1.11"));
+		assertThat(upgraded.document()).isEqualTo(document("1.12"));
 	}
 
 	@Test
 	void toCurrent_aSchemaOnePointNineDocumentWithoutAnArchitecture_changesOnlyItsVersion() {
 		Upgraded upgraded = Upgrades.toCurrent(document("1.9"));
 
-		assertThat(upgraded.notes()).containsExactly("migrated schema 1.9 -> 1.10", "migrated schema 1.10 -> 1.11");
-		assertThat(upgraded.document()).isEqualTo(document("1.11"));
+		assertThat(upgraded.notes()).containsExactly("migrated schema 1.9 -> 1.10", "migrated schema 1.10 -> 1.11",
+				"migrated schema 1.11 -> 1.12");
+		assertThat(upgraded.document()).isEqualTo(document("1.12"));
 	}
 
 	@Test
 	void toCurrent_aDesignBeforeOnePointEleven_pinsItsVcpusToWholeCores() {
 		Upgraded upgraded = Upgrades.toCurrent(design("1.10", ""));
 
-		assertThat(upgraded.document()).isEqualTo(design("1.11", "\"siblingSpeed\": 1, "));
+		assertThat(upgraded.document()).isEqualTo(design("1.12", "\"siblingSpeed\": 1, "));
 	}
 
 	@Test
@@ -132,9 +133,9 @@ class UpgradesTests {
 
 	@Test
 	void toCurrent_aCurrentDesign_isNotPinned() {
-		Upgraded upgraded = Upgrades.toCurrent(design("1.11", ""));
+		Upgraded upgraded = Upgrades.toCurrent(design("1.12", ""));
 
-		assertThat(upgraded.document()).isEqualTo(design("1.11", ""));
+		assertThat(upgraded.document()).isEqualTo(design("1.12", ""));
 	}
 
 	@Test
@@ -187,7 +188,7 @@ class UpgradesTests {
 
 	@Test
 	void toCurrent_anApiPricedAtZeroInTheCurrentSchema_keepsItsPrice() {
-		JsonNode input = JSON.readTree(api("1.11", "\"costPerMillionRequests\": 0"));
+		JsonNode input = JSON.readTree(api("1.12", "\"costPerMillionRequests\": 0"));
 
 		Upgraded upgraded = Upgrades.toCurrent(input);
 
@@ -206,7 +207,7 @@ class UpgradesTests {
 		JsonNode input = JSON.readTree("{\"schemaVersion\": 1.6}");
 		assertThat(Upgrades.toCurrent(input).notes()).containsExactly("migrated schema 1.6 -> 1.7",
 				"migrated schema 1.7 -> 1.8", "migrated schema 1.8 -> 1.9", "migrated schema 1.9 -> 1.10",
-				"migrated schema 1.10 -> 1.11");
+				"migrated schema 1.10 -> 1.11", "migrated schema 1.11 -> 1.12");
 	}
 
 	@Test
@@ -227,8 +228,8 @@ class UpgradesTests {
 			{"schemaVersion": "one"}   | 'one' is not a valid schemaVersion
 			{"schemaVersion": ""}      | '' is not a valid schemaVersion
 			{"schemaVersion": true}    | 'True' is not a valid schemaVersion
-			{"schemaVersion": "0.9"}   | no migration path from schema 0.9 to 1.11
-			{"schemaVersion": "1.3.0"} | no migration path from schema 1.3.0 to 1.11
+			{"schemaVersion": "0.9"}   | no migration path from schema 0.9 to 1.12
+			{"schemaVersion": "1.3.0"} | no migration path from schema 1.3.0 to 1.12
 			""")
 	void toCurrent_documentItCannotUpgrade_isRefusedSayingWhy(String input, String message) {
 		assertThatThrownBy(() -> Upgrades.toCurrent(JSON.readTree(input))).isInstanceOf(UpgradeException.class)
@@ -236,11 +237,11 @@ class UpgradesTests {
 	}
 
 	@ParameterizedTest(name = "schema {0}")
-	@ValueSource(strings = { "1.12", "1.11.0" })
+	@ValueSource(strings = { "1.13", "1.12.0" })
 	void toCurrent_newerSchema_isRefusedAskingForANewerArchSim(String version) {
 		JsonNode input = JSON.readTree("{\"schemaVersion\": \"%s\"}".formatted(version));
 		assertThatThrownBy(() -> Upgrades.toCurrent(input)).isInstanceOf(UpgradeException.class)
-			.hasMessage("this document uses schema %s, newer than the supported 1.11. Upgrade ArchSim to open it."
+			.hasMessage("this document uses schema %s, newer than the supported 1.12. Upgrade ArchSim to open it."
 				.formatted(version));
 	}
 

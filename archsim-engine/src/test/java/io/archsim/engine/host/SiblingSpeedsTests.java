@@ -246,7 +246,7 @@ class SiblingSpeedsTests {
 	 */
 	private static ObjectNode json(String nodes, String architecture, String pricing) {
 		return (ObjectNode) JSON.readTree("""
-				{"schemaVersion": "1.11", "kind": "archsim.architecture", "metadata": {"name": "vcpus"},
+				{"schemaVersion": "1.12", "kind": "archsim.architecture", "metadata": {"name": "vcpus"},
 				 "architecture": {%s"nodes": [{"id": "clients", "type": "traffic_source"}, %s], "edges": []},
 				 "pricing": %s}""".formatted(architecture, nodes, pricing));
 	}

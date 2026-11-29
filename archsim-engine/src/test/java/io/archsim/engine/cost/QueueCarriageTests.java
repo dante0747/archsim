@@ -307,7 +307,7 @@ class QueueCarriageTests {
 		}
 
 		private ObjectNode design() {
-			ObjectNode design = NODES.objectNode().put("schemaVersion", "1.11").put("kind", "archsim.architecture");
+			ObjectNode design = NODES.objectNode().put("schemaVersion", "1.12").put("kind", "archsim.architecture");
 			design.putObject("metadata").put("name", ORDERS);
 			ObjectNode architecture = design.putObject("architecture");
 			architecture.putArray("nodes").addAll(this.parts.values());
