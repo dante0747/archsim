@@ -13,12 +13,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Which CI jobs a change needs ({@link Rules}). The repository is private, so every CI
- * minute is billed: CI's {@code changes} job runs this on the files a pull request or a
- * push changes, and the jobs none of them can affect are skipped. A change to CI itself,
- * a run started by hand and a push without a usable base (a new branch, or history that
- * was rewritten) run every job. {@code Commit messages} always runs and is not decided
- * here. It uses the JDK alone, so that the job runs it from source:
+ * Which CI jobs a change needs ({@link Rules}), so that a run takes no longer than the
+ * change needs: CI's {@code changes} job runs this on the files a pull request or a push
+ * changes, and the jobs none of them can affect are skipped. A change to CI itself, a run
+ * started by hand and a push without a usable base (a new branch, or history that was
+ * rewritten) run every job. {@code Commit messages} always runs and is not decided here.
+ * It uses the JDK alone, so that the job runs it from source:
  *
  * <pre>
  * java archsim-tools/src/main/java/io/archsim/tools/changes/ChangedParts.java --base BASE --head HEAD
@@ -36,15 +36,16 @@ public final class ChangedParts {
 
 			Which CI jobs a change needs: the jobs that one of its changed files can affect.
 
-			The repository is private, so every CI minute is billed. CI's `changes` job runs this on the
-			files a pull request or a push changes, and the jobs none of them can affect are skipped. A path
-			no rule names runs every job, so a new folder is tested until it has a rule. So do a change to
-			CI itself, a run started by hand, and a push without a usable base (a new branch, or history
-			that was rewritten). `Commit messages` always runs and is not decided here.
+			A run takes no longer than the change needs: CI's `changes` job runs this on the files a pull
+			request or a push changes, and the jobs none of them can affect are skipped. A path no rule
+			names runs every job, so a new folder is tested until it has a rule. So do a change to CI
+			itself, a run started by hand, and a push without a usable base (a new branch, or history that
+			was rewritten). `Commit messages` always runs and is not decided here.
 
-			When a test starts reading a file outside its own part of the repository (the Java tests read
-			docs/assumptions.md, parity/fixtures and examples/), add that file or its folder to
-			Rules.STANDARD, or a change to it alone will not run the test.
+			When a test starts reading a file outside its own part of the repository, list it where its
+			tests list what they read (a module's readsFromTheRepository, or the web app's
+			src/test/repository-reads.txt) and give it a rule in Rules.STANDARD that runs its job: the
+			rules' tests hold the rules to those lists.
 
 			    java archsim-tools/src/main/java/io/archsim/tools/changes/ChangedParts.java --base BASE --head HEAD
 			    java archsim-tools/src/main/java/io/archsim/tools/changes/ChangedParts.java --all --github-output FILE

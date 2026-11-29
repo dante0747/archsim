@@ -9,11 +9,13 @@ import java.util.Set;
 /**
  * The paths CI knows and the jobs a change to each needs. The first rule that covers a
  * changed file decides which jobs it needs; a path no rule names runs every job, so a new
- * folder is tested until it has a rule. When a test starts reading a file outside its own
- * part of the repository (the Java tests read {@code docs/assumptions.md},
- * {@code parity/fixtures} and {@code examples/}), add that file or its folder here, or a
- * change to it alone will not run the test. A change that deletes a file also runs the
- * website's job, wherever the file is: the docs may link to it.
+ * folder is tested until it has a rule. A test that reads a file outside its own part of
+ * the repository needs a rule here that runs its job, or a change to that file alone will
+ * not run it: the tests list what they read, and {@code RulesTests} holds these rules to
+ * the lists (each module's {@code readsFromTheRepository} for the Java job, ADR-0123, and
+ * {@code apps/web/src/test/repository-reads.txt} for the Web job, ADR-0124); the other
+ * jobs' rules are kept by hand. A change that deletes a file also runs the website's job,
+ * wherever the file is: the docs may link to it.
  */
 final class Rules {
 
@@ -25,6 +27,12 @@ final class Rules {
 	private static final Set<Job> JAVA = Set.of(Job.JAVA, Job.E2E);
 
 	private static final Set<Job> JAVA_ONLY = Set.of(Job.JAVA);
+
+	/** A file the web app's tests read outside the web app. */
+	private static final Set<Job> WEB_ONLY = Set.of(Job.WEB);
+
+	/** The web app, whose *.site.tsx routes are the website. */
+	private static final Set<Job> WEB_APP = Set.of(Job.WEB, Job.E2E, Job.SITE);
 
 	/**
 	 * What the website is built from (ADR-0078): its build fails on a broken link, which
@@ -58,25 +66,33 @@ final class Rules {
 		// archsim-tools' ArchsimCheckActionTests runs its check step, and
 		// the archsim-check job tests its comment and runs it
 		.rule(".github/actions/", Set.of(Job.JAVA, Job.ARCHSIM_CHECK))
-		// the Java harness's tests read its cpuset loop
-		.rule(".github/workflows/benchmark.yml", JAVA_ONLY)
+		// the Java harness's tests read its cpuset loop, and the accuracy
+		// page's test its cpusets
+		.rule(".github/workflows/benchmark.yml", union(JAVA_ONLY, WEB_ONLY))
 		// the tooling's tests check the release workflow's check of its tag
 		// (ADR-0077)
 		.rule(".github/workflows/release.yml", JAVA_ONLY)
 		.rule(".github/", NONE)
-		// The web app, whose *.site.tsx routes are the website. The Java
-		// harness's ReportParityTests compares the accuracy page's copy with
-		// docs/validation/. archsim-engine's GeneratedFileTests checks the
-		// fixtures that `./gradlew :archsim-engine:generate` writes from the
-		// starter; archsim-model's DesignDocumentsTests reads the starter too.
-		.rule("apps/web/src/data/accuracy.json", Set.of(Job.WEB, Job.E2E, Job.JAVA, Job.SITE))
+		// The web app. The Java harness's ReportParityTests compares the
+		// accuracy page's copy with docs/validation/. archsim-engine's
+		// GeneratedFileTests checks the files `./gradlew :archsim-engine:generate`
+		// writes (the fixtures, the breaking-point cases, the landing page's
+		// run) from the starter; archsim-model's DesignDocumentsTests reads the
+		// starter too. The website's home page shows the catalog; only the
+		// sweep's tests read the breaking-point cases.
+		.rule("apps/web/src/data/accuracy.json", union(WEB_APP, JAVA_ONLY))
+		.rule("apps/web/src/data/landing-run.json", union(WEB_APP, JAVA_ONLY))
 		.rule("apps/web/src/test/fixtures/starter.json", WEB_FIXTURES)
-		.rule("apps/web/src/test/fixtures/catalog.json", WEB_FIXTURES)
+		.rule("apps/web/src/test/fixtures/catalog.json", union(WEB_FIXTURES, SITE))
 		.rule("apps/web/src/test/fixtures/analysis-starter.json", WEB_FIXTURES)
+		.rule("apps/web/src/test/fixtures/sweep-cases.json", union(WEB_ONLY, JAVA_ONLY))
+		// the files outside the web app its tests may read: its tests' setup
+		// holds them to the list, and RulesTests holds these rules to it
+		.rule("apps/web/src/test/repository-reads.txt", union(WEB_ONLY, JAVA_ONLY))
 		// the end-to-end launcher: the Java tests check the worker's
 		// command line in it
 		.rule("apps/web/e2e/api-server.mjs", Set.of(Job.WEB, Job.JAVA, Job.E2E))
-		.rule("apps/web/", Set.of(Job.WEB, Job.E2E, Job.SITE))
+		.rule("apps/web/", WEB_APP)
 		// The Java build. The black-box API tests, the command line, the MCP
 		// server, the harness and the tooling are not part of the app the
 		// end-to-end tests run.
@@ -88,6 +104,14 @@ final class Rules {
 		.rule("archsim-benchmarks/", JAVA_ONLY)
 		// the tooling, whose tests the Java build runs
 		.rule("archsim-tools/", JAVA_ONLY)
+		// the privacy page's facts and the API's request body limit, which
+		// the web app's tests check against the app's sources
+		.rule("archsim-app/src/main/java/io/archsim/app/access/BrowserCsrf.java", union(JAVA, WEB_ONLY))
+		.rule("archsim-app/src/main/java/io/archsim/app/access/Principal.java", union(JAVA, WEB_ONLY))
+		.rule("archsim-app/src/main/java/io/archsim/app/config/ArchsimProperties.java", union(JAVA, WEB_ONLY))
+		.rule("archsim-app/src/main/java/io/archsim/app/signin/BrowserCookie.java", union(JAVA, WEB_ONLY))
+		.rule("archsim-app/src/main/java/io/archsim/app/signin/Guests.java", union(JAVA, WEB_ONLY))
+		.rule("archsim-app/src/main/java/io/archsim/app/signin/StateCookies.java", union(JAVA, WEB_ONLY))
 		.rule("archsim-app/", JAVA)
 		.rule("archsim-engine/", union(JAVA, CHECK_ACTION))
 		.rule("archsim-model/", union(JAVA, CHECK_ACTION))
@@ -96,7 +120,7 @@ final class Rules {
 		.rule("gradle/", union(JAVA, CHECK_ACTION))
 		// ArchSim's version, which the web app's tests hold its package to
 		// (ADR-0076)
-		.rule("gradle.properties", union(JAVA, CHECK_ACTION, Set.of(Job.WEB)))
+		.rule("gradle.properties", union(JAVA, CHECK_ACTION, WEB_ONLY))
 		.rule("gradlew", union(JAVA, CHECK_ACTION))
 		.rule("gradlew.bat", JAVA)
 		.rule("settings.gradle.kts", union(JAVA, CHECK_ACTION))
@@ -110,9 +134,12 @@ final class Rules {
 		// which the Java harness's tests read
 		.rule("benchmarks/", JAVA_ONLY)
 		// the hosted kit: archsim-app's ComposeFileTests and the release's
-		// check hold its compose file to the release (ADR-0080); no job
-		// reads the rest of it
-		.rule("deploy/compose.yaml", JAVA_ONLY)
+		// check hold its compose file to the release (ADR-0080), and the web
+		// app's tests check the privacy page's and the proxy's facts against
+		// it, its proxy and its backup script; no job reads the rest of it
+		.rule("deploy/compose.yaml", union(JAVA_ONLY, WEB_ONLY))
+		.rule("deploy/Caddyfile", WEB_ONLY)
+		.rule("deploy/backup.sh", WEB_ONLY)
 		.rule("deploy/", NONE)
 		// the fixtures the golden files and recordings were made from,
 		// which the API and app tests read
@@ -132,15 +159,17 @@ final class Rules {
 		.rule(".claude/", NONE)
 		.rule("AGENTS.md", NONE)
 		.rule("CLAUDE.md", NONE)
-		.rule("CODE_OF_CONDUCT.md", NONE)
+		// the privacy page's test checks its contact address
+		.rule("CODE_OF_CONDUCT.md", WEB_ONLY)
 		.rule("CONTRIBUTING.md", NONE)
 		.rule("IMPLEMENTATION_STATUS.md", NONE)
 		.rule("LICENSE", NONE)
 		// the website renders the changelog, its home page reads the README,
-		// and its footer NOTICE's copyright line
+		// and its footer NOTICE's copyright line; the web app's tests check
+		// what the README says
 		.rule("CHANGELOG.md", SITE)
 		.rule("NOTICE", SITE)
-		.rule("README.md", SITE)
+		.rule("README.md", union(SITE, WEB_ONLY))
 		.rule("SECURITY.md", NONE)
 		.rules();
 

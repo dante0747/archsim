@@ -30,11 +30,24 @@ tasks.named<JavaExec>("run") {
 }
 
 tasks.test {
-    // RulesTests also checks that every path a rule names exists, which depends on the whole tree:
-    // a path deleted elsewhere is caught on the next full run
+    // RulesTests also checks that every path a rule names exists, and runs through the folders the
+    // tests' lists name, which depends on the whole tree: a path deleted elsewhere is caught on the
+    // next full run
     readsFromTheRepository(
         ".githooks/commit-msg", // CommitMsgHookTests runs the hook
         ".github/workflows/ci.yml", // RulesTests, and CiWorkflowTests, which runs its result check
+        // RulesTests: the files the web app's tests and each module's tests read, as they list them,
+        // in the modules the build includes
+        "apps/web/src/test/repository-reads.txt",
+        "settings.gradle.kts",
+        "archsim-model/build.gradle.kts",
+        "archsim-engine/build.gradle.kts",
+        "archsim-app/build.gradle.kts",
+        "archsim-api-tests/build.gradle.kts",
+        "archsim-cli/build.gradle.kts",
+        "archsim-mcp/build.gradle.kts",
+        "archsim-benchmarks/build.gradle.kts",
+        "archsim-tools/build.gradle.kts",
         ".github/workflows/release.yml", // ReleaseWorkflowTests, which runs its CI check
         ".github/actions/archsim-check", // ArchsimCheckActionTests runs the action's step
         // ReleaseWorkflowTests: the version, and the images both compose files run at it
