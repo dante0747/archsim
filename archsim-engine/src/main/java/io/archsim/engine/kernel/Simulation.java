@@ -26,12 +26,23 @@ public final class Simulation {
 
 	private long scheduled;
 
+	private long processed;
+
 	/**
 	 * The current simulated time.
 	 * @return milliseconds since the start
 	 */
 	public double now() {
 		return this.now;
+	}
+
+	/**
+	 * The events processed so far, a chunked run's stop event once it is processed in the
+	 * next chunk, as {@link #runUntil} counts them.
+	 * @return how many
+	 */
+	public long processed() {
+		return this.processed;
 	}
 
 	/**
@@ -116,6 +127,7 @@ public final class Simulation {
 		}
 		this.now = next.time();
 		next.process();
+		this.processed++;
 		return true;
 	}
 
@@ -152,6 +164,7 @@ public final class Simulation {
 				return done + (every - left);
 			}
 			next.process();
+			this.processed++;
 			left--;
 			if (left == 0) {
 				done += every;

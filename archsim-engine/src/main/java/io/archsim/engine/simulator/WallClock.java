@@ -14,8 +14,6 @@ final class WallClock {
 
 	private static final double NANOS_PER_SECOND = 1e9;
 
-	private static final double MS_PER_SECOND = 1000.0;
-
 	private final LongSupplier clock;
 
 	private final long started;
@@ -50,9 +48,8 @@ final class WallClock {
 	void check(double simulatedMs) {
 		if (elapsedS() > this.limitS) {
 			throw new SimulationLimitException(
-					"Simulation exceeded the wall-clock limit of " + PythonFormat.format(this.limitS, ".0f")
-							+ " s at simulated time " + PythonFormat.format(simulatedMs / MS_PER_SECOND, ".1f")
-							+ " s. Reduce RPS, duration, fan-out or model size.");
+					LimitMessage.exceeded("wall-clock limit of " + PythonFormat.format(this.limitS, ".0f") + " s",
+							simulatedMs, LimitMessage.REDUCE_THE_LOAD));
 		}
 	}
 

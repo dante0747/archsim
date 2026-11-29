@@ -54,7 +54,9 @@ exit code 1, as does a run over its limits.
 
 Two flags the Python `run` did not have set the run's limits: `--max-requests` and
 `--max-wall-seconds` (the engine's own, two million requests and five minutes, when left out; a
-value that is not a number above zero is a usage error, exit code 2). `--out` writes the report as
+value that is not a number above zero is a usage error, exit code 2). The request limit also
+sets the run's event budget, 100 events for each request it allows and at least a million, and a
+run may have 200,000 calls in flight (ADR-0120). `--out` writes the report as
 Python's `json.dumps(report, indent=2)` writes it, with the values the Python report held, in the
 Java engine's key order.
 

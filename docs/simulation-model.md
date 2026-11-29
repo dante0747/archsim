@@ -989,7 +989,7 @@ against full runs: [performance.md](performance.md).
 The API and the web app call it a *quick check* (`mode: "sampled"`, Simulate menu → "Quick check
 (estimated)"). It is offered only when `QuickCheck.of(workload)` (in `/analyze` as `quickCheck`) says
 the design qualifies, and otherwise says why. When a sample turns out not steady, the whole run is
-simulated, within the same wall-clock limit as the sample, and `simulationMode` is
+simulated, within the same wall-clock limit and event budget as the sample, and `simulationMode` is
 `{kind: "full", requestedMode: "sampled", note}`; the report's `provenance.wallSeconds` counts
 both. The web app labels a sampled report "Estimated" and its charts say they cover only the
 sample.
@@ -1025,9 +1025,13 @@ system.
 
 ## Limits
 
-Runs are bounded by an expected-request limit (default 2,000,000, checked before starting),
-a wall-clock limit (default 300 s) and cancellation, both checked every 4,096 processed events
-inside the event loop (so one request of a heavily fanned-out design cannot run past them), an
+Runs are bounded by an expected-request limit (default 2,000,000, checked before starting);
+an event budget (100 events for each request the limit allows, at least a million, 200 million by
+default, a quick check's sample and the whole run after it counted together), a budget of 200,000
+calls between parts in flight at once, a wall-clock limit (default 300 s) and cancellation, all
+checked every 4,096 processed events inside the event loop and after each chunk (so one request
+of a heavily fanned-out design cannot run past them), the budgets before the clock, so a run that
+reaches a budget before its time runs out stops at the same event on any machine (ADR-0120); an
 amplification limit, 200 nodes, 1,000 edges, queue capacities up to 100,000 per pool, at most 5
 attempts per call and 600 s of drain. Reports count the events processed
 (`provenance.eventsProcessed`).

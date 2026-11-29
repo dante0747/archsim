@@ -203,16 +203,17 @@ keep all 500 places taken for a day: the limits bound what that costs, and signi
   or share link until something is deleted. The quota is checked before each write, with the
   workspace locked, so a workspace can pass it only by the one write that found it below its quota
   (about 5 MB at most) and by the reports of runs it had queued (ADR-0109). Documents are limited
-  to 200 nodes, 1,000 edges and 50 scenarios. Every simulation is
-  bounded by an expected-request limit (`ARCHSIM_MAX_REQUESTS`, default 2,000,000) checked
-  before the run starts and a wall-clock limit (`ARCHSIM_MAX_WALL_SECONDS`, default 300 s)
-  checked while it runs, then enforced 30 s later by failing the run. Retries are capped at 5
-  attempts per call, and queues at 100,000 entries per pool, but for a message queue whose
-  design sets no backlog limit. Each worker simulates at most `ARCHSIM_MAX_CONCURRENT_RUNS` runs
-  at once (default: CPU count - 1), each on a thread of its own; extra runs wait in the queue.
-  The runs share their worker's heap, sized for them (archsim-app's README): one that exhausts
-  it stops the worker, whose runs are then requeued, each failed only if its worker stops a
-  second time.
+  to 200 nodes, 1,000 edges and 50 scenarios. Every simulation is bounded by an expected-request
+  limit (`ARCHSIM_MAX_REQUESTS`, default 2,000,000) checked before the run starts; while it runs,
+  by budgets of events (100 for each request the run's limit allows, at least a million) and of
+  200,000 calls in flight, counted so that a run that reaches one stops at the same point on any
+  machine, and by a wall-clock limit (`ARCHSIM_MAX_WALL_SECONDS`, default 300 s), enforced 30 s
+  later by failing the run. Retries are capped at 5 attempts per call, and queues at 100,000
+  entries per pool, but for a message queue whose design sets no backlog limit. Each worker
+  simulates at most `ARCHSIM_MAX_CONCURRENT_RUNS` runs at once (default: CPU count - 1), each on a
+  thread of its own; extra runs wait in the queue. The runs share their worker's heap, sized for
+  them (archsim-app's README): one that exhausts it stops the worker, whose runs are then
+  requeued, each failed only if its worker stops a second time.
 - **Stored data.** A project keeps its newest `ARCHSIM_RUN_HISTORY_LIMIT` runs (200), the ones
   its list shows: when the API starts and every hour after, it deletes the older runs, except
   those still queued or running, those with a sign-off or a comment, and the rest of their seed

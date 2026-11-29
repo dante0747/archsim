@@ -242,9 +242,11 @@ sequenceDiagram
   going `ARCHSIM_CANCEL_GRACE_SECONDS` (10 s) later is written `cancelled`; its thread is asked
   to stop until it does.
 - **Limits:** `ARCHSIM_MAX_CONCURRENT_RUNS` runs per worker (default: CPU count - 1); per-run
-  wall-clock limit `ARCHSIM_MAX_WALL_SECONDS`, checked by the simulator every 4,096 events and
-  after each chunk, and a hard deadline 30 s later at which the worker writes the run `failed`;
-  a run's slot stays held until its thread ends.
+  budgets of events (100 for each request the run's limit allows, at least a million: 200 million
+  at `ARCHSIM_MAX_REQUESTS`' default, 20 million for a sandbox's 200,000) and of 200,000 calls in
+  flight, and a wall-clock limit `ARCHSIM_MAX_WALL_SECONDS`, all checked by the simulator every
+  4,096 events and after each chunk (ADR-0120), and a hard deadline 30 s later at which the
+  worker writes the run `failed`; a run's slot stays held until its thread ends.
 - **Workers that stop:** a worker that is stopped (SIGTERM, Ctrl+C) claims no more and gives its
   runs back to the queue without counting the attempt, keeping their leases while they stop
   (15 s at most). One that dies stops renewing its leases; every worker reaps expired leases

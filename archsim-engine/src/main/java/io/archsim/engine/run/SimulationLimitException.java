@@ -4,8 +4,8 @@ import java.io.Serial;
 import java.util.Objects;
 
 /**
- * A run over its limits: it would generate more requests than it may simulate, or it ran
- * longer than it may.
+ * A run over its limits: it would generate more requests than it may simulate, or it
+ * processed more events, held more calls in flight or ran longer than it may (ADR-0120).
  */
 public final class SimulationLimitException extends RuntimeException {
 

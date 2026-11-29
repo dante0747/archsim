@@ -1,5 +1,6 @@
 package io.archsim.engine.simulator;
 
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.Test;
@@ -19,10 +20,11 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 /**
  * What the recorded cases cannot show: a run stopped by its wall-clock limit, at the
  * simulated time the Python engine stops it (its message taken from the frozen engine
- * with a limit of 0 s); a quick check whose sample is not steady, which simulates the
- * whole run within the same limit and reports the time both took; and a design with a
- * number that is not finite refused before anything is simulated.
- * {@code SimulationCasesTests} checks the reports.
+ * with a limit of 0 s); a run stopped by its event limit or its limit of calls in flight
+ * (ADR-0120), at the same check whatever the clock says; a quick check whose sample is
+ * not steady, which simulates the whole run within the same limits and reports the time
+ * both took; and a design with a number that is not finite refused before anything is
+ * simulated. {@code SimulationCasesTests} checks the reports.
  */
 class SimulatorTests {
 
@@ -67,6 +69,70 @@ class SimulatorTests {
 		assertThatExceptionOfType(SimulationLimitException.class).isThrownBy(() -> this.simulator.run(design, NO_TIME))
 			.withMessage("Simulation exceeded the wall-clock limit of 0 s at simulated time 0.4 s. "
 					+ "Reduce RPS, duration, fan-out or model size.");
+	}
+
+	@Test
+	void run_pastItsEventLimit_isStoppedAtTheSameEventWhateverTheClockSays() {
+		// the busy chunk's check after 4,096 events finds the 4,000 allowed spent
+		JsonNode design = SmallDesigns.clientsCallingAnApi(SmallDesigns.BUSY);
+		RunRequest request = RunRequest.of(null)
+			.withLimits(new SimulationLimits(2_000_000, Double.POSITIVE_INFINITY, 4_000, 200_000));
+
+		assertThatExceptionOfType(SimulationLimitException.class).isThrownBy(() -> this.simulator.run(design, request))
+			.withMessage("Simulation exceeded the limit of 4,000 events at simulated time 0.4 s. "
+					+ "Reduce RPS, duration, fan-out or model size.");
+	}
+
+	@Test
+	void run_pastItsEventLimitAndItsWallClockLimit_namesTheEventLimit() {
+		// the limit every machine reaches at the same event is checked before the clock
+		JsonNode design = SmallDesigns.clientsCallingAnApi(SmallDesigns.BUSY);
+		RunRequest request = RunRequest.of(null).withLimits(new SimulationLimits(2_000_000, 0.0, 4_000, 200_000));
+
+		assertThatExceptionOfType(SimulationLimitException.class).isThrownBy(() -> this.simulator.run(design, request))
+			.withMessageStartingWith("Simulation exceeded the limit of 4,000 events");
+	}
+
+	@Test
+	void run_pastItsLimitOfCallsInFlight_isStoppedAtTheCheckThatFindsThem() {
+		// 1,000 requests a second to an API that answers in 20 ms keep about 20 calls in
+		// flight; the check after 4,096 events finds more than the 10 allowed
+		JsonNode design = SmallDesigns.clientsCallingAnApi(SmallDesigns.BUSY);
+		RunRequest request = RunRequest.of(null)
+			.withLimits(new SimulationLimits(2_000_000, Double.POSITIVE_INFINITY, Long.MAX_VALUE, 10));
+
+		assertThatExceptionOfType(SimulationLimitException.class).isThrownBy(() -> this.simulator.run(design, request))
+			.withMessage("Simulation exceeded the limit of 10 calls in flight at simulated time 0.4 s. "
+					+ "Reduce RPS or fan-out, or bound what a slow part holds with timeouts, bounded queues or "
+					+ "more capacity.");
+	}
+
+	@Test
+	void run_pastItsLimitOfCallsInFlightAndItsWallClockLimit_namesTheCallsInFlight() {
+		// the calls in flight, counted as the events are, are checked before the clock
+		JsonNode design = SmallDesigns.clientsCallingAnApi(SmallDesigns.BUSY);
+		RunRequest request = RunRequest.of(null).withLimits(new SimulationLimits(2_000_000, 0.0, Long.MAX_VALUE, 10));
+
+		assertThatExceptionOfType(SimulationLimitException.class).isThrownBy(() -> this.simulator.run(design, request))
+			.withMessageStartingWith("Simulation exceeded the limit of 10 calls in flight");
+	}
+
+	@Test
+	void run_aQuickCheckWhoseSampleIsNotSteady_isStoppedByAnEventLimitItsWholeRunKeepsWithin() {
+		// the sample's events and the whole run's share one limit, as their time does
+		JsonNode recorded = recorded(NOT_STEADY);
+		RunRequest quickCheck = SimulationCases.request(recorded).withLimits(UNLIMITED_TIME);
+		long wholeRunEvents = this.simulator.run(recorded.get("design"), quickCheck.withMode(SimulationMode.FULL))
+			.at("/provenance/eventsProcessed")
+			.longValue();
+		SimulationLimits limitOfTheWholeRunsEvents = new SimulationLimits(UNLIMITED_TIME.maxRequests(),
+				UNLIMITED_TIME.maxWallSeconds(), wholeRunEvents, UNLIMITED_TIME.maxInFlight());
+
+		assertThatExceptionOfType(SimulationLimitException.class)
+			.isThrownBy(
+					() -> this.simulator.run(recorded.get("design"), quickCheck.withLimits(limitOfTheWholeRunsEvents)))
+			.withMessageStartingWith("Simulation exceeded the limit of "
+					+ String.format(Locale.ROOT, "%,d", wholeRunEvents) + " events at simulated time ");
 	}
 
 	@Test
