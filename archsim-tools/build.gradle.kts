@@ -30,20 +30,18 @@ tasks.named<JavaExec>("run") {
 }
 
 tasks.test {
-    // the CI rules' tests and the workflows' tests read ci.yml and run its result check, the
-    // action's test runs its step from action.yml, the hook's tests run the hook, and the release's
-    // tests run release.yml's CI check and check the workflow against the version and compose's
-    // images, so a change to any of them reruns them. The rules' tests also check that every path
-    // a rule names exists, which depends on the whole tree: a path deleted elsewhere is caught on
-    // the next full run.
-    systemProperty("archsim.repoRoot", rootDir.absolutePath)
-    inputs.file(rootDir.resolve(".githooks/commit-msg")).withPropertyName("commitMsgHook")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(rootDir.resolve(".github/workflows/ci.yml")).withPropertyName("ciWorkflow")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.dir(rootDir.resolve(".github/actions/archsim-check")).withPropertyName("archsimCheckAction")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(listOf(".github/workflows/release.yml", "gradle.properties", "docker-compose.yml").map {
-        rootDir.resolve(it)
-    }).withPropertyName("release").withPathSensitivity(PathSensitivity.RELATIVE)
+    // RulesTests also checks that every path a rule names exists, which depends on the whole tree:
+    // a path deleted elsewhere is caught on the next full run
+    readsFromTheRepository(
+        ".githooks/commit-msg", // CommitMsgHookTests runs the hook
+        ".github/workflows/ci.yml", // RulesTests, and CiWorkflowTests, which runs its result check
+        ".github/workflows/release.yml", // ReleaseWorkflowTests, which runs its CI check
+        ".github/actions/archsim-check", // ArchsimCheckActionTests runs the action's step
+        // ReleaseWorkflowTests: the version, and the images both compose files run at it
+        "gradle.properties",
+        "docker-compose.yml",
+        "deploy/compose.yaml",
+        // ShippedSnapshotTests writes it again
+        "archsim-model/src/main/resources/io/archsim/model/pricing/snapshots/aws-us-east-1-2026-10-28.json",
+    )
 }

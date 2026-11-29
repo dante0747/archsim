@@ -164,3 +164,4 @@ what the repository shows.
 | [0120](0120-end-a-run-at-a-budget-of-events-and-calls-in-flight.md) | End a run at a budget of events and calls in flight | Proposed | 2026-11-29 |
 | [0121](0121-run-a-periodic-loop-at-most-ten-times-a-second.md) | Run a periodic loop at most ten times a second | Proposed | 2026-11-29 |
 | [0122](0122-require-one-ci-result-and-a-green-run-before-a-release.md) | Require one CI result, and a green run before a release | Proposed | 2026-11-29 |
+| [0123](0123-make-the-repository-files-that-tests-read-their-inputs.md) | Make the repository files that tests read their inputs | Proposed | 2026-11-29 |
