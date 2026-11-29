@@ -32,7 +32,8 @@ class RunReportTests {
 			            "timeseries": {"queueLength": [1, null, 2], "replicas": null},
 			            "behaviour": [{"id": "primary_reads", "label": "Reads go to the primary"}]},
 			           {"id": "db", "type": "database", "category": "storage", "label": "DB", "summary": {}}],
-			 "edges": [{"id": "api-db", "source": "api", "target": "db", "callRps": 120.5, "summary": {}},
+			 "edges": [{"id": "api-db", "source": "api", "target": "db", "callRps": 120.5, "attempts": 1205,
+			            "attemptsTotal": 1490, "timeseries": {"callRps": [118.0, null]}, "summary": {}},
 			           {"id": "api-cache"}],
 			 "explain": {"system": [{"id": "throughput"}],
 			             "latencyBreakdown": [{"label": "API", "nodeId": "api", "meanMs": 8.0, "share": 0.6},
@@ -65,6 +66,10 @@ class RunReportTests {
 
 		assertThat(report.edges()).extracting(ReportEdge::id).containsExactly("api-db", "api-cache");
 		assertThat(report.edges().getFirst().callRps()).isEqualTo(120.5);
+		assertThat(report.edges().getFirst().attemptsTotal()).isEqualTo(1490L);
+		assertThat(report.edges().getFirst().series("callRps")).containsExactly(118.0, null);
+		assertThat(report.edges().getLast().attemptsTotal()).isNull();
+		assertThat(report.edges().getLast().series("callRps")).isEmpty();
 		assertThat(report.latencyBreakdown()).extracting(LatencyShare::label).containsExactly("API", "Network");
 		assertThat(report.latencyBreakdown().getFirst().nodeId()).isEqualTo("api");
 		assertThat(report.latencyBreakdown().getFirst().share()).isEqualTo(0.6);

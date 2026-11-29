@@ -51,5 +51,14 @@
     "tag": null,
     "tunedOn": ["pg-mixed", "pg-hot-row", "cache-aside", "kafka", "java-mixed", "go-mixed", "python-mixed", "chain", "cache-ttl"],
     "note": "1.6.2 counts a queue's deliveries alone in its holding time, where 1.6.1 also counted each publish from its start to its acknowledgement, so a queue's capacity, its formulas and its finding on what it can sustain follow from how long a message holds a consumer (ADR-0117). Every event of a simulation is as it was, so no simulated knee moves; the inputs, the range and the host fit stay 1.6.0's, and so does tunedOn. Not frozen."
+  },
+  {
+    "version": "1.6.3",
+    "engine": "java",
+    "engineTree": null,
+    "frozenAt": null,
+    "tag": null,
+    "tunedOn": ["pg-mixed", "pg-hot-row", "cache-aside", "kafka", "java-mixed", "go-mixed", "python-mixed", "chain", "cache-ttl"],
+    "note": "1.6.3 bills the calls a queue carries at what a message cost over the whole run, for each message the queue accepts at a load, where 1.6.2 measured them in the run's buckets at the load, a burst's backlog and a fault's losses included (ADR-0118). It changes only the cost of a design with a queue, which no benchmark knee reads; the inputs, the range and the host fit stay 1.6.0's, and so does tunedOn. Not frozen."
   }
 ]

@@ -27,13 +27,16 @@ package io.archsim.engine.version;
  * request, so a ramp or a trace that starts at 0 sends its requests from the start; 1.6.2
  * counts a queue's deliveries alone in its holding time, so its capacity, its formulas
  * and its finding on what it can sustain follow from how long a message holds a consumer
- * (ADR-0117). The report's version is the Java simulator's own too (ADR-0050). The design
- * schema's is the model's ({@code ArchitectureDocument.SCHEMA_VERSION}).
+ * (ADR-0117); 1.6.3 bills the calls a queue carries at what a message cost over the whole
+ * run, for each message the queue accepts at a load, so a burst's backlog or the queue's
+ * own outage no longer moves the bill (ADR-0118). The report's version is the Java
+ * simulator's own too (ADR-0050). The design schema's is the model's
+ * ({@code ArchitectureDocument.SCHEMA_VERSION}).
  */
 public final class EngineVersions {
 
 	/** The engine every run records. Bump it when what a simulation means changes. */
-	public static final String ENGINE = "1.6.2";
+	public static final String ENGINE = "1.6.3";
 
 	/**
 	 * The version of the report format the Java simulator writes: 1.21 adds a sized
