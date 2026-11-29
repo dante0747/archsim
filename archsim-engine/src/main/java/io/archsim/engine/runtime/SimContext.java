@@ -186,6 +186,15 @@ public final class SimContext {
 	}
 
 	/**
+	 * The calls between parts in flight: sent and not yet answered, a call its caller
+	 * gave up on included, each until its answer is back.
+	 * @return how many
+	 */
+	public int callsInFlight() {
+		return this.inTransit;
+	}
+
+	/**
 	 * Whether nothing is in flight anywhere: no call on the wire, no request at a part
 	 * and no background work (timers do not count).
 	 * @return {@code true} when idle

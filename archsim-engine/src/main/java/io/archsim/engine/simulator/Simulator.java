@@ -64,15 +64,17 @@ public final class Simulator {
 	 * than it takes to settle simulates its warm-up and a steady sample, and answers from
 	 * the sample when its halves agree; the report's {@code simulationMode} says so, or
 	 * why the whole run was simulated instead. Everything the request simulates, a quick
-	 * check's sample and the whole run after it, shares its wall-clock limit, and the
-	 * report's {@code provenance.wallSeconds} counts from the request's start.
+	 * check's sample and the whole run after it, shares its wall-clock limit and its
+	 * event budget (ADR-0120), and the report's {@code provenance.wallSeconds} counts
+	 * from the request's start.
 	 * @param document the design
 	 * @param request the scenario, seed, mode and limits
 	 * @return the run's report ({@link ReportWriter})
 	 * @throws io.archsim.model.issue.DocumentInvalidException when the design is invalid,
 	 * asks for an unknown scenario, or the seed is out of range
 	 * @throws io.archsim.engine.run.SimulationLimitException when the run would generate
-	 * more requests than its limit, or takes longer than its wall-clock limit
+	 * more requests than its limit, or goes past its event budget, its calls in flight or
+	 * its wall-clock limit
 	 */
 	public ObjectNode run(JsonNode document, RunRequest request) {
 		return run(document, request, RunObserver.NONE);
@@ -89,41 +91,42 @@ public final class Simulator {
 	 * @throws io.archsim.model.issue.DocumentInvalidException when the design is invalid,
 	 * asks for an unknown scenario, or the seed is out of range
 	 * @throws io.archsim.engine.run.SimulationLimitException when the run would generate
-	 * more requests than its limit, or takes longer than its wall-clock limit
+	 * more requests than its limit, or goes past its event budget, its calls in flight or
+	 * its wall-clock limit
 	 * @throws SimulationCancelledException when {@code observer} asks it to stop
 	 */
 	public ObjectNode run(JsonNode document, RunRequest request, RunObserver observer) {
-		WallClock wallClock = new WallClock(this.clock, request.limits().maxWallSeconds());
+		RunBudget budget = new RunBudget(request.limits(), this.clock);
 		if (request.mode() == SimulationMode.SAMPLED) {
-			return runSampled(document, request, observer, wallClock);
+			return runSampled(document, request, observer, budget);
 		}
-		return runWhole(document, request, observer, wallClock);
+		return runWhole(document, request, observer, budget);
 	}
 
-	private ObjectNode runWhole(JsonNode document, RunRequest request, RunObserver observer, WallClock wallClock) {
+	private ObjectNode runWhole(JsonNode document, RunRequest request, RunObserver observer, RunBudget budget) {
 		PreparedRun prepared = this.preparer.prepare(document, request.scenarioId(), request.limits(), request.seed());
-		SimulatedRun run = new RunSimulation(this.registry, prepared, wallClock, observer).simulate();
-		ObjectNode report = this.writer.write(run, wallClock.elapsedS());
+		SimulatedRun run = new RunSimulation(this.registry, prepared, budget, observer).simulate();
+		ObjectNode report = this.writer.write(run, budget.elapsedS());
 		observer.progress(1.0);
 		return report;
 	}
 
 	// the warm-up and a steady sample simulated whole, answering for the run when the
 	// sample is steady; else the run simulated whole, saying why
-	private ObjectNode runSampled(JsonNode document, RunRequest request, RunObserver observer, WallClock wallClock) {
+	private ObjectNode runSampled(JsonNode document, RunRequest request, RunObserver observer, RunBudget budget) {
 		PreparedRun prepared = this.preparer.prepare(document, request.scenarioId(), request.limits(), request.seed());
 		Double simulatedS = prepared.quickCheck().simulatedS();
 		if (simulatedS == null) {
-			return runWhole(document, request, observer, wallClock);
+			return runWhole(document, request, observer, budget);
 		}
 		// a sibling speed the run's resolution wrote is left for the sample's to write
 		// again, so the sample's report says why its parts' vCPUs counted as they did
 		Set<String> written = this.siblingSpeeds.writtenIn(prepared.document(), prepared.resolved());
 		ObjectNode sample = runWhole(Sampling.shortened(prepared.resolved(), simulatedS, written),
-				RunRequest.of(null).withLimits(request.limits()), observer, wallClock);
+				RunRequest.of(null).withLimits(request.limits()), observer, budget);
 		SteadyState steady = Stationarity.judge(RunReport.read(sample));
 		if (!steady.reached()) {
-			ObjectNode full = runWhole(document, request, observer, wallClock);
+			ObjectNode full = runWhole(document, request, observer, budget);
 			full.set("simulationMode", Sampling.wholeInstead(prepared.resolved().workload(), simulatedS, steady));
 			return full;
 		}

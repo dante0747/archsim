@@ -10,6 +10,18 @@ for when that version changes.
 
 ### Fixed
 
+- **A run ends at a budget of events and of calls in flight
+  ([ADR-0120](docs/adr/0120-end-a-run-at-a-budget-of-events-and-calls-in-flight.md), proposed).**
+  A run was bounded by the requests it may generate and its wall-clock time alone, so a design
+  could keep the engine busy without end (an autoscaler told to evaluate every nanosecond) or pile
+  up calls until the heap ran out, and whether it finished depended on the machine's speed. A run
+  may now process 100 events for each request its limit allows, at least a million (200 million by
+  default; the templates take at most 11 million, and at most about 108 for a request), and have
+  200,000 calls between parts in flight at once. Past either it stops with a message that names
+  the budget; both are counted and checked before the wall clock, so a run that reaches one before
+  its time runs out stops at the same point on any machine, and the clock stays as the backstop.
+  The budgets follow from the request limit each run already has, so no setting is new.
+
 - **The knee is one figure everywhere: the highest load that meets the objectives (engine 1.6.4,
   [ADR-0119](docs/adr/0119-one-knee-the-highest-load-that-meets-the-objectives.md), proposed).**
   The breaking point called its knee the first step where the design stopped keeping up, and

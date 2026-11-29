@@ -95,6 +95,22 @@ class SimulationTests {
 	}
 
 	@Test
+	void processed_twoChunksAndASteppedEvent_countsEachEventOnceProcessed() {
+		for (int index = 1; index <= 5; index++) {
+			this.simulation.timeout(index * 4.0);
+		}
+		this.simulation.runUntil(10, 100, () -> {
+		});
+		this.simulation.runUntil(15, 100, () -> {
+		});
+
+		this.simulation.step();
+
+		// the timeouts at 4, 8 and 12 ms and the two chunks' stop events, once processed
+		assertThat(this.simulation.processed()).isEqualTo(5);
+	}
+
+	@Test
 	void runUntil_lastEventBeforeTheTime_advancesTheClockToTheTime() {
 		this.simulation.timeout(3);
 
