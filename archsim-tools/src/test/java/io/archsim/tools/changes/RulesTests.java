@@ -61,6 +61,19 @@ class RulesTests {
 		assertThat(Rules.jobs(List.of(new ChangedFile(path, false)))).isEqualTo(Rules.EVERY);
 	}
 
+	// the release's CI check takes the version commit's run on main for a full one
+	// (ADR-0122): between them, the files a version commit changes need every job
+	@Test
+	void jobs_theVersionCommitsFiles_isEveryJob() {
+		List<ChangedFile> versionCommit = Stream
+			.of("gradle.properties", "apps/web/package.json", "apps/web/package-lock.json", "docker-compose.yml",
+					"deploy/compose.yaml", "CHANGELOG.md")
+			.map((path) -> new ChangedFile(path, false))
+			.toList();
+
+		assertThat(Rules.jobs(versionCommit)).isEqualTo(Rules.EVERY);
+	}
+
 	@Test
 	void standard_everyPathARuleNames_exists() throws IOException {
 		List<String> missing = new ArrayList<>();

@@ -8,9 +8,10 @@ name: Release images
 #   ghcr.io/dante0747/archsim-web:<version>   the web app (apps/web/Dockerfile)
 #
 # A release that is not a pre-release (1.1.0, not 1.1.0-rc.1) also moves `latest`. The tag must be
-# on main and name the version gradle.properties says (ADR-0076), and docker-compose.yml and the
-# hosted kit's deploy/compose.yaml (ADR-0080) must run the images at it: archsim-tools'
-# CheckRelease checks them. The jobs' own token is the only credential.
+# on main, on a commit whose push to main CI passed (ADR-0122), and name the version
+# gradle.properties says (ADR-0076), and docker-compose.yml and the hosted kit's deploy/compose.yaml
+# (ADR-0080) must run the images at it: archsim-tools' CheckRelease checks them. The jobs' own
+# token is the only credential.
 on:
   push:
     tags: ["v*"]
@@ -35,6 +36,10 @@ jobs:
     name: Version
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      # to read the CI runs of the tagged commit
+      actions: read
     outputs:
       version: ${{ steps.check.outputs.version }}
       latest: ${{ steps.check.outputs.latest }}
@@ -48,6 +53,22 @@ jobs:
         run: |
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
             echo "::error::$GITHUB_REF_NAME is not on main: tag a commit of main"
+            exit 1
+          fi
+      # a tag on a commit CI has not passed would publish what nothing tested (ADR-0122). Only
+      # CI's run of the push to main counts: a pull request's run tested its merge with the base,
+      # and only the jobs its diff needed. The version commit's run is always a full one, since its
+      # files need every job, where a later commit's may test only what it changed, so that is the
+      # commit to tag. Anything but a clear yes stops the release. `shell: bash` runs it with
+      # pipefail, as its tests do
+      - name: Check that CI passed on the tagged commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          green=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&status=success" --jq '.total_count > 0')
+          if [ "$green" != true ]; then
+            echo "::error::CI has not passed on $GITHUB_SHA in a push to main: tag the version commit once its run is green, or run this again once it is"
             exit 1
           fi
       # the check runs from its source with Java's source launcher, no build (ADR-0072)

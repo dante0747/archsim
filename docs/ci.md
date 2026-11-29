@@ -171,9 +171,11 @@ objectives it must keep meeting), not the design of a system that will run.
 
 ## Release images
 
-`.github/workflows/release.yml` runs on a release tag (`v1.0.0`). It checks that the tag is on main
-and, with archsim-tools' `CheckRelease` run from its source, that the tag names the version the
-checkout says, `version` in `gradle.properties`
+`.github/workflows/release.yml` runs on a release tag (`v1.0.0`). It checks that the tag is on main,
+that CI passed on the tagged commit when it was pushed to main
+([ADR-0122](adr/0122-require-one-ci-result-and-a-green-run-before-a-release.md)), and, with
+archsim-tools' `CheckRelease` run from its source, that the tag names the version the checkout
+says, `version` in `gradle.properties`
 ([ADR-0076](adr/0076-version-archsim-apart-from-its-engine.md)), and that `docker-compose.yml` and
 the hosted kit's `deploy/compose.yaml`
 ([ADR-0080](adr/0080-host-a-public-server-from-a-compose-kit.md)) run both images at
@@ -181,13 +183,18 @@ it. Then it publishes `ghcr.io/dante0747/archsim-app` (Jib) and
 `ghcr.io/dante0747/archsim-web` (`apps/web/Dockerfile`), for amd64 and arm64, tagged with the
 version and, unless it is a pre-release, `latest`
 ([ADR-0077](adr/0077-publish-release-images-to-ghcr-and-run-them-from-compose.md)). Its jobs use
-their own token, with `packages: write`, and no other secret. To release:
+their own token and no other secret: the first job's token can read the checkout and CI's runs
+(`actions: read`), and the image jobs' can push packages (`packages: write`). To release:
 
 1. In one commit, set `version` in `gradle.properties`, run
    `npm version <version> --no-git-tag-version` in `apps/web`, set the two images' tags in
    `docker-compose.yml` and `deploy/compose.yaml`, and fold the CHANGELOG. The web app's and
    archsim-app's tests fail until the version is the same in all of them.
-2. Once that commit is on main and its checks pass, tag it `v<version>` and push the tag.
+2. Once that commit is on main and CI's run of it there is green, tag that commit itself
+   `v<version>` and push the tag. The release checks that run, and the version commit's is always
+   a full one, since its files need every job, where a later commit's run may test only what that
+   commit changed. A tag pushed before the run is green fails its first job; run the workflow
+   again once it is.
 3. After the first release, make both packages public, once: the package's page on GitHub >
    Package settings > Change visibility. GHCR makes a new package private.
 4. Once the workflow has published the images, publish a GitHub release for the tag. With the
@@ -217,6 +224,14 @@ jobs. CI still runs no more than a change needs, so that a run is short:
   CI itself, a push that starts a branch or rewrites history, and a run started by hand (Actions >
   CI > Run workflow). When a test starts reading a file from another part of the repository, add it
   to archsim-tools' `Rules`.
+- **One job says whether a run passed.** `CI result` runs after every other job, whatever they
+  did, and passes only when the commit messages and the changed parts passed and every other job
+  passed or skipped because the change did not need it; a failed or cancelled job fails it. It is
+  the one check to require on main
+  ([ADR-0122](adr/0122-require-one-ci-result-and-a-green-run-before-a-release.md)): a required
+  check counts a skipped job as passed, so requiring the other jobs would let through a change
+  whose `Changed parts` failed and skipped them all. Requiring it in the repository's ruleset is a
+  repository setting.
 - **Pushes to main never cancel one another**, since each push's run tests only what that push
   changed. A pull request's new commits still cancel its older run. A later push that skips a
   job does not retest it: when a job fails, its failure is in that push's run, and the job only

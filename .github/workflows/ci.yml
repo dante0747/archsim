@@ -3,7 +3,8 @@ name: CI
 # The `changes` job (archsim-tools' ChangedParts) works out which jobs a change can affect, and the
 # others are skipped, so that a run takes no longer than the change needs: a docs change runs the
 # website's checks, a web change runs Web, End-to-end and the website's checks. A run started by hand
-# (Actions > CI > Run workflow) runs every job.
+# (Actions > CI > Run workflow) runs every job. The `result` job ("CI result") says whether the run
+# passed: it is the one check to require (ADR-0122).
 on:
   pull_request:
   push:
@@ -267,3 +268,47 @@ jobs:
           ARCHSIM_SITE_DEMO_URL: ${{ vars.ARCHSIM_SITE_DEMO_URL }}
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e:site
+
+  result:
+    # the check to require (ADR-0122). A required check counts a skipped job as passed, and a job
+    # the change did not need skips, so requiring the other jobs would let a run through whose
+    # changed parts failed and skipped them all. This one needs every other job and runs whatever
+    # they did: always(), not !cancelled(), since a cancelled run would skip it, and so pass
+    name: CI result
+    needs: [commits, changes, java, archsim-check, web, e2e, site]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: What each job did
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: echo "$NEEDS"
+      # the commit messages and the changed parts must pass, and every other job pass or skip
+      # because the change did not need it. Any other result fails, one GitHub adds later too,
+      # and so do no results at all. `shell: bash` runs it with pipefail, as its tests do
+      - name: Check that every job passed or was not needed
+        shell: bash
+        env:
+          COMMITS: ${{ needs.commits.result }}
+          CHANGES: ${{ needs.changes.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          if [ "$COMMITS" != success ] || [ "$CHANGES" != success ]; then
+            echo "::error::the commit messages ($COMMITS) or the changed parts ($CHANGES) did not pass"
+            exit 1
+          fi
+          read -ra results <<< "$RESULTS"
+          if [ "${#results[@]}" -eq 0 ]; then
+            echo "::error::no job results to check"
+            exit 1
+          fi
+          for result in "${results[@]}"; do
+            case "$result" in
+              success | skipped) ;;
+              *)
+                echo "::error::a job did not pass (its result: $result); the step above shows each job's"
+                exit 1
+                ;;
+            esac
+          done
