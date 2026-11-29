@@ -1,12 +1,15 @@
 /**
- * Breaking-point finder: step the offered load across short runs and read the curve.
+ * Breaking-point finder: step the offered load across short runs and read the curve (ADR-0119).
  *
- * The knee is the first step where the system stops keeping up (successful throughput below 95%
- * of the offered load) or tail latency jumps (p95 at least 4x the lightest step's and 2x the
- * previous step's, so gradual growth does not count). The useful
- * capacity number is the highest load that still meets every objective, which is usually below
- * raw saturation.
+ * The knee is the highest load that still meets every objective, interpolated between the last
+ * step that meets them and the first that does not, at the lowest crossing of the objectives that
+ * step misses: the same figure the engine, the CI check and /accuracy report. The saturation is
+ * where the system stops keeping up (successful throughput below 95% of the offered load) or tail
+ * latency jumps (p95 at least 4x the lightest step's and 2x the previous step's, so gradual
+ * growth does not count), reported at the throughput it plateaus at. The engine writes the cases
+ * this is held to (src/test/fixtures/sweep-cases.json).
  */
+import { fmtRps } from "./format";
 import { tooManyFailures } from "./slo";
 import type { ArchitectureDocument, Objectives, Override, Report, Scenario } from "./types";
 
@@ -41,14 +44,36 @@ export interface SweepRow {
   bottleneck: string | null;
 }
 
+/** The highest load that meets every objective, and how it was found. */
+export interface Knee {
+  /** Interpolated between `met` and `missed`; null below or above the sweep. */
+  rps: number | null;
+  /** Interpolated, below the sweep (its lightest step misses) or above it (every step meets). */
+  bound: "interpolated" | "below" | "above";
+  /** The last step that meets the objectives, with every lighter one; null below the sweep. */
+  met: number | null;
+  /** The first step that misses them; null above the sweep. */
+  missed: number | null;
+}
+
+/** Where the system stops keeping up, and the throughput it reaches there. */
+export interface Saturation {
+  /** The highest successful throughput the sweep reached up to that step: its plateau. */
+  rps: number;
+  /** The first step that does not keep up or whose latency jumps. */
+  step: number;
+  reason: "throughput" | "latency";
+}
+
 export interface SweepAnalysis {
   rows: SweepRow[];
-  /** First step where the system stops keeping up; null if it never does in range. */
-  knee: SweepRow | null;
-  kneeReason: "throughput" | "latency" | null;
-  /** Highest load that meets every objective (contiguously from the lightest step). */
+  /** The highest load that meets every objective; null when no step completed. */
+  knee: Knee | null;
+  /** Where the system stops keeping up; null if it never does in range. */
+  saturation: Saturation | null;
+  /** Heaviest step that meets every objective (contiguously from the lightest step). */
   maxWithinSlo: SweepRow | null;
-  /** Bottleneck at the knee (or at the heaviest step when there is no knee). */
+  /** Bottleneck at the saturation's step (or at the heaviest step when there is none). */
   saturatedAt: string | null;
   /**
    * First step at which more requests failed than the objectives allow. From there on the
@@ -168,48 +193,104 @@ export function rowMeetsSlo(row: SweepRow, obj: Objectives): boolean | null {
 
 const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
 
+// from + (to - from) * part / whole, multiplied before it is divided, as the engine's knee is
+const between = (met: SweepRow, missed: SweepRow, part: number, whole: number) => met.rps + ((missed.rps - met.rps) * part) / whole;
+
+// where a figure that rose past its target crosses it; the step that met it where the other's figure is unknown or no higher
+function rising(met: SweepRow, missed: SweepRow, from: number | null, to: number | null, target: number): number {
+  return from == null || to == null || to <= from ? met.rps : between(met, missed, target - from, to - from);
+}
+
+// where a figure that fell below its target crosses it; the step that met it where the other's figure is no lower
+function falling(met: SweepRow, missed: SweepRow, from: number | null, to: number, target: number): number {
+  return from == null || from <= to ? met.rps : between(met, missed, from - target, from - to);
+}
+
+// the lowest load at which an objective the missed step misses is crossed
+function crossing(met: SweepRow, missed: SweepRow, obj: Objectives): number {
+  const crossings: number[] = [];
+  const p95 = obj.latencyP95Ms;
+  if (p95 != null && (missed.p95 == null || missed.p95 > p95)) crossings.push(rising(met, missed, met.p95, missed.p95, p95));
+  const p99 = obj.latencyP99Ms;
+  if (p99 != null && (missed.p99 == null || missed.p99 > p99)) crossings.push(rising(met, missed, met.p99, missed.p99, p99));
+  const success = missed.successRate ?? 0;
+  if (obj.availability != null && success < obj.availability) crossings.push(falling(met, missed, met.successRate, success, obj.availability));
+  return crossings.length > 0 ? Math.min(...crossings) : met.rps;
+}
+
+/** The highest load that meets every objective, interpolated between steps (ADR-0119); the rows completed, from the lightest. */
+function kneeOf(rows: SweepRow[], obj: Objectives): Knee {
+  let last: SweepRow | null = null;
+  for (const r of rows) {
+    if (rowMeetsSlo(r, obj) === true) {
+      last = r;
+      continue;
+    }
+    if (!last) return { rps: null, bound: "below", met: null, missed: r.rps };
+    return { rps: crossing(last, r, obj), bound: "interpolated", met: last.rps, missed: r.rps };
+  }
+  return { rps: null, bound: "above", met: last ? last.rps : null, missed: null };
+}
+
+/** A knee in a few words: about its load, or the step it lies above or below; a dash without one. */
+export function kneeLabel(knee: Knee | null): string {
+  if (!knee) return fmtRps(null);
+  switch (knee.bound) {
+    case "interpolated":
+      return knee.rps != null ? `≈ ${fmtRps(knee.rps)}` : fmtRps(null);
+    case "above":
+      return knee.met != null ? `above ${fmtRps(knee.met)}` : fmtRps(null);
+    case "below":
+      return knee.missed != null ? `below ${fmtRps(knee.missed)}` : fmtRps(null);
+  }
+}
+
+/** The first step that does not keep up or whose latency jumps (another may share its load), at the throughput reached up to it. */
+function saturationOf(rows: SweepRow[]): { row: SweepRow; saturation: Saturation } | null {
+  const lightest = rows.find((r) => r.p95 != null)?.p95 ?? null;
+  let plateau = 0;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    plateau = Math.max(plateau, r.throughput ?? 0);
+    const offered = r.offered != null && r.offered !== 0 ? r.offered : r.rps;
+    if (offered > 0 && (r.throughput ?? 0) < 0.95 * offered) return { row: r, saturation: { rps: plateau, step: r.rps, reason: "throughput" } };
+    const prev = i > 0 ? rows[i - 1].p95 : null;
+    if (lightest != null && prev != null && r.p95 != null && r.p95 >= 4 * lightest && r.p95 >= 2 * prev && r.p95 - lightest >= 5) {
+      return { row: r, saturation: { rps: plateau, step: r.rps, reason: "latency" } };
+    }
+  }
+  return null;
+}
+
 export function analyzeSweep(input: SweepRow[], obj: Objectives): SweepAnalysis {
   const rows = input.filter((r) => r.throughput != null).sort((a, b) => a.rps - b.rps);
   if (rows.length === 0) {
-    return { rows, knee: null, kneeReason: null, maxWithinSlo: null, saturatedAt: null, failingFrom: null, verdict: "No completed steps yet." };
+    return { rows, knee: null, saturation: null, maxWithinSlo: null, saturatedAt: null, failingFrom: null, verdict: "No completed steps yet." };
   }
-  const baseP95 = rows.find((r) => r.p95 != null)?.p95 ?? null;
-  let knee: SweepRow | null = null;
-  let kneeReason: SweepAnalysis["kneeReason"] = null;
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i];
-    const offered = r.offered ?? r.rps;
-    if (offered > 0 && (r.throughput ?? 0) < 0.95 * offered) {
-      knee = r;
-      kneeReason = "throughput";
-      break;
-    }
-    const prev = i > 0 ? rows[i - 1].p95 : null;
-    if (baseP95 != null && prev != null && r.p95 != null && r.p95 >= 4 * baseP95 && r.p95 >= 2 * prev && r.p95 - baseP95 >= 5) {
-      knee = r;
-      kneeReason = "latency";
-      break;
-    }
-  }
+  const knee = kneeOf(rows, obj);
+  const saturated = saturationOf(rows);
+  const saturation = saturated?.saturation ?? null;
   let maxWithinSlo: SweepRow | null = null;
   for (const r of rows) {
     if (rowMeetsSlo(r, obj) === true) maxWithinSlo = r;
     else break;
   }
-  const saturatedAt = (knee ?? rows[rows.length - 1]).bottleneck;
   const first = rows[0];
   const last = rows[rows.length - 1];
+  const saturatedAt = (saturated?.row ?? last).bottleneck;
   let verdict: string;
-  if (!maxWithinSlo) {
+  if (knee.bound === "below") {
     verdict = `Misses the objectives already at ${fmt(first.rps)} req/s, the lightest step.`;
-  } else if (maxWithinSlo === last && !knee) {
+  } else if (knee.bound === "above" && !saturation) {
     verdict = `Holds ${fmt(last.rps)} req/s within the objectives with no sign of saturation. Try a higher range to find the limit.`;
   } else {
-    verdict = `Holds ${fmt(maxWithinSlo.rps)} req/s within the objectives`;
-    if (knee) verdict += `; ${kneeReason === "latency" ? "latency climbs sharply" : "saturates"} around ${fmt(knee.rps)} req/s`;
-    if (saturatedAt) verdict += ` at ${saturatedAt}`;
+    verdict = `Holds ${knee.rps != null ? `about ${fmt(knee.rps)}` : fmt(last.rps)} req/s within the objectives`;
+    if (saturation) {
+      verdict += `; ${saturation.reason === "latency" ? "latency climbs sharply" : "saturates"} at about ${fmt(saturation.rps)} req/s`;
+      if (saturatedAt) verdict += ` at ${saturatedAt}`;
+    }
     verdict += ".";
   }
   const failingFrom = rows.find((r) => tooManyFailures(r.successRate, obj)) ?? null;
-  return { rows, knee, kneeReason, maxWithinSlo, saturatedAt, failingFrom, verdict };
+  return { rows, knee, saturation, maxWithinSlo, saturatedAt, failingFrom, verdict };
 }

@@ -160,3 +160,4 @@ what the repository shows.
 | [0116](0116-give-the-hosting-kits-api-a-1-gb-heap.md) | Give the hosting kit's API a 1 GB heap | Proposed | 2026-11-28 |
 | [0117](0117-count-a-queues-holding-time-from-its-consumers-alone.md) | Count a queue's holding time from its consumers alone | Proposed | 2026-11-28 |
 | [0118](0118-bill-what-a-queue-carries-for-the-messages-it-accepts.md) | Bill what a queue carries for the messages it accepts | Proposed | 2026-11-28 |
+| [0119](0119-one-knee-the-highest-load-that-meets-the-objectives.md) | One knee: the highest load that meets the objectives | Proposed | 2026-11-29 |

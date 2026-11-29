@@ -17,9 +17,9 @@ import io.archsim.model.DesignDocuments;
 /**
  * The breaking points of designs compared (a design and its baseline) on one load grid,
  * so a difference comes from the designs, not from two grids. The grid spans every
- * design's suggested range; when every design has a breaking point, a second sweep on a
- * finer shared grid, from the lower one to the first load above the higher one, narrows
- * them down.
+ * design's suggested range; when every design holds a step within its objectives on it, a
+ * second sweep on a finer shared grid, from the lightest of those designs' heaviest such
+ * steps to the first load above the heaviest, narrows the knees down.
  */
 public final class KneeSweeps {
 
@@ -59,32 +59,34 @@ public final class KneeSweeps {
 		List<Sweep> sweeps = narrowed(coarse, documents, scenarioId, limits);
 		double resolution = gridStep(sweeps.getFirst().levels());
 		return sweeps.stream()
-			.map((sweep) -> new KneeFinding(sweep.maxWithinSloRps().orElse(null), sweep.analysis().verdict(),
+			.map((sweep) -> new KneeFinding(sweep.kneeRps().orElse(null), sweep.analysis().verdict(),
 					List.of(gridFrom, gridTo), resolution))
 			.toList();
 	}
 
-	// the sweeps on a finer grid, from the lowest breaking point to the first load
-	// above the highest, when every design has one on both grids; else the coarse ones
+	// the sweeps on a finer grid, from the lightest of the heaviest steps the designs
+	// hold within the objectives to the first load above the heaviest of them, when
+	// every design holds one on both grids; else the coarse ones. Each knee lies
+	// between such a step and the load above it, so the finer grid brackets them all
 	private List<Sweep> narrowed(List<Sweep> coarse, List<JsonNode> documents, @Nullable String scenarioId,
 			SimulationLimits limits) {
-		List<Double> knees = coarse.stream().flatMap((sweep) -> sweep.maxWithinSloRps().stream()).toList();
-		if (knees.size() < coarse.size()) {
+		List<Double> heaviestWithin = coarse.stream().flatMap((sweep) -> sweep.maxWithinSloRps().stream()).toList();
+		if (heaviestWithin.size() < coarse.size()) {
 			return coarse;
 		}
-		double lowestKnee = knees.stream().mapToDouble(Double::doubleValue).min().orElseThrow();
-		double highestKnee = knees.stream().mapToDouble(Double::doubleValue).max().orElseThrow();
+		double lightest = heaviestWithin.stream().mapToDouble(Double::doubleValue).min().orElseThrow();
+		double heaviest = heaviestWithin.stream().mapToDouble(Double::doubleValue).max().orElseThrow();
 		double nextLoadAbove = coarse.getFirst()
 			.levels()
 			.stream()
-			.filter((level) -> level > highestKnee)
+			.filter((level) -> level > heaviest)
 			.findFirst()
-			.orElse(highestKnee);
-		if (nextLoadAbove <= lowestKnee) {
+			.orElse(heaviest);
+		if (nextLoadAbove <= lightest) {
 			return coarse;
 		}
 		// every step is seeded: a load both grids share gives the same result
-		List<Sweep> fine = sweep(documents, scenarioId, limits, new SweepRange(lowestKnee, nextLoadAbove));
+		List<Sweep> fine = sweep(documents, scenarioId, limits, new SweepRange(lightest, nextLoadAbove));
 		return fine.stream().allMatch((sweep) -> sweep.maxWithinSloRps().isPresent()) ? fine : coarse;
 	}
 

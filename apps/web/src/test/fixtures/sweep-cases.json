@@ -1,0 +1,618 @@
+[
+  {
+    "name": "a knee where the p95 crosses its objective",
+    "objectives": {
+      "latencyP95Ms": 100.0,
+      "latencyP99Ms": null,
+      "availability": null,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 50.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 200.0,
+        "p95": 150.0,
+        "p99": 150.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 150.0,
+        "bound": "interpolated",
+        "met": 100.0,
+        "missed": 200.0
+      },
+      "saturation": null,
+      "maxWithinSlo": 100.0,
+      "saturatedAt": null,
+      "verdict": "Holds about 150 req/s within the objectives."
+    }
+  },
+  {
+    "name": "a knee where the p99 crosses its objective",
+    "objectives": {
+      "latencyP95Ms": null,
+      "latencyP99Ms": 200.0,
+      "availability": null,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 120.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 200.0,
+        "p95": 90.0,
+        "p99": 280.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 150.0,
+        "bound": "interpolated",
+        "met": 100.0,
+        "missed": 200.0
+      },
+      "saturation": null,
+      "maxWithinSlo": 100.0,
+      "saturatedAt": null,
+      "verdict": "Holds about 150 req/s within the objectives."
+    }
+  },
+  {
+    "name": "a knee where the success rate crosses the availability",
+    "objectives": {
+      "latencyP95Ms": null,
+      "latencyP99Ms": null,
+      "availability": 0.99,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 50.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 190.0,
+        "p95": 60.0,
+        "p99": 60.0,
+        "successRate": 0.95,
+        "bottleneck": null
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 120.0,
+        "bound": "interpolated",
+        "met": 100.0,
+        "missed": 200.0
+      },
+      "saturation": null,
+      "maxWithinSlo": 100.0,
+      "saturatedAt": null,
+      "verdict": "Holds about 120 req/s within the objectives."
+    }
+  },
+  {
+    "name": "a knee at the lower of two crossings",
+    "objectives": {
+      "latencyP95Ms": 100.0,
+      "latencyP99Ms": null,
+      "availability": 0.99,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 50.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 190.0,
+        "p95": 150.0,
+        "p99": 150.0,
+        "successRate": 0.95,
+        "bottleneck": null
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 120.0,
+        "bound": "interpolated",
+        "met": 100.0,
+        "missed": 200.0
+      },
+      "saturation": null,
+      "maxWithinSlo": 100.0,
+      "saturatedAt": null,
+      "verdict": "Holds about 120 req/s within the objectives."
+    }
+  },
+  {
+    "name": "a missed step without its percentiles",
+    "objectives": {
+      "latencyP95Ms": 100.0,
+      "latencyP99Ms": null,
+      "availability": null,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 50.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 0.0,
+        "p95": null,
+        "p99": null,
+        "successRate": 0.0,
+        "bottleneck": null
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 100.0,
+        "bound": "interpolated",
+        "met": 100.0,
+        "missed": 200.0
+      },
+      "saturation": {
+        "rps": 100.0,
+        "step": 200.0,
+        "reason": "throughput"
+      },
+      "maxWithinSlo": 100.0,
+      "saturatedAt": null,
+      "verdict": "Holds about 100 req/s within the objectives; saturates at about 100 req/s."
+    }
+  },
+  {
+    "name": "a knee below the sweep",
+    "objectives": {
+      "latencyP95Ms": 100.0,
+      "latencyP99Ms": null,
+      "availability": null,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 120.0,
+        "p99": 120.0,
+        "successRate": 1.0,
+        "bottleneck": "API"
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 200.0,
+        "p95": 150.0,
+        "p99": 150.0,
+        "successRate": 1.0,
+        "bottleneck": "API"
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": null,
+        "bound": "below",
+        "met": null,
+        "missed": 100.0
+      },
+      "saturation": null,
+      "maxWithinSlo": null,
+      "saturatedAt": "API",
+      "verdict": "Misses the objectives already at 100 req/s, the lightest step."
+    }
+  },
+  {
+    "name": "a knee above the sweep",
+    "objectives": {
+      "latencyP95Ms": 100.0,
+      "latencyP99Ms": null,
+      "availability": null,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 50.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 200.0,
+        "p95": 80.0,
+        "p99": 80.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": null,
+        "bound": "above",
+        "met": 200.0,
+        "missed": null
+      },
+      "saturation": null,
+      "maxWithinSlo": 200.0,
+      "saturatedAt": null,
+      "verdict": "Holds 200 req/s within the objectives with no sign of saturation. Try a higher range to find the limit."
+    }
+  },
+  {
+    "name": "a step that meets above one that missed",
+    "objectives": {
+      "latencyP95Ms": 100.0,
+      "latencyP99Ms": null,
+      "availability": null,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 50.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 200.0,
+        "p95": 150.0,
+        "p99": 150.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 300.0,
+        "offered": 300.0,
+        "throughput": 300.0,
+        "p95": 90.0,
+        "p99": 90.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 150.0,
+        "bound": "interpolated",
+        "met": 100.0,
+        "missed": 200.0
+      },
+      "saturation": null,
+      "maxWithinSlo": 100.0,
+      "saturatedAt": null,
+      "verdict": "Holds about 150 req/s within the objectives."
+    }
+  },
+  {
+    "name": "a saturation at the throughput it plateaus at",
+    "objectives": {
+      "latencyP95Ms": 100.0,
+      "latencyP99Ms": null,
+      "availability": null,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 500.0,
+        "offered": 500.0,
+        "throughput": 500.0,
+        "p95": 30.0,
+        "p99": 30.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 575.0,
+        "offered": 575.0,
+        "throughput": 566.0,
+        "p95": 110.0,
+        "p99": 110.0,
+        "successRate": 1.0,
+        "bottleneck": "API"
+      },
+      {
+        "rps": 650.0,
+        "offered": 650.0,
+        "throughput": 572.0,
+        "p95": 900.0,
+        "p99": 900.0,
+        "successRate": 1.0,
+        "bottleneck": "API"
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 565.625,
+        "bound": "interpolated",
+        "met": 500.0,
+        "missed": 575.0
+      },
+      "saturation": {
+        "rps": 572.0,
+        "step": 650.0,
+        "reason": "throughput"
+      },
+      "maxWithinSlo": 500.0,
+      "saturatedAt": "API",
+      "verdict": "Holds about 566 req/s within the objectives; saturates at about 572 req/s at API."
+    }
+  },
+  {
+    "name": "a latency that jumps",
+    "objectives": {
+      "latencyP95Ms": 300.0,
+      "latencyP99Ms": null,
+      "availability": null,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 10.0,
+        "p99": 10.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 200.0,
+        "p95": 12.0,
+        "p99": 12.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 300.0,
+        "offered": 300.0,
+        "throughput": 300.0,
+        "p95": 48.0,
+        "p99": 48.0,
+        "successRate": 1.0,
+        "bottleneck": "DB"
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": null,
+        "bound": "above",
+        "met": 300.0,
+        "missed": null
+      },
+      "saturation": {
+        "rps": 300.0,
+        "step": 300.0,
+        "reason": "latency"
+      },
+      "maxWithinSlo": 300.0,
+      "saturatedAt": "DB",
+      "verdict": "Holds 300 req/s within the objectives; latency climbs sharply at about 300 req/s at DB."
+    }
+  },
+  {
+    "name": "past the objectives without saturating",
+    "objectives": {
+      "latencyP95Ms": 300.0,
+      "latencyP99Ms": null,
+      "availability": null,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 100.0,
+        "p99": 100.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 200.0,
+        "p95": 350.0,
+        "p99": 350.0,
+        "successRate": 1.0,
+        "bottleneck": "DB"
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 180.0,
+        "bound": "interpolated",
+        "met": 100.0,
+        "missed": 200.0
+      },
+      "saturation": null,
+      "maxWithinSlo": 100.0,
+      "saturatedAt": "DB",
+      "verdict": "Holds about 180 req/s within the objectives."
+    }
+  },
+  {
+    "name": "the default objectives",
+    "objectives": {
+      "latencyP95Ms": 300.0,
+      "latencyP99Ms": null,
+      "availability": 0.999,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 20.0,
+        "p99": 20.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 199.0,
+        "p95": 60.0,
+        "p99": 60.0,
+        "successRate": 0.9995,
+        "bottleneck": null
+      },
+      {
+        "rps": 300.0,
+        "offered": 300.0,
+        "throughput": 240.0,
+        "p95": 800.0,
+        "p99": 800.0,
+        "successRate": 0.95,
+        "bottleneck": "API"
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 201.01010101010112,
+        "bound": "interpolated",
+        "met": 200.0,
+        "missed": 300.0
+      },
+      "saturation": {
+        "rps": 240.0,
+        "step": 300.0,
+        "reason": "throughput"
+      },
+      "maxWithinSlo": 200.0,
+      "saturatedAt": "API",
+      "verdict": "Holds about 201 req/s within the objectives; saturates at about 240 req/s at API."
+    }
+  },
+  {
+    "name": "two steps at one load",
+    "objectives": {
+      "latencyP95Ms": 300.0,
+      "latencyP99Ms": null,
+      "availability": 0.999,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 400.0,
+        "offered": 389.0,
+        "throughput": 388.0,
+        "p95": 92.0,
+        "p99": 92.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 400.0,
+        "offered": 502.0,
+        "throughput": 474.0,
+        "p95": 230.0,
+        "p99": 230.0,
+        "successRate": 0.9476,
+        "bottleneck": "API"
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 400.0,
+        "bound": "interpolated",
+        "met": 400.0,
+        "missed": 400.0
+      },
+      "saturation": {
+        "rps": 474.0,
+        "step": 400.0,
+        "reason": "throughput"
+      },
+      "maxWithinSlo": 400.0,
+      "saturatedAt": "API",
+      "verdict": "Holds about 400 req/s within the objectives; saturates at about 474 req/s at API."
+    }
+  },
+  {
+    "name": "no completed step",
+    "objectives": {
+      "latencyP95Ms": 100.0,
+      "latencyP99Ms": null,
+      "availability": null,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": null,
+        "p95": null,
+        "p99": null,
+        "successRate": 1.0,
+        "bottleneck": null
+      }
+    ],
+    "expected": {
+      "knee": null,
+      "saturation": null,
+      "maxWithinSlo": null,
+      "saturatedAt": null,
+      "verdict": "No completed steps yet."
+    }
+  }
+]

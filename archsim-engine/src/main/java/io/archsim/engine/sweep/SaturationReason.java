@@ -2,8 +2,8 @@ package io.archsim.engine.sweep;
 
 import io.archsim.model.codec.JsonEnum;
 
-/** Why a load sweep's knee is where it is. */
-public enum KneeReason implements JsonEnum {
+/** Why a load sweep saturates where it does (ADR-0119). */
+public enum SaturationReason implements JsonEnum {
 
 	/**
 	 * The design stopped keeping up: successful throughput below 95% of the offered load.
@@ -15,7 +15,7 @@ public enum KneeReason implements JsonEnum {
 
 	private final String json;
 
-	KneeReason(String json) {
+	SaturationReason(String json) {
 		this.json = json;
 	}
 

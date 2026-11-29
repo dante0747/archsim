@@ -79,7 +79,7 @@ API calls it directly, in the API's process, and since stage 4 simulates on it t
 calibration's replay runs on its `Simulator` through `ReplaySimulator.of`, on the API's pool of
 replay threads ([ADR-0054](adr/0054-replay-calibrations-on-a-pool-of-platform-threads.md)), and
 the worker role simulates the runs it claims
-([ADR-0053](adr/0053-simulate-runs-in-the-java-apps-worker-role.md)). It is engine 1.6.3: 1.0.0
+([ADR-0053](adr/0053-simulate-runs-in-the-java-apps-worker-role.md)). It is engine 1.6.4: 1.0.0
 replays the frozen engine 0.16.0's runs figure for figure
 ([java-parity.md](validation/java-parity.md)), 1.1.0 changes only how the cost counts
 autoscaled parts and prices the peak
@@ -107,9 +107,12 @@ unless the part, the design, its instance family or its platform says they are w
 1.6.1 places evenly spaced arrivals where the offered rate has added up to one more request,
 1.6.2 counts a queue's deliveries alone in its holding time, so its capacity follows from how long
 a message holds a consumer
-([ADR-0117](adr/0117-count-a-queues-holding-time-from-its-consumers-alone.md)), and 1.6.3 bills the
+([ADR-0117](adr/0117-count-a-queues-holding-time-from-its-consumers-alone.md)), 1.6.3 bills the
 calls a queue carries for the messages it accepts, at what a message cost over the whole run
-([ADR-0118](adr/0118-bill-what-a-queue-carries-for-the-messages-it-accepts.md)).
+([ADR-0118](adr/0118-bill-what-a-queue-carries-for-the-messages-it-accepts.md)), and 1.6.4
+reports one knee, the highest load that meets the objectives, interpolated between a sweep's
+steps, and its saturation at the throughput it plateaus at
+([ADR-0119](adr/0119-one-knee-the-highest-load-that-meets-the-objectives.md)).
 
 That frozen engine was the Python package `archsim_engine` (`packages/engine`, on SimPy and
 Pydantic), frozen at 0.16.0 for the port

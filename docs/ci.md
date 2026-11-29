@@ -34,15 +34,20 @@ want of the comparison it was asked to make. Thresholds, all changeable:
 | Monthly cost | up more than 10% | `--max-cost-increase 0.10` |
 | Breaking point (with `--knee`) | down more than 10%, and by more than one step of the load grid | `--max-knee-drop 0.10` |
 
-`--knee` finds both designs' breaking points (the highest load within the objectives) on **one**
-load grid: six short constant-load runs from the lowest to the highest of the two designs'
-suggested ranges (half to three times each design's load, at most 100,000 req/s and what the
-engine's request limit allows), then six more on a finer grid shared by both, from the lower
-breaking point to the first load above the higher one. So a change in the design's own load
-alone does not move its breaking point; it takes up to twelve extra runs per design. A
-breaking point is known to one grid step (the comment says how large), so a drop of one step is
-not a regression; a design that misses its objectives even at the lightest load, where the
-baseline did not, has regressed ("< 200 req/s" in the comment).
+`--knee` finds both designs' breaking points (the knee: the highest load within the objectives,
+interpolated between the last step that meets them and the first that does not, as the
+breaking-point screen and /accuracy find it, ADR-0119) on **one** load grid: six short
+constant-load runs from the lowest to the highest of the two designs' suggested ranges (half to
+three times each design's load, at most 100,000 req/s and what the engine's request limit
+allows), then six more on a finer grid shared by both, from the lower of the two heaviest steps
+within the objectives to the first load above the higher one. So a change in the design's own
+load alone does not move its breaking point; it takes up to twelve extra runs per design. A
+breaking point is known to one grid step (the comment says how large), so a drop of up to one
+step is not a regression, and one of more than a step is, once it is also past the threshold; a
+design that misses its objectives even at the lightest load, where the baseline did not, has
+regressed ("< 200 req/s" in the comment). Since the knee is interpolated (engine 1.6.4), a drop
+of between one and two steps can regress, where knees read on one grid used to be equal or a
+whole number of steps apart.
 
 `--scenario` checks a scenario instead of the design as drawn. The Markdown is a pull request
 comment: a verdict, one sentence ("p95 goes from 180 to 410 ms (objective 300 ms) — fails;
