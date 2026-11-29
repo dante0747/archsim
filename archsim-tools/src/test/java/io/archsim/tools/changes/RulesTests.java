@@ -6,18 +6,22 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Named;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 /**
  * Which CI jobs a change needs: the jobs that read its files, every job for CI itself,
@@ -26,6 +30,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RulesTests {
 
 	private static final Path ROOT = Path.of(System.getProperty("archsim.repoRoot", ".."));
+
+	/** The files outside apps/web that the web app's tests read, list or check. */
+	private static final String WEB_TESTS_READ = "apps/web/src/test/repository-reads.txt";
+
+	/** The tools' build file, which names what these tests read. */
+	private static final String TOOLS_BUILD = "archsim-tools/build.gradle.kts";
+
+	private static final String READS_FROM_THE_REPOSITORY = "readsFromTheRepository";
+
+	private static final Pattern QUOTED = Pattern.compile("\"([^\"]+)\"");
 
 	@ParameterizedTest
 	@CsvFileSource(resources = "changes.csv", delimiter = '|')
@@ -98,6 +112,58 @@ class RulesTests {
 			.isEmpty();
 	}
 
+	// a web test touches no file outside apps/web but those its list names, which
+	// apps/web/src/test/repository-reads.ts holds it to (ADR-0124)
+	@ParameterizedTest
+	@MethodSource("filesTheWebTestsRead")
+	void neededBy_aFileTheWebTestsRead_runsWeb(List<String> files) {
+		assertThat(files).isNotEmpty()
+			.allSatisfy((file) -> assertThat(Rules.neededBy(new ChangedFile(file, false))).contains(Job.WEB));
+	}
+
+	// a module's build file names each file its tests read (ADR-0123)
+	@ParameterizedTest
+	@MethodSource("filesTheJavaTestsRead")
+	void neededBy_aFileTheJavaTestsRead_runsJava(List<String> files) {
+		assertThat(files).isNotEmpty()
+			.allSatisfy((file) -> assertThat(Rules.neededBy(new ChangedFile(file, false))).contains(Job.JAVA));
+	}
+
+	// the test above could not see what a name that is not a string literal holds
+	@Test
+	void literalsIn_aCallGivenMoreThanStringLiterals_fails() {
+		String script = "tasks.test {\n    readsFromTheRepository(\"examples\", keptResults) // the runs\n}\n";
+
+		assertThatIllegalStateException()
+			.isThrownBy(() -> literalsIn("archsim-model/build.gradle.kts", READS_FROM_THE_REPOSITORY, script))
+			.withMessage("archsim-model/build.gradle.kts: readsFromTheRepository is given more than string literals: "
+					+ "keptResults");
+	}
+
+	@Test
+	void literalsIn_callsWithSeveralLiteralsOrIndented_giveThemAll() {
+		String settings = "include(\"archsim-a\", \"archsim-b\")\nif (true) {\n    include(\"archsim-c\")\n}\n";
+
+		assertThat(literalsIn("settings.gradle.kts", "include", settings)).containsExactly("archsim-a", "archsim-b",
+				"archsim-c");
+	}
+
+	@Test
+	void literalsIn_includeBuild_isNotAnInclude() {
+		assertThat(literalsIn("settings.gradle.kts", "include", "includeBuild(\"build-logic\")\n")).isEmpty();
+	}
+
+	// what these tests read must be an input of the tools' tests: a change to it alone
+	// would be answered from the build cache otherwise
+	@Test
+	void readsFromTheRepository_ofTheToolsTests_namesWhatRulesTestsReads() throws IOException {
+		List<String> read = new ArrayList<>(List.of(".github/workflows/ci.yml", "settings.gradle.kts", WEB_TESTS_READ));
+		modules().forEach((module) -> read.add(module + "/build.gradle.kts"));
+
+		assertThat(literalsIn(TOOLS_BUILD, READS_FROM_THE_REPOSITORY, Files.readString(ROOT.resolve(TOOLS_BUILD))))
+			.containsAll(read);
+	}
+
 	// each job a `changes` output gates is one this declares, and one ci.yml reads
 	@Test
 	void standard_eachJob_isGatedOnItsOutputInCi() throws IOException {
@@ -108,6 +174,66 @@ class RulesTests {
 
 		assertThat(gated).isEqualTo(ids(Rules.EVERY));
 		assertThat(declared).isEqualTo(ids(Rules.EVERY));
+	}
+
+	// each path the web tests' list names, with the files it holds
+	static List<Named<List<String>>> filesTheWebTestsRead() throws IOException {
+		List<Named<List<String>>> listed = new ArrayList<>();
+		for (String line : Files.readAllLines(ROOT.resolve(WEB_TESTS_READ))) {
+			String path = line.replaceFirst("#.*", "").strip();
+			if (!path.isEmpty()) {
+				listed.add(Named.of(path, filesUnder(path)));
+			}
+		}
+		return listed;
+	}
+
+	// each path the build file of a module the build includes names in
+	// readsFromTheRepository, as "module: path", with the files it holds
+	static List<Named<List<String>>> filesTheJavaTestsRead() throws IOException {
+		List<Named<List<String>>> named = new ArrayList<>();
+		for (String module : modules()) {
+			String build = module + "/build.gradle.kts";
+			for (String path : literalsIn(build, READS_FROM_THE_REPOSITORY, Files.readString(ROOT.resolve(build)))) {
+				named.add(Named.of(module + ": " + path, filesUnder(path)));
+			}
+		}
+		return named;
+	}
+
+	// the modules settings.gradle.kts includes
+	private static List<String> modules() throws IOException {
+		return literalsIn("settings.gradle.kts", "include", Files.readString(ROOT.resolve("settings.gradle.kts")));
+	}
+
+	// the string literals given to each call of a function a script makes, its comments
+	// left out; anything else in a call fails, since this could not see what it names
+	private static List<String> literalsIn(String file, String function, String script) {
+		List<String> literals = new ArrayList<>();
+		Pattern call = Pattern.compile("\\b" + function + "\\(([^)]*)\\)");
+		for (MatchResult arguments : call.matcher(script.replaceAll("//[^\\n]*", "")).results().toList()) {
+			String rest = QUOTED.matcher(arguments.group(1)).replaceAll("").replaceAll("[,\\s]", "");
+			if (!rest.isEmpty()) {
+				throw new IllegalStateException(
+						file + ": " + function + " is given more than string literals: " + rest);
+			}
+			QUOTED.matcher(arguments.group(1)).results().forEach((quoted) -> literals.add(quoted.group(1)));
+		}
+		return literals;
+	}
+
+	// a file, or every file in a folder, by its path from the repository's root
+	private static List<String> filesUnder(String path) throws IOException {
+		Path start = ROOT.resolve(path);
+		if (!Files.isDirectory(start)) {
+			return List.of(path);
+		}
+		try (Stream<Path> files = Files.walk(start)) {
+			return files.filter(Files::isRegularFile)
+				.map((file) -> ROOT.relativize(file).toString().replace('\\', '/'))
+				.sorted()
+				.toList();
+		}
 	}
 
 	// the words of a column, none for an empty one

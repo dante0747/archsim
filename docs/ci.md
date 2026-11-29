@@ -214,7 +214,8 @@ jobs. CI still runs no more than a change needs, so that a run is short:
   file needs each job. A change to `.claude/` or to a root file only people read (`AGENTS.md`,
   `CONTRIBUTING.md` and the like) runs no job but `Commit messages`; a change to docs, the README,
   the changelog or `NOTICE` runs the website's build, which fails on any broken link or anchor, and
-  its browser checks (and Java too for the docs the Java tests read); a web change runs Web,
+  its browser checks (and Java too for the docs the Java tests read, and Web for the README, whose
+  claims the web app's tests check); a web change runs Web,
   End-to-end and the website's checks; a change that deletes a file, wherever it is, runs the
   website's checks as well, since the docs may link to it; a Java change runs Java and End-to-end,
   and a change to the CLI, the engine, the model or the Gradle build
@@ -222,8 +223,17 @@ jobs. CI still runs no more than a change needs, so that a run is short:
   minutes cold, [ADR-0060](adr/0060-run-the-check-action-in-an-image-the-job-builds.md)) costs more
   than the Python action's set-up did. A path no rule names runs every job, and so does a change to
   CI itself, a push that starts a branch or rewrites history, and a run started by hand (Actions >
-  CI > Run workflow). When a test starts reading a file from another part of the repository, add it
-  to archsim-tools' `Rules`.
+  CI > Run workflow).
+- **A file a test reads runs its job.** Tests list the files they read from other parts of the
+  repository: each Java module in its build file's `readsFromTheRepository(...)`
+  ([ADR-0123](adr/0123-make-the-repository-files-that-tests-read-their-inputs.md)), and the web app
+  in `apps/web/src/test/repository-reads.txt`. A web test fails when it touches a file in the
+  repository outside the web app that the list does not name, through `node:fs` or by loading it
+  as a module. archsim-tools' `RulesTests` fails when a listed file's rule in `Rules` does not run
+  the Java or Web job
+  ([ADR-0124](adr/0124-hold-cis-change-rules-to-the-files-the-tests-read.md)). So when a test
+  starts reading such a file, list it, and give it a rule that runs its job. The rules for the
+  other jobs are still kept by hand.
 - **One job says whether a run passed.** `CI result` runs after every other job, whatever they
   did, and passes only when the commit messages and the changed parts passed and every other job
   passed or skipped because the change did not need it; a failed or cancelled job fails it. It is
