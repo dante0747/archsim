@@ -1,5 +1,6 @@
 package io.archsim.cli;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,8 @@ import io.archsim.cli.RecordedCases.Ran;
 import io.archsim.engine.parity.CostDepartures;
 import io.archsim.engine.parity.EstimateDepartures;
 import io.archsim.engine.parity.KafkaSizingDepartures;
+import io.archsim.engine.parity.KneeDepartures;
+import io.archsim.engine.parity.KneeTextDepartures;
 import io.archsim.model.text.PythonJson;
 import io.archsim.parity.ApiPriceDepartures;
 import io.archsim.parity.JsonDiff;
@@ -33,7 +36,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * ADR-0074), laid out as {@code json.dumps(value, indent=2)} lays it out. What it prints
  * is compared as the frozen engine would have printed it at its schema
  * ({@link SchemaDepartures}), with the slots and CPU it counted for a database that
- * flushes its commits and a cache ({@link EstimateDepartures}, ADR-0089 and ADR-0092).
+ * flushes its commits and a cache ({@link EstimateDepartures}, ADR-0089 and ADR-0092),
+ * and with the breaking point it found ({@link KneeDepartures} and, in its text,
+ * {@link KneeTextDepartures}, ADR-0119).
  */
 final class Replays {
 
@@ -84,15 +89,25 @@ final class Replays {
 			.stream()
 			.filter((recorded) -> !recorded.has("crash") && !recorded.has("usage")
 					&& !skipped.contains(recorded.get("name").stringValue()))
-			.map((recorded) -> DynamicTest.dynamicTest(recorded.get("name").stringValue(), () -> {
-				Ran java = RecordedCases.run(recorded, folder);
+			.map((recorded) -> DynamicTest.dynamicTest(recorded.get("name").stringValue(),
+					() -> assertReplayed(recorded, folder, asJavaPrints)));
+	}
 
-				assertThat(List.of(java.exitCode(), SchemaDepartures.asRecordedText(java.err()))).containsExactly(
-						recorded.get("exitCode").intValue(), asJavaPrints.apply(recorded.get("stderr").stringValue()));
-				UnaryOperator<String> digests = withoutDepartingDigests(recorded.path("design"));
-				assertSameText(asJavaPrints.apply(recorded.get("stdout").stringValue()), java.out(), digests);
-				assertSameFiles(recorded.path("files"), java.written(), asJavaPrints, digests);
-			}));
+	// a case run in Java exits as Python's did, and prints and writes what it did
+	private static void assertReplayed(JsonNode recorded, Path folder, UnaryOperator<String> asJavaPrints)
+			throws IOException {
+		Ran java = RecordedCases.run(recorded, folder);
+		String stderr = asJavaPrints.apply(recorded.get("stderr").stringValue());
+		String stdout = asJavaPrints.apply(recorded.get("stdout").stringValue());
+		// a check's failure names its breaking point on standard error, and the step
+		// of its load grid on standard output
+		String err = KneeTextDepartures.asRecorded(SchemaDepartures.asRecordedText(java.err()), stderr,
+				KneeTextDepartures.gridStep(stdout));
+
+		assertThat(List.of(java.exitCode(), err)).containsExactly(recorded.get("exitCode").intValue(), stderr);
+		UnaryOperator<String> digests = withoutDepartingDigests(recorded.path("design"));
+		assertSameText(stdout, java.out(), digests);
+		assertSameFiles(recorded.path("files"), java.written(), asJavaPrints, digests);
 	}
 
 	/**
@@ -140,20 +155,23 @@ final class Replays {
 	}
 
 	// JSON (a design, a report) by its values and Python's layout, a Kafka broker's size
-	// read as the frozen engine sized it and the estimate of a database that flushes its
-	// commits and of a cache as the frozen engine counted them; anything else word for
-	// word, with Python's line ends, without the digests a run prints where they depart
+	// read as the frozen engine sized it, the estimate of a database that flushes its
+	// commits and of a cache as the frozen engine counted them, and a sweep's knee as it
+	// found it (KneeDepartures); anything else word for word, with Python's line ends,
+	// without the digests a run prints where they depart and a check's breaking point
+	// read as Python's where it departs (KneeTextDepartures)
 	private static void assertSameText(String python, String java, UnaryOperator<String> digests) {
 		String text = java.replace("\r\n", "\n");
 		if (!python.startsWith("{") && !python.startsWith("[")) {
-			assertThat(digests.apply(SchemaDepartures.asRecordedText(text))).isEqualTo(digests.apply(python));
+			String read = KneeTextDepartures.asRecorded(SchemaDepartures.asRecordedText(text), python);
+			assertThat(digests.apply(read)).isEqualTo(digests.apply(python));
 			return;
 		}
 		JsonNode expected = JSON.readTree(python);
 		JsonNode printed = JSON.readTree(text);
 		JsonNode estimated = EstimateDepartures.asRecorded(printed, expected);
-		JsonNode departed = SchemaDepartures.asRecorded(KafkaSizingDepartures.asRecorded(estimated, expected),
-				expected);
+		JsonNode sized = KafkaSizingDepartures.asRecorded(estimated, expected);
+		JsonNode departed = SchemaDepartures.asRecorded(KneeDepartures.asRecorded(sized, expected), expected);
 		JsonNode compared = withCostAsFrozen(expected, departed);
 		// both NaN is the same value: json.dumps and Java print it alike, but the golden
 		// files' comparison, like Python's, finds NaN unequal to itself

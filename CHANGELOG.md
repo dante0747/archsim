@@ -10,6 +10,22 @@ for when that version changes.
 
 ### Fixed
 
+- **The knee is one figure everywhere: the highest load that meets the objectives (engine 1.6.4,
+  [ADR-0119](docs/adr/0119-one-knee-the-highest-load-that-meets-the-objectives.md), proposed).**
+  The breaking point called its knee the first step where the design stopped keeping up, and
+  reported that step's offered load: "saturates around 650 req/s … knee ≈ 650 req/s" for a sweep
+  that handled 566 requests a second at 575 and 572 at 650. The CI check called the heaviest step
+  within the objectives its knee, and /accuracy the highest load that meets them, interpolated. The
+  knee is now /accuracy's in the breaking point, the MCP server's `breaking_point` and the CI
+  check: interpolated between the last step that meets the objectives and the first that does
+  not. Where the design stops keeping up is its saturation, reported at the throughput it plateaus
+  at, 572 requests a second in that sweep. The web app's breaking point is held to cases the engine
+  writes, so the two cannot drift. **Breaking for MCP clients:** `breaking_point`'s `knee` was a
+  step and is now `{rps, bound, met, missed}`, `kneeReason` is gone, and the new `saturation`,
+  `{rps, step, reason}`, says where the design stops keeping up and why. The CI check's gate is
+  stricter: a knee is no longer a whole number of steps, so a drop of more than one step of the
+  grid, short of two, can now fail the check.
+
 - **The monthly cost bills what a queue carries for the messages it accepts, not for a burst's
   backlog (engine 1.6.3,
   [ADR-0118](docs/adr/0118-bill-what-a-queue-carries-for-the-messages-it-accepts.md),

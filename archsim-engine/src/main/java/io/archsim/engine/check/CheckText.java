@@ -133,7 +133,9 @@ public final class CheckText {
 	private static Optional<String> knee(Measurement current, Measurement baseline) {
 		Double now = current.knee();
 		Double before = baseline.knee();
-		if (now != null && before != null && now.doubleValue() != before.doubleValue()) {
+		// a knee interpolated between steps (ADR-0119) moves by fractions the headline
+		// does not write: it says so only where the loads it writes differ
+		if (now != null && before != null && !rps(now).equals(rps(before))) {
 			String way = (now < before) ? "drops" : "rises";
 			return Optional.of("breaking point " + way + " from " + rps(before) + " to " + rps(now));
 		}

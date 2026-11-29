@@ -25,6 +25,7 @@ import io.archsim.engine.check.FailOn;
 import io.archsim.engine.check.KneeSweeps;
 import io.archsim.engine.check.Measurement;
 import io.archsim.engine.check.Thresholds;
+import io.archsim.engine.parity.KneeDepartures;
 import io.archsim.engine.scenario.ScenarioResolver;
 import io.archsim.engine.simulation.SimulationLimits;
 import io.archsim.engine.simulator.Simulator;
@@ -66,22 +67,29 @@ class SweepCasesTests {
 	Stream<DynamicTest> run_eachRecordedCase_givesWhatThePythonEngineGave() {
 		return recorded().stream()
 			.map((recorded) -> DynamicTest.dynamicTest(recorded.get("name").stringValue(),
-					() -> assertThat(JsonDiff.differences(asTheJavaEngine(recorded.get("output")), run(recorded)))
+					() -> assertThat(JsonDiff.differences(asTheJavaEngine(recorded.get("output")),
+							KneeDepartures.asRecorded(run(recorded), recorded.get("output"))))
 						.isEmpty()));
 	}
 
 	@Test
 	void sweep_stepsRunAtOnce_isTheSweepRunOneStepAtATime() {
-		JsonNode document = recorded().stream()
-			.filter((recorded) -> "aKneeInTheRangeFoundFromTheLoad".equals(recorded.get("name").stringValue()))
-			.findFirst()
-			.orElseThrow()
-			.get("document");
+		JsonNode document = named("aKneeInTheRangeFoundFromTheLoad").get("document");
 		BreakingPoint oneAtATime = new BreakingPoint(SIMULATOR, RESOLVER, 1);
 
 		JsonNode atOnce = BREAKING_POINT.sweep(document, SweepRequest.of(null)).toJson();
 
 		assertThat(atOnce).isEqualTo(oneAtATime.sweep(document, SweepRequest.of(null)).toJson());
+	}
+
+	@Test
+	void run_aDesignAndItsBaselineOnOneGrid_readsTheKneeBetweenTheGridsSteps() {
+		// the frozen engine read the design's knee as its heaviest step within the
+		// objectives, 300 req/s on a grid in steps of 60; the CI check reads it between
+		// that step and the next (ADR-0119)
+		JsonNode knees = run(named("aDesignAndItsBaselineOnOneGrid"));
+
+		assertThat(knees.get(0).get("knee").doubleValue()).isGreaterThan(300.0).isLessThan(360.0);
 	}
 
 	// Python's output with this engine's version where it named its own: a measurement
@@ -152,6 +160,13 @@ class SweepCasesTests {
 
 	private static @Nullable String text(@Nullable JsonNode value) {
 		return (value == null || value.isNull()) ? null : value.stringValue();
+	}
+
+	private static JsonNode named(String name) {
+		return recorded().stream()
+			.filter((recorded) -> name.equals(recorded.get("name").stringValue()))
+			.findFirst()
+			.orElseThrow();
 	}
 
 	private static List<JsonNode> recorded() {
