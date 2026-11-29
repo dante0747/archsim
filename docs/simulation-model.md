@@ -220,16 +220,15 @@ SDKs.
   serverless uses its own model. A Kubernetes service whose design has a Kubernetes cluster
   part runs its replicas as pods on that cluster's nodes (see below); `cluster` names the
   cluster when there are several.
-- **Autoscaling** (`autoscaling: true`, HPA-like): every `scaleIntervalS` the scaler reads the
-  utilization of the active replicas over the last interval (the share of busy workers, or,
-  when the replica has a CPU size, the share of its CPU in use, whichever is higher, like the
-  Kubernetes HPA's CPU target) and asks for
-  `ceil(active × utilization / targetUtilization)` replicas, clamped to
-  `[minReplicas, maxReplicas]`. New replicas become routable after `startupS` (pod start).
-  Scale-down waits for three consecutive low readings, stops routing new requests to the
-  newest replica and lets it drain. Utilization is measured against the capacity actually
-  available at each moment; the report adds a `replicas` time series and `scaleUps` /
-  `scaleDowns` counters.
+- **Autoscaling** (`autoscaling: true`, HPA-like): every `scaleIntervalS` (at least 0.1 s) the
+  scaler reads the utilization of the active replicas over the last interval (the share of busy
+  workers, or, when the replica has a CPU size, the share of its CPU in use, whichever is higher,
+  like the Kubernetes HPA's CPU target) and asks for `ceil(active × utilization /
+  targetUtilization)` replicas, clamped to `[minReplicas, maxReplicas]`. New replicas become
+  routable after `startupS` (pod start). Scale-down waits for three consecutive low readings, stops
+  routing new requests to the newest replica and lets it drain. Utilization is measured against the
+  capacity actually available at each moment; the report adds a `replicas` time series and
+  `scaleUps` / `scaleDowns` counters.
 - **Serverless** (`platform: serverless`): each in-flight request uses one instance. A warm
   idle instance is reused; otherwise a new instance starts and the request pays
   `coldStartMs` (empty: the runtime's typical cold start), as long as fewer than
@@ -315,9 +314,9 @@ cache (a warning).
 - If `populateOnMiss` is on and the miss succeeded, one more command writes the value back
   (and, in the TTL model, sets the key's expiry). If that command is rejected the read still
   succeeds; the key just is not cached.
-- `persistence: rdb`: every `snapshotIntervalS` the process forks; the fork blocks the command
-  thread for `forkMsPerGib` x the data held (Redis measures about 10-13 ms per GB on modern
-  hardware).
+- `persistence: rdb`: every `snapshotIntervalS` (at least 0.1 s) the process forks; the fork blocks
+  the command thread for `forkMsPerGib` x the data held (Redis measures about 10-13 ms per GB on
+  modern hardware).
 
 ### Database (`database`)
 
@@ -426,9 +425,9 @@ judged by its pods, not by requests.
 - **Start**: the starting replicas are bound at t = 0 and ready at once if they fit; the rest
   start Pending. A pod bound later pulls the service's image (`imagePullS`, only on a node's
   first pod of that service) and then starts (`startupS`) before it serves.
-- **Cluster autoscaler** (`clusterAutoscaler`): every `scanIntervalS` it looks at the Pending
-  pods, works out how many nodes they need (first-fit bin packing into empty nodes) and asks
-  for that many more, within `maxNodes`. Each node is ready `nodeProvisionS` later. A node
+- **Cluster autoscaler** (`clusterAutoscaler`): every `scanIntervalS` (at least 0.1 s) it looks at
+  the Pending pods, works out how many nodes they need (first-fit bin packing into empty nodes) and
+  asks for that many more, within `maxNodes`. Each node is ready `nodeProvisionS` later. A node
   empty for `scaleDownUnneededS` is removed, down to `minNodes`.
 - **HPA and pods together**: the service's autoscaler asks for replicas as usual; each new
   replica is a pod that can wait Pending, then pull and start. Time from a spike to new

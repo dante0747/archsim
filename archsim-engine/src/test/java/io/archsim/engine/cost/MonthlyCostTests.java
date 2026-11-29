@@ -276,7 +276,7 @@ class MonthlyCostTests {
 	// the peak for two more; it drains a backlog at the base and leaves one at the end
 	private CostEstimate afterQueuedRun() {
 		ArchitectureDocument design = DesignDocuments.parse(JSON.readTree("""
-				{"schemaVersion": "1.11", "kind": "archsim.architecture", "metadata": {"name": "queued"},
+				{"schemaVersion": "1.12", "kind": "archsim.architecture", "metadata": {"name": "queued"},
 				 "architecture": {"nodes": [{"id": "clients", "type": "traffic_source"},
 				    {"id": "api", "type": "service"}, {"id": "orders", "type": "message_queue"},
 				    {"id": "worker", "type": "service"},
@@ -311,7 +311,7 @@ class MonthlyCostTests {
 	 */
 	private static String autoscaled(String pattern, int peakHours) {
 		return """
-				{"schemaVersion": "1.11", "kind": "archsim.architecture", "metadata": {"name": "month"},
+				{"schemaVersion": "1.12", "kind": "archsim.architecture", "metadata": {"name": "month"},
 				 "architecture": {"nodes": [{"id": "clients", "type": "traffic_source"},
 				    {"id": "api", "type": "service", "config": {"replicas": 5, "autoscaling": true,
 				     "minReplicas": 2, "maxReplicas": 20, "targetUtilization": 0.6, "workersPerReplica": 10,
@@ -329,7 +329,7 @@ class MonthlyCostTests {
 	 */
 	private static String autoscaledBesideFixed(int peakHours) {
 		return """
-				{"schemaVersion": "1.11", "kind": "archsim.architecture", "metadata": {"name": "month"},
+				{"schemaVersion": "1.12", "kind": "archsim.architecture", "metadata": {"name": "month"},
 				 "architecture": {"nodes": [{"id": "clients", "type": "traffic_source"},
 				    {"id": "api", "type": "service", "config": {"replicas": 5, "autoscaling": true,
 				     "minReplicas": 2, "maxReplicas": 20, "targetUtilization": 0.6, "workersPerReplica": 10,
@@ -350,7 +350,7 @@ class MonthlyCostTests {
 	 */
 	private static String calling(int peakHours) {
 		return """
-				{"schemaVersion": "1.11", "kind": "archsim.architecture", "metadata": {"name": "calls"},
+				{"schemaVersion": "1.12", "kind": "archsim.architecture", "metadata": {"name": "calls"},
 				 "architecture": {"nodes": [{"id": "clients", "type": "traffic_source"},
 				    {"id": "api", "type": "service", "config": {"replicas": 2, "costPerHour": 0.5}},
 				    {"id": "payments", "type": "external_api", "config": {"costPerMillionRequests": 2}}],

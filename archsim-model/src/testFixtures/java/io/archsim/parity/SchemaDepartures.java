@@ -24,7 +24,10 @@ import io.archsim.model.document.ArchitectureDocument;
  * (ADR-0084), left out of a document while it is unset. Schema 1.11 counts a vCPU as a
  * hyperthread by default and adds {@code architecture.siblingSpeed} (ADR-0091): a 1.7
  * document is given to the Java pinned to whole cores, as the upgrade pins a saved design
- * ({@link SiblingSpeedDepartures}).
+ * ({@link SiblingSpeedDepartures}). Schema 1.12 runs a periodic loop at most ten times a
+ * second (ADR-0121): a service's autoscaler evaluation interval, a Kubernetes cluster's
+ * scan interval and a cache's snapshot interval are at least 0.1 s, where 1.7 took any
+ * above 0.
  * <ul>
  * <li>A document the frozen engine was given (a parameter named {@code doc},
  * {@code document} or {@code resolved}, or a report's design) is given to the Java at the
@@ -35,11 +38,13 @@ import io.archsim.model.document.ArchitectureDocument;
  * pinned to whole cores.</li>
  * <li>A document's {@code schemaVersion} at the current schema reads 1.7, and so does the
  * schema's own version.</li>
- * <li>The upgrades from 1.7 to 1.8, 1.8 to 1.9, 1.9 to 1.10 and 1.10 to 1.11 leave no
- * note.</li>
+ * <li>The upgrades from 1.7 to 1.8, 1.8 to 1.9, 1.9 to 1.10, 1.10 to 1.11 and 1.11 to
+ * 1.12 leave no note.</li>
  * <li>A message that names the supported schema names 1.7.</li>
  * <li>The JSON Schema leaves {@code peakHoursPerMonth} and {@code messageAgeP95Ms} out
  * and names 1.7, and the catalog's list of workload settings leaves the hours out.</li>
+ * <li>The catalog describes each interval with a floor as 1.7 did: above 0, not from
+ * 0.1.</li>
  * <li>A document the frozen engine was given at 1.10, its example of a schema newer than
  * its own, is given to the Java at the schema after the current one, and the message that
  * names it names 1.10.</li>
@@ -64,7 +69,13 @@ public final class SchemaDepartures {
 
 	/** The notes of the upgrades from the recorded schema to the current one. */
 	private static final Set<String> UPGRADE_NOTES = Set.of("migrated schema 1.7 -> 1.8", "migrated schema 1.8 -> 1.9",
-			"migrated schema 1.9 -> 1.10", "migrated schema 1.10 -> " + CURRENT);
+			"migrated schema 1.9 -> 1.10", "migrated schema 1.10 -> 1.11", "migrated schema 1.11 -> " + CURRENT);
+
+	/** The intervals schema 1.12 gives a floor of 0.1 s, which 1.7 took above 0. */
+	private static final Set<String> FLOORED = Set.of("scaleIntervalS", "scanIntervalS", "snapshotIntervalS");
+
+	/** Their floor, in seconds. */
+	private static final double FLOOR_S = 0.1;
 
 	/** The frozen engine's example of a schema newer than its own. */
 	private static final String NEWER_THAN_RECORDED = "1.10";
@@ -196,6 +207,10 @@ public final class SchemaDepartures {
 			copy.put(SCHEMA_VERSION, RECORDED);
 		}
 		SiblingSpeedDepartures.leaveOut(copy, key);
+		if (isFlooredField(copy)) {
+			copy.put("min", 0);
+			copy.put("exclusiveMin", true);
+		}
 		if (SCHEMA_VERSION.equals(key)) {
 			// the JSON Schema's property: its fixed and default version
 			putRecorded(copy, "const");
@@ -218,6 +233,13 @@ public final class SchemaDepartures {
 
 	private static boolean isUpgradeNote(JsonNode item, @Nullable String key) {
 		return "notes".equals(key) && UPGRADE_NOTES.contains(item.stringValue(""));
+	}
+
+	// a catalog field of an interval with a floor, from 0.1 as the Java describes it
+	private static boolean isFlooredField(ObjectNode field) {
+		JsonNode min = field.path("min");
+		return FLOORED.contains(field.path("key").stringValue("")) && min.isNumber() && min.doubleValue() == FLOOR_S
+				&& !field.has("exclusiveMin");
 	}
 
 	private static boolean isAddedSetting(JsonNode item, @Nullable String key) {

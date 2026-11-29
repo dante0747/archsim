@@ -302,16 +302,17 @@ change its value only where the last ten say:
   basis, items and month depart. `GoldenDepartures` lists each such line with what the Java's
   line says; once it departs from Python's in nothing a rate does not set, Python's stands in its
   place, the month and the cost per million requests priced back (`CostDepartures`);
-- its design is schema 1.11, which adds `workload.peakHoursPerMonth` (ADR-0074) and leaves it
+- its design is schema 1.12, which adds `workload.peakHoursPerMonth` (ADR-0074) and leaves it
   out while it is 0, lets an API's price be left unset (ADR-0081), adds
-  `objectives.messageAgeP95Ms` (ADR-0084), left out while it is unset, and counts a vCPU as a
-  hyperthread by default (ADR-0091), so the report's `input` and `provenance` name 1.11 where
+  `objectives.messageAgeP95Ms` (ADR-0084), left out while it is unset, counts a vCPU as a
+  hyperthread by default (ADR-0091) and gives three periodic intervals a floor of 0.1 s
+  (ADR-0121), so the report's `input` and `provenance` name 1.12 where
   Python's named 1.7, an unset API price is written empty where Python wrote 0, the input's
   architecture pins its vCPUs to whole cores (`siblingSpeed: 1`), each sized part's summary says
   how its vCPUs counted (`vcpus`), and its `inputDigest` and `resultDigest` differ. The model's
   `SchemaDepartures` (see [archsim-model's README](../archsim-model/README.md#tests)) gives the
-  recorded documents to the Java at 1.11 as they were written, pinned to whole cores as the
-  upgrade to 1.11 pins a saved design (`SiblingSpeedDepartures`), and reads its outputs back at
+  recorded documents to the Java at the current schema as they were written, pinned to whole cores
+  as the upgrade to 1.11 pins a saved design (`SiblingSpeedDepartures`), and reads its outputs at
   1.7, an API's price read as Python's output records it where that is 0 (`ApiPriceDepartures`). `ReportComparison` also
   checks that a report's `inputDigest` is its input's digest and its `resultDigest` its results',
   then compares the digests of that input and those results at 1.7 with Python's. The cases that

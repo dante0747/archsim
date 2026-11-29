@@ -1,4 +1,4 @@
-# Architecture document format (schema 1.11)
+# Architecture document format (schema 1.12)
 
 An ArchSim project is one human-readable JSON document. It is what the editor saves, what
 `GET /api/v1/projects/{id}/export` downloads and what `POST /api/v1/projects/import` accepts.
@@ -26,7 +26,7 @@ are here for explanation only):
 
 ```jsonc
 {
-  "schemaVersion": "1.11",                // required; drives migrations
+  "schemaVersion": "1.12",                // required; drives migrations
   "kind": "archsim.architecture",
   "metadata": { "name": "Cache-aside web API", "description": "...", "tags": ["starter"] },
 
@@ -76,7 +76,7 @@ materialised and the fully resolved document is stored in the report's `input`.
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `schemaVersion` | `"1.11"` | Required. Older versions are migrated; newer versions are rejected. |
+| `schemaVersion` | `"1.12"` | Required. Older versions are migrated; newer versions are rejected. |
 | `kind` | `"archsim.architecture"` | |
 | `metadata` | object | `name` (1-120 chars), `description`, `tags` (max 20). |
 | `architecture` | object | `nodes` (max 200), `edges` (max 1,000), `autoSize` (default true), 1.7, an optional `host`: the one machine every part with a CPU size runs on, and, 1.11, an optional `siblingSpeed`: how the vCPUs of every part that sets none count (see [Versioning and migrations](#versioning-and-migrations)). |
@@ -197,7 +197,7 @@ overrides in `provenance`.
 ## Versioning and migrations
 
 - `schemaVersion` follows `MAJOR.MINOR`. The engine supports documents up to its
-  `SCHEMA_VERSION` (currently `1.11`). 1.0 to 1.1 only adds optional fields (`provenance`,
+  `SCHEMA_VERSION` (currently `1.12`). 1.0 to 1.1 only adds optional fields (`provenance`,
   `calibration`, the `empirical` distribution and the `trace` pattern), 1.1 to 1.2 adds
   `pricing`, 1.2 to 1.3 the cache-aside link settings, 1.3 to 1.4 a part's optional
   `instanceType`, 1.4 to 1.5 the service settings `cpuShare` and `memoryPerRpsMb`, 1.5 to
@@ -210,7 +210,14 @@ overrides in `provenance`.
   hyperthread by default (below, [ADR-0091](adr/0091-count-a-vcpu-as-a-hyperthread-unless-the-design-or-its-instance-family-says-otherwise.md)) and writes `architecture.siblingSpeed: 1` once, so a
   saved design keeps its results and the digest of a run's result; its parts are left as they
   are. The exception is an auto-sized part that sets its own `siblingSpeed`, which engine 1.6.0
-  sizes for its hyperthreads, so its size, cost and runs change.
+  sizes for its hyperthreads, so its size, cost and runs change. 1.11 to 1.12 runs a periodic loop
+  at most ten times a second ([ADR-0121](adr/0121-run-a-periodic-loop-at-most-ten-times-a-second.md)):
+  a service's `scaleIntervalS`, a Kubernetes cluster's `scanIntervalS` and a cache's
+  `snapshotIntervalS` are at least 0.1 s, where any interval above 0 was taken; the step raises one
+  above 0 and under 0.1 s, in a part's settings or a scenario's override of them, to 0.1 s, and
+  keeps every other value. An interval 1.11 refused, 0 or less, stays refused. A shorter one
+  written as text, which 1.11 read as a number and took, stays as written and is refused: a design
+  ArchSim saved writes its numbers as numbers.
 - `architecture.siblingSpeed` (1.11; above 0, at most 1; empty by default, left out of the JSON):
   the sibling speed of every service, database and cache that sets none of its own. 1 counts
   every vCPU as a whole core. Empty, each part goes by the default below. A design saved before

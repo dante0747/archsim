@@ -9,7 +9,7 @@ It is stage 1 of the [Java port](../docs/proposals/java-25-port.md#stage-1--desi
 ```java
 ArchitectureDocument design = DesignDocuments.load(json);          // any schema from 1.0 on
 ValidationResult result = DocumentValidator.standard().validate(design);
-ObjectNode written = DesignDocuments.toJson(design);               // schema 1.11, defaults filled in
+ObjectNode written = DesignDocuments.toJson(design);               // schema 1.12, defaults filled in
 ObjectNode schema = DesignDocuments.jsonSchema();                  // what GET /schema/architecture serves
 ```
 
@@ -30,9 +30,9 @@ Each package uses only those below it, and ArchUnit checks it
 | `catalog` | `ComponentCatalog`: the component catalog the editor renders (`GET /components`), from the specifications and each type's `catalog/<type>.json`; `ComponentFacts`: the same facts typed, for code that reads them (each type's `Setting`s, defaults, `Preset`s, suggested link settings, its technologies' defaults and their documentation); each technology's `TechnologyTrait`s, which a run's report lists for each part (`ComponentCatalog.technologyTraits`) | [0031](../docs/adr/0031-component-catalog-facts-and-presentation.md) |
 | `component` | `ComponentSpec` (ports, config, routing, rules), `ComponentRegistry`, technology profiles; one package per type, and `standard` assembles ArchSim's eleven | [0026](../docs/adr/0026-component-specs-and-price-snapshots-in-the-model.md) |
 | `pricing` | price snapshots: the `archsim.prices/1` format, which there are, which a document uses; `WholeCoreFamilies`: the instance families whose vCPUs are whole cores, by provider | [0026](../docs/adr/0026-component-specs-and-price-snapshots-in-the-model.md) |
-| `upgrade` | the chain of upgrades from schema 1.0 to 1.10, on the JSON | [0023](../docs/adr/0023-upgrade-chain-on-the-json.md) |
+| `upgrade` | the chain of upgrades from schema 1.0 to the current one, on the JSON | [0023](../docs/adr/0023-upgrade-chain-on-the-json.md) |
 | `issue` | `Issue`, `Severity`, `DocumentInvalidException`; codec errors as issues | [0024](../docs/adr/0024-validation-issues-with-stable-codes.md) |
-| `document`, `distribution` | the records of schema 1.10 | [0022](../docs/adr/0022-records-and-a-pydantic-compatible-codec.md) |
+| `document`, `distribution` | the records of the current schema | [0022](../docs/adr/0022-records-and-a-pydantic-compatible-codec.md) |
 | `codec` | `RecordCodec`: records to JSON and back as pydantic does, and their JSON Schema; unions told apart by a property (`@Tagged`) or by which key an object has (`@TaggedByKey`), maps keyed by text or by a `JsonEnum` | [0022](../docs/adr/0022-records-and-a-pydantic-compatible-codec.md), [0025](../docs/adr/0025-json-schema-generated-from-the-records.md) |
 | `text` | Python's way of writing numbers and values: `repr` (a string's characters escaped as Python 3.12's `str.isprintable()` judges them, from `nonprintable.tsv`, which Python recorded once ([parity/README.md](../parity/README.md#pythons-own-answers))), `format`, `json.dumps` | [0027](../docs/adr/0027-python-text-conventions-in-one-package.md) |
 
@@ -86,22 +86,24 @@ seven families and `u-6tb1`.
   alone; 1.9 lets a third-party API's `costPerMillionRequests` be left unset
   ([ADR-0081](../docs/adr/0081-price-an-unset-api-at-its-preset-or-leave-it-out-of-the-month.md)),
   where 1.7's defaulted to 0; 1.11 counts a vCPU as a hyperthread by default and adds
-  `architecture.siblingSpeed` (ADR-0091). Every golden comparison (`Parity`, and
+  `architecture.siblingSpeed` (ADR-0091); 1.12 gives three periodic intervals a floor of 0.1 s
+  (ADR-0121). Every golden comparison (`Parity`, and
   the tests that compare with `JsonDiff` themselves) goes through `SchemaDepartures`. It gives a
   recorded document (a parameter named `doc`, `document` or `resolved`, or a report's design) to
-  the Java at 1.11 as it was written, pinned to whole cores as the upgrade to 1.11 pins a saved
+  the Java at 1.12 as it was written, pinned to whole cores as the upgrade to 1.11 pins a saved
   design (`architecture.siblingSpeed: 1`, `SiblingSpeedDepartures`), and a document Python's
-  fixtures wrote at 1.10, their example of a newer schema, at 1.12. It reads the Java's output as
+  fixtures wrote at 1.10, their example of a newer schema, at 1.13. It reads the Java's output as
   Python would have written it at 1.7: a document's `schemaVersion` and the schema's own version
-  as 1.7, no note for the upgrades from 1.7 to 1.11, a message naming the supported schema with
+  as 1.7, no note for the upgrades from 1.7 to 1.12, a message naming the supported schema with
   1.7 (and the newer one with 1.10), the JSON Schema without `peakHoursPerMonth`,
   `messageAgeP95Ms` and the architecture's `siblingSpeed`, the catalog's workload settings
   without `peakHoursPerMonth` and without its list of design-wide settings
   (`architectureFields`), a document's architecture without its `siblingSpeed`, a sized part's
-  summary without `vcpus`, and a part's `siblingSpeed` described as Python described it. Guided by Python's output, `ApiPriceDepartures` reads an
-  API's price as Python's where Python's records it as 0: the setting where the Java leaves it
-  empty, an input's value and provenance, and the catalog field's default, description and
-  whether it may be empty. The rest is compared exactly.
+  summary without `vcpus`, a part's `siblingSpeed` described as Python described it, and the
+  catalog's fields of the three intervals with a floor described as 1.7 did, above 0. Guided by
+  Python's output, `ApiPriceDepartures` reads an API's price as Python's where Python's records it
+  as 0: the setting where the Java leaves it empty, an input's value and provenance, and the
+  catalog field's default, description and whether it may be empty. The rest is compared exactly.
 - The other tests specify the parts: the pydantic rules the codec copies, the upgrades, each
   check of validation, Python's number formats, the component types, the price snapshots; jqwik
   properties feed random and mutated documents and numbers.

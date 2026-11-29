@@ -10,6 +10,17 @@ for when that version changes.
 
 ### Fixed
 
+- **A part's periodic loop runs at most ten times a second (schema 1.12,
+  [ADR-0121](docs/adr/0121-run-a-periodic-loop-at-most-ten-times-a-second.md), proposed).** A
+  service's autoscaler evaluation interval, a Kubernetes cluster's autoscaler scan interval and a
+  cache's snapshot interval only had to be above 0, so an autoscaler told to evaluate every
+  nanosecond added a billion events a simulated second and held a worker until a limit stopped the
+  run. Each is now at least 0.1 s, a hundred times shorter than the shortest default: a design that
+  sets one shorter is refused with a message that says so, and the editor's form shows the
+  minimum. A design saved before 1.12 has its shorter interval, or its scenario's, raised to 0.1 s
+  when it is opened, and one of 0 or less, which it could not have run, is still refused; no
+  template sets one.
+
 - **A run ends at a budget of events and of calls in flight
   ([ADR-0120](docs/adr/0120-end-a-run-at-a-budget-of-events-and-calls-in-flight.md), proposed).**
   A run was bounded by the requests it may generate and its wall-clock time alone, so a design

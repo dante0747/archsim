@@ -13,7 +13,9 @@ import type {
   HostSpec,
   InputProvenance,
   NodeConfig,
+  NodeSpec,
   Objectives,
+  Override,
   Pricing,
   ReplayCheck,
   Scenario,
@@ -84,7 +86,7 @@ export interface DocExtras {
   pricing?: Pricing | null;
 }
 
-export const SCHEMA_VERSION = "1.11";
+export const SCHEMA_VERSION = "1.12";
 
 /** Whether a schema version is older than another: as tuples of integers, so 1.10 is newer than 1.9. */
 export function schemaBefore(version: string, than: string): boolean {
@@ -127,6 +129,35 @@ export function withWholeCores(doc: ArchitectureDocument): ArchitectureDocument 
   if (!schemaBefore(doc.schemaVersion, "1.11")) return doc;
   if (!architecture || typeof architecture !== "object" || Array.isArray(architecture) || "siblingSpeed" in architecture) return doc;
   return { ...doc, architecture: { ...doc.architecture, siblingSpeed: 1 } };
+}
+
+/** The intervals schema 1.12 gives a floor: an autoscaler's evaluation, a cluster autoscaler's scan, a cache's snapshots. */
+const FLOORED_INTERVALS = ["scaleIntervalS", "scanIntervalS", "snapshotIntervalS"];
+
+/** Their floor, in seconds: a periodic loop runs at most ten times a second. */
+const INTERVAL_FLOOR_S = 0.1;
+
+/**
+ * A design from before schema 1.12 as 1.12 reads it: a periodic loop's interval above 0 and under 0.1 s, in a part's
+ * settings or a scenario's override of them, is raised to 0.1 s (the model's upgrade step `RaiseIntervalFloors`,
+ * ADR-0121). An interval 1.11 refused, 0 or less, stays as written, so it stays refused. A design of 1.12 or later,
+ * and every other setting, is kept as it is, and a design with nothing to raise is returned as it is.
+ */
+export function withIntervalFloors(doc: ArchitectureDocument): ArchitectureDocument {
+  if (!schemaBefore(doc.schemaVersion, "1.12")) return doc;
+  const underTheFloor = (value: unknown) => typeof value === "number" && value > 0 && value < INTERVAL_FLOOR_S;
+  const raises = (o: Override) => o.target?.kind === "node" && FLOORED_INTERVALS.includes(o.path) && underTheFloor(o.value);
+  const nodeRaises = (n: NodeSpec) => FLOORED_INTERVALS.some((key) => underTheFloor(n.config?.[key]));
+  const scenarioRaises = (s: Scenario) => (s.overrides ?? []).some(raises);
+  if (!doc.architecture.nodes.some(nodeRaises) && !(doc.scenarios ?? []).some(scenarioRaises)) return doc;
+  const nodes = doc.architecture.nodes.map((n) => {
+    const floored = FLOORED_INTERVALS.filter((key) => underTheFloor(n.config?.[key]));
+    return floored.length === 0 ? n : { ...n, config: { ...n.config, ...Object.fromEntries(floored.map((key) => [key, INTERVAL_FLOOR_S])) } };
+  });
+  const scenarios = doc.scenarios?.map((s) =>
+    scenarioRaises(s) ? { ...s, overrides: s.overrides.map((o) => (raises(o) ? { ...o, value: INTERVAL_FLOOR_S } : o)) } : s,
+  );
+  return { ...doc, architecture: { ...doc.architecture, nodes }, ...(scenarios ? { scenarios } : {}) };
 }
 
 /** The provenance of an input, or undefined (then it is assumed or illustrative). */
@@ -237,7 +268,7 @@ export function isValidId(id: string): boolean {
 }
 
 export function fromDocument(design: ArchitectureDocument): GraphState & { viewport: Viewport | null } {
-  const doc = withWholeCores(withUnsetApiPrices(design));
+  const doc = withIntervalFloors(withWholeCores(withUnsetApiPrices(design)));
   const positions = doc.layout?.nodes ?? {};
   const nodes: ArchNode[] = doc.architecture.nodes.map((n, i) => ({
     id: n.id,
