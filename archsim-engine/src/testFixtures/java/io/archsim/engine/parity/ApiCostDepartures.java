@@ -93,14 +93,15 @@ final class ApiCostDepartures {
 	}
 
 	/**
-	 * Puts Python's line in the Java's place, once it says what is expected.
+	 * Puts Python's line in the Java's place, once it says what is expected; where its
+	 * rate departs too, once it departs from Python's in its rate and price alone.
 	 * @param javaLine the Java's line, changed in place
 	 * @param pythonLine Python's line
 	 * @param listed what the Java's line must say when its rate at the base load departs
 	 * too; {@code null} for Python's basis
 	 * @return what the line's month changed by
-	 * @throws AssertionError when the Java's line says something else, or bills other
-	 * calls
+	 * @throws AssertionError when the Java's line says something else, bills other calls,
+	 * or departs in more than its rate and price
 	 */
 	static double putLine(ObjectNode javaLine, JsonNode pythonLine, @Nullable String listed) {
 		String id = javaLine.path("id").stringValue("");
@@ -108,6 +109,9 @@ final class ApiCostDepartures {
 		String basis = javaLine.path(BASIS).stringValue("");
 		if (!expected.equals(basis)) {
 			throw new AssertionError(id + ": the Java says \"" + basis + "\", not \"" + expected + "\"");
+		}
+		if (listed != null) {
+			RateDepartures.check(javaLine, pythonLine, true);
 		}
 		JsonNode calls = javaLine.path(ITEMS).path(0).path("quantity");
 		JsonNode pythons = pythonLine.path(ITEMS).path(0).path("quantity");

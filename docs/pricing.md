@@ -100,7 +100,18 @@ fan-out, cache misses and retries are kept but a burst's retries are not; before
 load estimate at the base rate, so a design is priced before it runs. When no time bucket of the
 run's window is at the base (a ramp that passes it during the warm-up), the rates are measured in
 the buckets nearest it, so the failures and timeouts at the peak do not move them; the peak's are
-too, when no bucket is at the peak.
+too, when no bucket is at the peak. A queue's consumers, and the parts they call, are billed for
+the messages the queue accepts at the load: a link that leaves a queue makes the calls it made over
+the whole run for each message the queue processed (those it acknowledged, less those it dropped
+and those it still held at the end), for each message the queue accepts in the load's buckets (the
+publishes it received less those it refused or dropped, in the buckets in which no fault acted on
+it). A part's rate is its measured rate scaled by its links' calls so counted, and the calls of
+its own links follow it, through every queue of a chain; a part called directly as well keeps
+those calls as measured. So a burst's backlog drained at the base load, the queue's own outage and
+the publishes a publish limit or a full backlog refuses do not move the bill, though a fault
+elsewhere changes what it accepts; a queue whose consumers cannot keep up with the messages
+it accepts is measured as before, its consumers working flat out there
+([ADR-0118](adr/0118-bill-what-a-queue-carries-for-the-messages-it-accepts.md)).
 
 ### What a month is
 

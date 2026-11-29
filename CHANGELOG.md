@@ -10,6 +10,20 @@ for when that version changes.
 
 ### Fixed
 
+- **The monthly cost bills what a queue carries for the messages it accepts, not for a burst's
+  backlog (engine 1.6.3,
+  [ADR-0118](docs/adr/0118-bill-what-a-queue-carries-for-the-messages-it-accepts.md),
+  proposed).** A queue's consumers, and the parts they call, were billed for their calls in all the
+  run's buckets at the base load, so a backlog a burst left, drained there at full speed, billed
+  the Kafka template's e-mail API for 55 calls a second where the base load sends it 40, and a
+  10-second outage of its topic, which lost orders, made the design $3,867 a month cheaper. A link
+  that leaves a queue is now billed for the calls it made over the whole run for each message the
+  queue processed, times the messages the queue accepts at the load: the publishes it did not
+  refuse or drop, in the buckets in which no fault acted on it. The parts behind it follow, through
+  every queue of a chain, and a queue whose consumers cannot keep up with the messages it accepts
+  is measured as before. The e-mail API is billed for 40.4 calls a second ($10,623 a month), and
+  the outage moves that by 0.3%.
+
 - **A queue's capacity counts its consumers alone (engine 1.6.2,
   [ADR-0117](docs/adr/0117-count-a-queues-holding-time-from-its-consumers-alone.md), proposed).**
   A queue's holding time also counted each publish, from its start to its acknowledgement, which

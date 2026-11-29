@@ -104,6 +104,57 @@ public final class GoldenDepartures {
 			nearestTheBase(runCase(AUTH_TOKEN, "idp-down"), "idp", AUTH_IDP),
 			zeroBase("aBaseLoadOfZero", "fn", "0.0 invocations/s at the base load × 20.0 ms × 1,024 MB"));
 
+	private static final String CARRIED = "a queue carries the line's calls, so the Java bills them at what a "
+			+ "message cost over the whole run, for each message the queue accepts at the base load; Python "
+			+ "measured them in the run's buckets at the base load, a backlog's drain and a fault's losses "
+			+ "included (ADR-0118)";
+
+	private static final String FLASH_SALE = "templates/flash-sale-order-flow";
+
+	private static final String KAFKA = "templates/kafka-order-pipeline";
+
+	private static final String NOTIFICATIONS = "templates/notification-fanout-quotas";
+
+	private static final String IMAGES = "templates/serverless-image-pipeline";
+
+	private static final String LLM_RAG = "templates/llm-rag-assistant";
+
+	private static final String FLASH_SALE_PAYMENTS = "86.5 calls/s at the base load";
+
+	private static final String NOTIFICATION_EMAIL = "12.1 calls/s at the base load";
+
+	private static final String NOTIFICATION_PUSH = "12.1 calls/s at the base load";
+
+	/**
+	 * The lines a queue carries whose rates at the base load depart from the frozen
+	 * engine's, by case: a report case's name, or a recorded run's.
+	 */
+	private static final Map<String, Bases> CARRIED_LINES = Map.ofEntries(
+			carried(runCase(FLASH_SALE, "base"),
+					Map.of("payments", FLASH_SALE_PAYMENTS, "carrier", "98.9 calls/s at the base load")),
+			carried(runCase(FLASH_SALE, "carrier-hangs"),
+					Map.of("payments", FLASH_SALE_PAYMENTS, "carrier", "91.4 calls/s at the base load")),
+			carried(runCase(KAFKA, "base"), Map.of("email", "45.6 calls/s at the base load")),
+			carried(runCase(KAFKA, "db-slow"), Map.of("email", "44.3 calls/s at the base load")),
+			carried(runCase(LLM_RAG, "cache-down"), Map.of("embed", "40.2 calls/s at the base load")),
+			carried(runCase(NOTIFICATIONS, "base"),
+					Map.of("sms", "2.8 calls/s at the base load", "email", NOTIFICATION_EMAIL, "push",
+							NOTIFICATION_PUSH)),
+			carried(runCase(NOTIFICATIONS, "sms-down"),
+					Map.of("sms", "6.2 calls/s at the base load", "email", NOTIFICATION_EMAIL, "push",
+							NOTIFICATION_PUSH)),
+			carried(runCase(IMAGES, "base"),
+					Map.of("resizer", "101.6 invocations/s at the base load × 1416.5 ms × 1,792 MB", "thumbs",
+							"132.7 calls/s at the base load", "originals", "216.7 calls/s at the base load", "metadata",
+							"106.2 reads/s × 0.5 unit + 212.4 writes/s × 1 unit at the base load, on demand")),
+			carried(runCase(IMAGES, "s3-slow"),
+					Map.of("resizer", "104.5 invocations/s at the base load × 1556.9 ms × 1,792 MB", "thumbs",
+							"131.0 calls/s at the base load", "originals", "209.2 calls/s at the base load", "metadata",
+							"104.3 reads/s × 0.5 unit + 208.7 writes/s × 1 unit at the base load, on demand")),
+			carried("consumersPollingInCycles", Map.of("api", "220.3 calls/s at the base load")),
+			carried("anSqsQueueRedeliveringSlowMessages", Map.of("api", "72.8 calls/s at the base load")),
+			carried("aNatsSubjectDroppingOverflow", Map.of("api", "75.5 calls/s at the base load")));
+
 	private GoldenDepartures() {
 	}
 
@@ -163,8 +214,9 @@ public final class GoldenDepartures {
 	public static CostDepartures.Departing departing(String name) {
 		Counts counts = COUNTS.get(name);
 		Bases bases = BASES.get(name);
+		Bases carried = CARRIED_LINES.get(name);
 		return new CostDepartures.Departing((counts != null) ? counts.byLine() : Map.of(),
-				(bases != null) ? bases.byLine() : Map.of());
+				(bases != null) ? bases.byLine() : Map.of(), (carried != null) ? carried.byLine() : Map.of());
 	}
 
 	/**
@@ -221,6 +273,11 @@ public final class GoldenDepartures {
 	// what is given
 	private static Map.Entry<String, Bases> nearestTheBase(String run, String line, String basis) {
 		return Map.entry(run, new Bases(Map.of(line, basis), NEAREST_THE_BASE));
+	}
+
+	// a case whose lines a queue carries, each saying what is given
+	private static Map.Entry<String, Bases> carried(String name, Map<String, String> lines) {
+		return Map.entry(name, new Bases(lines, CARRIED));
 	}
 
 	// a report case with a base load of 0, whose function's line says what is given

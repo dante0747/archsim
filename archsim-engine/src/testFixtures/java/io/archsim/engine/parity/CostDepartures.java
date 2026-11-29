@@ -29,6 +29,13 @@ import tools.jackson.databind.node.ObjectNode;
  * whose rate departs so (the cases listed with their reasons) must say what is listed and
  * cost what Python's costs, item by item; its basis and its items' quantities are then
  * Python's.</li>
+ * <li>Where a queue carries a line's calls, the Java bills them at what a message cost
+ * over the whole run, for each message the queue accepts at the base load, and Python
+ * measured them in the run's buckets at the base load, a backlog's drain and a fault's
+ * losses included (ADR-0118). A line whose rate departs so (the cases listed with their
+ * reasons) must say what is listed and depart from Python's in nothing a rate does not
+ * set; Python's line then stands in its place, and the month and the cost per million
+ * requests are priced back by what it changed.</li>
  * </ul>
  */
 public final class CostDepartures {
@@ -74,7 +81,7 @@ public final class CostDepartures {
 		if (lines.pricesDeparted()) {
 			ApiCostDepartures.putPriced(copy, python, lines.unpriced());
 		}
-		if (!departing.counts().isEmpty() || lines.pricesDeparted()) {
+		if (!departing.counts().isEmpty() || !departing.carried().isEmpty() || lines.pricesDeparted()) {
 			putMonth(copy, lines.repriced());
 			putOrder(copy, python);
 		}
@@ -124,6 +131,28 @@ public final class CostDepartures {
 			item.set("quantity", items.get(i).path("quantity"));
 			item.set("text", items.get(i).path("text"));
 		}
+	}
+
+	/**
+	 * Puts Python's line in the Java's place where a queue carries its calls and its rate
+	 * at the base load is listed as departing, once it says what is listed, departs from
+	 * Python's in its rate and in nothing else a rate does not set.
+	 * @param javaLine the Java's line, changed in place
+	 * @param pythonLine Python's line
+	 * @param listed what the Java's line must say
+	 * @return what the line's month changed by
+	 */
+	private static double putCarried(ObjectNode javaLine, JsonNode pythonLine, String listed) {
+		String basis = javaLine.path(BASIS).stringValue("");
+		if (!listed.equals(basis)) {
+			throw new AssertionError(javaLine.path("id").stringValue("") + ": the Java says \"" + basis
+					+ "\", not the \"" + listed + "\" listed");
+		}
+		RateDepartures.check(javaLine, pythonLine, false);
+		double change = pythonLine.path(MONTHLY).doubleValue() - javaLine.path(MONTHLY).doubleValue();
+		javaLine.removeAll();
+		javaLine.setAll((ObjectNode) pythonLine.deepCopy());
+		return change;
 	}
 
 	/**
@@ -253,7 +282,12 @@ public final class CostDepartures {
 				if (ApiCostDepartures.unpriced(javaLine)) {
 					this.unpriced.add(id);
 				}
-				this.repriced += ApiCostDepartures.putLine(javaLine, pythonLine, this.departing.bases().get(id));
+				this.repriced += ApiCostDepartures.putLine(javaLine, pythonLine, this.departing.listed(id));
+				return;
+			}
+			String carried = this.departing.carried().get(id);
+			if (carried != null) {
+				this.repriced += putCarried(javaLine, pythonLine, carried);
 				return;
 			}
 			putWords(javaLine, pythonLine);
@@ -281,11 +315,24 @@ public final class CostDepartures {
 	 * @param counts what the Java counts where a part's count departs, by line id
 	 * @param bases what the Java's line says where its rates at the base load depart, by
 	 * line id
+	 * @param carried what the Java's line says where a queue carries its calls and their
+	 * rate at the base load departs so (ADR-0118), by line id
 	 */
-	public record Departing(Map<String, Double> counts, Map<String, String> bases) {
+	public record Departing(Map<String, Double> counts, Map<String, String> bases, Map<String, String> carried) {
 
 		/** A case where no line departs. */
-		public static final Departing NONE = new Departing(Map.of(), Map.of());
+		public static final Departing NONE = new Departing(Map.of(), Map.of(), Map.of());
+
+		/**
+		 * What a line must say where its rate at the base load departs, for either
+		 * reason.
+		 * @param id the line's id
+		 * @return what it must say; {@code null} where its rate does not depart
+		 */
+		@Nullable String listed(String id) {
+			String basis = this.bases.get(id);
+			return (basis != null) ? basis : this.carried.get(id);
+		}
 
 	}
 
