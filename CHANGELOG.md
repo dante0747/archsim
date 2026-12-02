@@ -74,6 +74,13 @@ for when that version changes.
   with how busy its consumers were; a queue that finished no delivery in the window shows no
   capacity. Every event of a run is as it was: rates, latencies, costs and how busy a queue's
   consumers were do not change.
+- **The SLO label in the Test timeline reads whole wherever the p95 curve goes.** The latency lane
+  named the objective's dashed line at its right end, under the curve, so a p95 that climbed through
+  it there struck the label through: as Black Friday's run drains, its p95 spike made "SLO 500 ms"
+  read "SLO 500/ms" in the README's and archsim.io's main screenshot. The label now sits at
+  whichever end of its line, above or below it, the curve leaves clear, and over the curve with a
+  halo when the curve crosses every such place. That screenshot and its renditions for the website
+  are retaken.
 
 ## [1.7.0] - 2026-11-28
 
