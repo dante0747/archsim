@@ -22,8 +22,9 @@ import io.archsim.model.document.Workload;
  * One prepared run, simulated: its timeline (the arrival period, then a drain), its links
  * and parts built, the workload's requests sent, and the simulation run in 200 chunks
  * until the end, or until nothing is in flight once the arrivals are over; its observer
- * told its progress after each chunk, and asked whether to stop, then its wall clock
- * checked, every 4,096 events and after each chunk.
+ * told its progress after each chunk, and asked whether to stop, then its budget checked
+ * (its events, its calls in flight and its wall clock, ADR-0120), every 4,096 events and
+ * after each chunk.
  */
 final class RunSimulation {
 
@@ -37,14 +38,14 @@ final class RunSimulation {
 
 	private final PreparedRun prepared;
 
-	private final WallClock wallClock;
+	private final RunBudget budget;
 
 	private final RunObserver observer;
 
-	RunSimulation(ComponentRegistry registry, PreparedRun prepared, WallClock wallClock, RunObserver observer) {
+	RunSimulation(ComponentRegistry registry, PreparedRun prepared, RunBudget budget, RunObserver observer) {
 		this.registry = registry;
 		this.prepared = prepared;
-		this.wallClock = wallClock;
+		this.budget = budget;
 		this.observer = observer;
 	}
 
@@ -70,6 +71,7 @@ final class RunSimulation {
 		Arrivals arrivals = new Arrivals(context, workload, new ClientPicker(context, sources));
 		context.simulation().start(arrivals::start);
 		Chunks ran = runInChunks(context, durationMs, endMs);
+		this.budget.spend(context.simulation().processed());
 		context.finish(ran.finalTime());
 		return new SimulatedRun(this.prepared, context, clients, sources, ran.finalTime(), drainS, ran.events());
 	}
@@ -89,10 +91,10 @@ final class RunSimulation {
 		while (time < endMs) {
 			time = Math.min(time + step, endMs);
 			if (time > simulation.now()) {
-				events += simulation.runUntil(time, CHECK_EVERY, () -> check(simulation.now()));
+				events += simulation.runUntil(time, CHECK_EVERY, () -> check(context));
 			}
 			this.observer.progress(time / endMs);
-			check(simulation.now());
+			check(context);
 			if (time >= durationMs && context.idle()) {
 				break;
 			}
@@ -100,12 +102,13 @@ final class RunSimulation {
 		return new Chunks(time, events);
 	}
 
-	// a cancel wins: a run cancelled past its wall-clock limit ends cancelled, not failed
-	private void check(double simulatedMs) {
+	// a cancel wins: a run cancelled past its limits ends cancelled, not failed
+	private void check(SimContext context) {
 		if (this.observer.cancelRequested()) {
 			throw new SimulationCancelledException();
 		}
-		this.wallClock.check(simulatedMs);
+		Simulation simulation = context.simulation();
+		this.budget.check(simulation.processed(), context.callsInFlight(), simulation.now());
 	}
 
 	/**

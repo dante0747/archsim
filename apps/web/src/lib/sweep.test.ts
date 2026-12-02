@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import starter from "@/test/fixtures/starter.json";
+import sweepCases from "@/test/fixtures/sweep-cases.json";
 import {
   MAX_SWEEP_STEPS,
   SWEEP_SCENARIO_PREFIX,
@@ -7,13 +8,14 @@ import {
   analyzeSweep,
   buildSweepDocument,
   failedRps,
+  kneeLabel,
   rowMeetsSlo,
   suggestRange,
   sweepLevels,
   sweepRow,
 } from "./sweep";
 import { failureAllowance, tooManyFailures } from "./slo";
-import type { ArchitectureDocument, Report } from "./types";
+import type { ArchitectureDocument, Objectives, Report } from "./types";
 
 const doc = starter as unknown as ArchitectureDocument;
 
@@ -72,7 +74,7 @@ describe("buildSweepDocument", () => {
 describe("analyzeSweep", () => {
   const obj = { latencyP95Ms: 300, availability: 0.99 };
 
-  it("finds the knee where throughput stops tracking load and the max load within the SLO", () => {
+  it("finds the knee between the last step within the objectives and the first past them, and the throughput it saturates at", () => {
     const rows = [
       row(200, 200, 40),
       row(400, 399, 60),
@@ -81,17 +83,19 @@ describe("analyzeSweep", () => {
       row(1000, 650, 1500, 0.65, "API Servers"),
     ];
     const a = analyzeSweep(rows, obj);
-    expect(a.knee?.rps).toBe(800);
-    expect(a.kneeReason).toBe("throughput");
+    // the success rate crosses 99% a twentieth of the way from 600 to 800, before the p95 crosses 300 ms
+    expect(a.knee?.bound).toBe("interpolated");
+    expect(a.knee?.rps).toBeCloseTo(610, 9);
+    expect(a.saturation).toEqual({ rps: 640, step: 800, reason: "throughput" });
     expect(a.maxWithinSlo?.rps).toBe(600);
     expect(a.saturatedAt).toBe("API Servers");
-    expect(a.verdict).toBe("Holds 600 req/s within the objectives; saturates around 800 req/s at API Servers.");
+    expect(a.verdict).toBe("Holds about 610 req/s within the objectives; saturates at about 640 req/s at API Servers.");
   });
 
-  it("detects a latency knee even when throughput still keeps up", () => {
+  it("finds a latency saturation even when throughput still keeps up", () => {
     const a = analyzeSweep([row(100, 100, 20), row(200, 200, 25), row(300, 299, 90)], { latencyP95Ms: 500 });
-    expect(a.knee?.rps).toBe(300);
-    expect(a.kneeReason).toBe("latency");
+    expect(a.knee?.bound).toBe("above");
+    expect(a.saturation).toEqual({ rps: 299, step: 300, reason: "latency" });
   });
 
   it("says when no saturation was found, or when even the lightest step fails", () => {
@@ -163,4 +167,51 @@ describe("tooManyFailures", () => {
     expect(tooManyFailures(null, {})).toBe(false);
     expect(failureAllowance({ availability: 0.995 })).toBeCloseTo(0.005);
   });
+});
+
+describe("kneeLabel", () => {
+  it("names an interpolated knee by its load", () => {
+    expect(kneeLabel({ rps: 610.4, bound: "interpolated", met: 600, missed: 700 })).toBe("≈ 610 req/s");
+  });
+
+  it("names a knee above the sweep by its heaviest step", () => {
+    expect(kneeLabel({ rps: null, bound: "above", met: 900, missed: null })).toBe("above 900 req/s");
+  });
+
+  it("names a knee below the sweep by its lightest step", () => {
+    expect(kneeLabel({ rps: null, bound: "below", met: null, missed: 100 })).toBe("below 100 req/s");
+  });
+
+  it("is a dash without a knee", () => {
+    expect(kneeLabel(null)).toBe("–");
+  });
+});
+
+/** A breaking-point case the engine wrote: a sweep's steps and objectives, and the engine's reading of them. */
+interface SweepCase {
+  name: string;
+  objectives: Objectives;
+  rows: { rps: number; offered: number | null; throughput: number | null; p95: number | null; p99: number | null; successRate: number | null; bottleneck: string | null }[];
+  expected: {
+    knee: { rps: number | null; bound: string; met: number | null; missed: number | null } | null;
+    saturation: { rps: number; step: number; reason: string } | null;
+    maxWithinSlo: number | null;
+    saturatedAt: string | null;
+    verdict: string;
+  };
+}
+
+describe("the engine's breaking-point cases (ADR-0119)", () => {
+  for (const c of sweepCases as SweepCase[]) {
+    it(c.name, () => {
+      const rows = c.rows.map((r) => ({ ...r, runId: null, p50: null, p95WithFailures: r.p95, errorRate: r.successRate == null ? null : 1 - r.successRate }));
+      const a = analyzeSweep(rows, c.objectives);
+      const { knee } = c.expected;
+      expect(a.knee).toEqual(knee && { ...knee, rps: knee.rps == null ? null : expect.closeTo(knee.rps, 9) });
+      expect(a.saturation).toEqual(c.expected.saturation);
+      expect(a.maxWithinSlo?.rps ?? null).toBe(c.expected.maxWithinSlo);
+      expect(a.saturatedAt).toBe(c.expected.saturatedAt);
+      expect(a.verdict).toBe(c.expected.verdict);
+    });
+  }
 });

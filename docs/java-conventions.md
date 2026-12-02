@@ -148,6 +148,52 @@ mirror a contract with dozens of fields.
   golden files for parity with the Python engine.
 - Tests may use JSON text and literal numbers as their input, and need no Javadoc: their names
   are the specification.
+- **Every file a test reads through `archsim.repoRoot` is an input.** Tests read the
+  repository's shared files (the examples, the golden files, the compose files) under the root the
+  build gives them as `archsim.repoRoot`, relative to their working directory (`..`): make it
+  absolute before handing it to another process. The module's build file names each folder or
+  file they read in `readsFromTheRepository(...)` (in `build-logic`), so that a change to one runs
+  the tests again instead of taking their result from the build cache; a name the repository does
+  not have fails the build
+  ([ADR-0123](adr/0123-make-the-repository-files-that-tests-read-their-inputs.md)). After adding
+  a read, run the module's tests, then change only that file and run them again: `UP-TO-DATE`
+  means it is not named; a run, or `FROM-CACHE` (that content was built before), means it is.
+
+### Finding what tests read
+
+A Java Flight Recorder recording of every file the test JVMs read lists what a module's tests
+read. Save these two files outside the repository: `reads.jfc`, the recording's settings,
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration version="2.0" label="File reads">
+  <event name="jdk.FileRead">
+    <setting name="enabled">true</setting>
+    <setting name="stackTrace">false</setting>
+    <setting name="threshold">0 ms</setting>
+  </event>
+</configuration>
+```
+
+and `reads.gradle.kts`, an init script that records every test task's JVM with them (its two
+paths are the settings and a folder, made beforehand, for the recordings):
+
+```kotlin
+allprojects {
+    tasks.withType<Test>().configureEach {
+        jvmArgs("-XX:StartFlightRecording:filename=/tmp/reads/${project.name}-$name-%p.jfr,settings=/tmp/reads.jfc")
+    }
+}
+```
+
+Run the module's tests with it (`./gradlew :archsim-engine:test --rerun --init-script reads.gradle.kts`:
+without `--rerun`, a task Gradle has already run with the same inputs starts no JVM and records
+nothing), then list the files each recording holds: `jfr print --json --events jdk.FileRead <recording>`
+prints each read's `path`. The ones under the repository's root, outside the module's own sources
+and `build/`, are the files to name. The recording sees only the test JVM's own reads, on the
+system it ran on: not what a process a test starts reads (`sh` running the commit hook, `node`,
+`bash` running a workflow's step), not the tests that system skips (the Linux-only ones on
+Windows), and not a check that a file exists. Read those tests for their files.
 
 ## Review
 

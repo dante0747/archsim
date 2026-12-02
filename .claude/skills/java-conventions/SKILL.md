@@ -101,6 +101,12 @@ type). Don't game it with longer lines or denser expressions.
   multi-step methods.
 - Unit tests for classes, Spring slices (`@WebMvcTest`, `@JdbcTest`) for layers, the black-box
   suite for the HTTP contract, the golden files for parity with the Python engine.
+- Every file a test reads through `archsim.repoRoot` is named in its module's
+  `readsFromTheRepository(...)`, or a change to that file alone is answered from the build cache
+  (ADR-0123). The root is relative to the test's working directory: make it absolute before
+  handing it to another process. After adding a read, run the tests, then change only that file
+  and run them again: `UP-TO-DATE` means it is not named; a run, or `FROM-CACHE`, means it is.
+  `docs/java-conventions.md` says how to record what tests read.
 
 ## Checklist before done
 

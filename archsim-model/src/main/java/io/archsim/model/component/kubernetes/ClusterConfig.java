@@ -57,7 +57,7 @@ public record ClusterConfig(
 				visibleWhen = "clusterAutoscaler=true") @Ge(0) @Le(3600) double nodeProvisionS,
 		@Default("10.0") @Description(Descriptions.SCAN_INTERVAL_S) @Ui(label = "Scan interval", unit = "s",
 				group = Descriptions.CLUSTER_AUTOSCALER_GROUP,
-				visibleWhen = "clusterAutoscaler=true") @Gt(0) @Le(600) double scanIntervalS,
+				visibleWhen = "clusterAutoscaler=true") @Ge(0.1) @Le(600) double scanIntervalS,
 		@Default("600.0") @Description(Descriptions.SCALE_DOWN_UNNEEDED_S) @Ui(label = "Scale-down after empty",
 				unit = "s", group = Descriptions.CLUSTER_AUTOSCALER_GROUP,
 				visibleWhen = "clusterAutoscaler=true") @Ge(0) @Le(86_400) double scaleDownUnneededS,

@@ -40,7 +40,7 @@ The server reads its settings from the environment, as the Python server did:
 | Variable | What it sets | When unset |
 | --- | --- | --- |
 | `ARCHSIM_EXAMPLES_DIR` | the templates' folder; the page `archsim://docs/simulation-model` is `docs/simulation-model.md` beside it | the first `examples/` folder holding JSON above the server's files: a checkout's |
-| `ARCHSIM_MCP_MAX_REQUESTS` | the requests a run may simulate | 2,000,000 |
+| `ARCHSIM_MCP_MAX_REQUESTS` | the requests a run may simulate, and its event budget: 100 events for each, at least a million (ADR-0120) | 2,000,000 |
 | `ARCHSIM_MCP_MAX_WALL_SECONDS` | the seconds a run may take | 120 |
 
 A limit that is not a number stops the server from starting, as Python's `int()` and `float()`

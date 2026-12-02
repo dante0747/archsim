@@ -7,7 +7,7 @@ import { Legend, PERCENTILE_SERIES, SINGLE_SERIES, VIZ_VARS, fmtAxisMs, fmtAxisR
 import { Button } from "@/components/ui/button";
 import { fmtMs, fmtNum, fmtPct, fmtRps } from "@/lib/format";
 import { failureAllowance, tooManyFailures } from "@/lib/slo";
-import { MAX_SWEEP_STEPS, type SweepConfig, analyzeSweep, failedRps, rowMeetsSlo, suggestRange, sweepLevels } from "@/lib/sweep";
+import { MAX_SWEEP_STEPS, type SweepConfig, analyzeSweep, failedRps, kneeLabel, rowMeetsSlo, suggestRange, sweepLevels } from "@/lib/sweep";
 import { cn } from "@/lib/utils";
 import { useDecide } from "@/store/decide";
 import { useEditor } from "@/store/editor";
@@ -105,8 +105,14 @@ export function BreakingPoint() {
     ...(anyFailed ? [{ key: "p95All", label: "p95 counting failures", color: PERCENTILE_SERIES[1], dashed: true }] : []),
   ];
   const knee = analysis?.knee ?? null;
+  const kneeRps = knee?.rps ?? null;
+  const saturation = analysis?.saturation ?? null;
+  const saturatedStep = saturation ? rows.find((r) => r.rps === saturation.step) ?? null : null;
   const best = analysis?.maxWithinSlo ?? null;
-  const headroom = best && workloadRps > 0 ? best.rps / workloadRps : null;
+  // the knee where the sweep found it, else the heaviest step that met the objectives
+  const holds = kneeRps ?? best?.rps ?? null;
+  const headroom = holds != null && workloadRps > 0 ? holds / workloadRps : null;
+  const kneeText = kneeLabel(knee);
   // Steps where more requests failed than the objectives allow: latency percentiles cover only the
   // requests that succeeded, so the charts shade these steps instead of letting the curve flatter.
   const failing = analysis?.failingFrom ?? null;
@@ -209,8 +215,8 @@ export function BreakingPoint() {
               <dl className="mt-3 grid gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
                 {(
                   [
-                    ["max within objectives", best ? fmtRps(best.rps) : "–"],
-                    ["knee", knee ? `≈ ${fmtRps(knee.rps)}` : "not reached"],
+                    ["knee", kneeText],
+                    ["saturates at", saturation ? `≈ ${fmtRps(saturation.rps)}` : "not reached"],
                     ["bottleneck", analysis.saturatedAt ?? "–"],
                     ["headroom vs today", headroom != null ? `${headroom.toFixed(1)}× ${fmtNum(workloadRps)} req/s` : "–"],
                   ] as [string, string][]
@@ -237,8 +243,11 @@ export function BreakingPoint() {
                       <YAxis width={44} tickFormatter={fmtAxisRps} tick={tick} tickLine={false} axisLine={false} domain={[0, "auto"]} />
                       <Tooltip content={<LoadTooltip format={(v) => fmtRps(v)} />} cursor={{ stroke: "var(--line-strong)" }} isAnimationActive={false} />
                       {zone(false)}
-                      {knee && (
-                        <ReferenceLine x={knee.rps} stroke="var(--status-serious)" strokeDasharray="4 3" label={{ value: "knee", position: "insideTopRight", fill: "var(--ink-2)", fontSize: 10.5, fontFamily: "var(--font-mono)" }} />
+                      {kneeRps != null && (
+                        <ReferenceLine x={kneeRps} stroke="var(--accent)" strokeDasharray="4 3" label={{ value: "knee", position: "insideTopLeft", fill: "var(--ink-2)", fontSize: 10.5, fontFamily: "var(--font-mono)" }} />
+                      )}
+                      {saturation && (
+                        <ReferenceLine y={saturation.rps} stroke="var(--status-serious)" strokeDasharray="4 3" label={{ value: "saturates", position: "insideBottomRight", fill: "var(--ink-2)", fontSize: 10.5, fontFamily: "var(--font-mono)" }} />
                       )}
                       <Line type="linear" dataKey="ideal" name={tpSeries[1].label} stroke={tpSeries[1].color} strokeWidth={1.5} strokeDasharray="4 4" dot={false} isAnimationActive={false} />
                       <Line type="linear" dataKey="throughput" name={tpSeries[0].label} stroke={tpSeries[0].color} strokeWidth={2} dot={{ r: 3, strokeWidth: 2, stroke: "var(--surface)", fill: SINGLE_SERIES }} activeDot={{ r: 5, strokeWidth: 2, stroke: "var(--surface)" }} isAnimationActive={false} />
@@ -274,7 +283,7 @@ export function BreakingPoint() {
                           label={{ value: `p95 objective ${fmtMs(objectives.latencyP95Ms)}`, position: "insideTopLeft", fill: "var(--ink-2)", fontSize: 10.5, fontFamily: "var(--font-mono)" }}
                         />
                       )}
-                      {knee && <ReferenceLine x={knee.rps} stroke="var(--status-serious)" strokeDasharray="4 3" />}
+                      {kneeRps != null && <ReferenceLine x={kneeRps} stroke="var(--accent)" strokeDasharray="4 3" />}
                       {best?.p95 != null && <ReferenceDot x={best.rps} y={best.p95} r={6} fill="none" stroke="var(--accent)" strokeWidth={2} />}
                       {latSeries.map((s) => (
                         <Line
@@ -314,10 +323,10 @@ export function BreakingPoint() {
                 </thead>
                 <tbody>
                   {rows.map((r) => (
-                    <tr key={r.rps} className={cn("border-b border-line last:border-0", knee === r && "bg-serious-soft", best === r && "bg-accent-soft")}>
+                    <tr key={r.rps} className={cn("border-b border-line last:border-0", saturatedStep === r && "bg-serious-soft", best === r && "bg-accent-soft")}>
                       <td className="px-3 py-2 font-mono text-ink">
                         {fmtRps(r.rps)}
-                        {knee === r && <span className="ml-2 text-[11px] text-ink-2">Knee</span>}
+                        {saturatedStep === r && <span className="ml-2 text-[11px] text-ink-2">Saturates</span>}
                         {best === r && <span className="ml-2 text-[11px] text-accent">Max OK</span>}
                       </td>
                       <td className="px-3 py-2 text-right font-mono text-ink">{fmtRps(r.throughput)}</td>

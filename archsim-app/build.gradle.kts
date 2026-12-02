@@ -35,15 +35,19 @@ dependencies {
 }
 
 tasks.test {
-    // the examples, the golden files and the test fixtures (parity/fixtures)
-    systemProperty("archsim.repoRoot", rootDir.absolutePath)
-    // the worker's command lines, which WorkerCommandLineTests checks, and the compose files'
-    // images, which ComposeFileTests checks: a change to them alone runs the tests again rather
-    // than taking their result from the build cache
-    inputs.files(
-        listOf("docker-compose.yml", "docker-compose.local.yml", "apps/web/e2e/api-server.mjs").map { rootDir.resolve(it) },
-        buildFile,
-    ).withPropertyName("deploymentFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+    readsFromTheRepository(
+        "examples", // the templates
+        "parity/fixtures/calibration", // CalibrationsTests: the files it imports
+        "parity/schema", // MigrationTests: the Python API's last schema, which the migrations reach
+        // ComposeFileTests: the images the compose files run, and the local image this build makes;
+        // WorkerCommandLineTests: the worker's command lines in the release's compose file and the
+        // end-to-end launcher, and the JVM flags this build gives the image
+        "docker-compose.yml",
+        "docker-compose.local.yml",
+        "deploy/compose.yaml",
+        "apps/web/e2e/api-server.mjs",
+        "archsim-app/build.gradle.kts",
+    )
 }
 
 // The libraries the engine and the CLI take from the catalog are pinned at the versions Spring

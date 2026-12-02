@@ -38,30 +38,34 @@ tasks.processResources {
 }
 
 tasks.test {
-    // the golden files of the frozen Python engine (parity/golden/) and the examples
-    systemProperty("archsim.repoRoot", rootDir.absolutePath)
+    readsFromTheRepository(
+        "parity/golden", // the frozen Python engine's golden files
+        "examples", // the templates
+        "gradle.properties", // ArchsimVersionTests: the version the build writes
+        "benchmarks/results/kafka/run-11/measured.json", // KafkaMeasurementsTests: the sizing's run
+        // GeneratedFileTests: the files the generate task writes (the breaking-point cases the web
+        // app's analysis is held to among them), and the starter it analyzes
+        "apps/web/src/test/fixtures/catalog.json",
+        "apps/web/src/test/fixtures/analysis-starter.json",
+        "apps/web/src/test/fixtures/sweep-cases.json",
+        "apps/web/src/data/landing-run.json",
+        "docs/assumptions.md",
+        "apps/web/src/test/fixtures/starter.json",
+    )
     // the simulator's measured runs take minutes to hours: the parity and speed tasks run them
     useJUnitPlatform { excludeTags("parity", "speed") }
-    // GeneratedFileTests reads the files the generate task writes, the starter it analyzes, and
-    // the template the landing page's run simulates (LandingRun's TEMPLATE: change both
-    // together): a change to any of them reruns it, after the generate task when both run
-    inputs.files(
-        listOf("catalog.json", "analysis-starter.json", "starter.json").map {
-            rootDir.resolve("apps/web/src/test/fixtures/$it")
-        } + listOf("apps/web/src/data/landing-run.json", "examples/black-friday-kubernetes.json", "docs/assumptions.md")
-            .map { rootDir.resolve(it) },
-    ).withPropertyName("generatedFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+    // GeneratedFileTests checks what the generate task wrote, when both run
     mustRunAfter("generate")
 }
 
 // Writes the repository's files the engine generates (the web app's engine fixtures, the
-// catalog and the starter's analysis; the run its landing page states figures from,
-// apps/web/src/data/landing-run.json; and docs/assumptions.md), which GeneratedFileTests holds
-// the committed files to.
+// catalog, the starter's analysis and the breaking-point cases its sweep analysis is held to;
+// the run its landing page states figures from, apps/web/src/data/landing-run.json; and
+// docs/assumptions.md), which GeneratedFileTests holds the committed files to.
 //
 //   ./gradlew :archsim-engine:generate
 tasks.register<JavaExec>("generate") {
-    description = "Writes the repository's files the engine generates: the web app's engine fixtures, its landing page's run and the assumptions page."
+    description = "Writes the repository's files the engine generates: the web app's engine fixtures and breaking-point cases, its landing page's run and the assumptions page."
     group = LifecycleBasePlugin.BUILD_GROUP
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass = "io.archsim.engine.generated.GeneratedFile"
@@ -77,7 +81,8 @@ fun Test.measuredRun(tag: String, defaults: Map<String, String>) {
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags(tag) }
     outputs.upToDateWhen { false }
-    systemProperty("archsim.repoRoot", rootDir.absolutePath)
+    // never reused, so it names none of the files it reads
+    readsFromTheRepository()
     val forwarded = providers.gradlePropertiesPrefixedBy("archsim.$tag.")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider { (defaults + forwarded.get()).map { (key, value) -> "-D$key=$value" } },

@@ -120,6 +120,17 @@ class MonthlyCostTests {
 	}
 
 	@Test
+	void estimateAfterRun_aQueueAtBothLoads_billsWhatItCarriesForTheMessagesEachLoadSends() {
+		CostEstimate cost = afterQueuedRun();
+
+		// the base's 100 messages a second for 700 hours, and the 200 of the
+		// peak's 1,000 its worker can take for 30: not the 150 a second it
+		// drained a backlog at, at the base
+		assertThat(line(cost, "email").items()).singleElement()
+			.satisfies((item) -> assertThat(item.quantity()).isCloseTo((100 * 700 + 200 * 30) * 3600.0, within(1e-3)));
+	}
+
+	@Test
 	void estimateAfterRun_somePeakHours_countTheRequestsOfBothLoadsInTheCostPerMillion() {
 		CostEstimate cost = afterRun(30);
 
@@ -260,6 +271,33 @@ class MonthlyCostTests {
 				report(api + ", " + payments, 100, 100, 1000, 1000));
 	}
 
+	// an API publishing an order a request to a queue, whose worker can take 200 a second
+	// and calls a third-party API once an order, in a run of the base for two seconds and
+	// the peak for two more; it drains a backlog at the base and leaves one at the end
+	private CostEstimate afterQueuedRun() {
+		ArchitectureDocument design = DesignDocuments.parse(JSON.readTree("""
+				{"schemaVersion": "1.12", "kind": "archsim.architecture", "metadata": {"name": "queued"},
+				 "architecture": {"nodes": [{"id": "clients", "type": "traffic_source"},
+				    {"id": "api", "type": "service"}, {"id": "orders", "type": "message_queue"},
+				    {"id": "worker", "type": "service"},
+				    {"id": "email", "type": "external_api", "config": {"costPerMillionRequests": 2}}],
+				  "edges": [{"id": "clients-api", "source": "clients", "target": "api"},
+				            {"id": "api-orders", "source": "api", "target": "orders"},
+				            {"id": "orders-worker", "source": "orders", "target": "worker"},
+				            {"id": "worker-email", "source": "worker", "target": "email"}]},
+				 "workload": {"rps": 100, "pattern": %s, "peakHoursPerMonth": 30}}""".formatted(BURST)));
+		String orders = """
+				{"id": "orders", "type": "message_queue", "category": "messaging", "label": "orders",
+				 "summary": {"arrivalRps": 550, "capacityRps": 200, "backlogAtEnd": 1500},
+				 "timeseries": {"arrivalRps": [100, 100, 1000, 1000], "completedRps": [100, 100, 1000, 1000]}}""";
+		String nodes = String.join(", ", node("api", "100, 100, 1000, 1000"), orders,
+				node("worker", "150, 150, 200, 200"), node("email", "150, 150, 200, 200"));
+		String edges = String.join(", ", link("api-orders", "100, 100, 1000, 1000", 2200),
+				link("orders-worker", "150, 150, 200, 200", 700), link("worker-email", "150, 150, 200, 200", 700));
+		return this.costs.estimateAfterRun(design, Map.of(), BusyCores.none(),
+				report(nodes, edges, 100, 100, 1000, 1000));
+	}
+
 	private static CostLine line(CostEstimate cost, String id) {
 		return cost.byNode().stream().filter((line) -> line.id().equals(id)).findFirst().orElseThrow();
 	}
@@ -273,7 +311,7 @@ class MonthlyCostTests {
 	 */
 	private static String autoscaled(String pattern, int peakHours) {
 		return """
-				{"schemaVersion": "1.11", "kind": "archsim.architecture", "metadata": {"name": "month"},
+				{"schemaVersion": "1.12", "kind": "archsim.architecture", "metadata": {"name": "month"},
 				 "architecture": {"nodes": [{"id": "clients", "type": "traffic_source"},
 				    {"id": "api", "type": "service", "config": {"replicas": 5, "autoscaling": true,
 				     "minReplicas": 2, "maxReplicas": 20, "targetUtilization": 0.6, "workersPerReplica": 10,
@@ -291,7 +329,7 @@ class MonthlyCostTests {
 	 */
 	private static String autoscaledBesideFixed(int peakHours) {
 		return """
-				{"schemaVersion": "1.11", "kind": "archsim.architecture", "metadata": {"name": "month"},
+				{"schemaVersion": "1.12", "kind": "archsim.architecture", "metadata": {"name": "month"},
 				 "architecture": {"nodes": [{"id": "clients", "type": "traffic_source"},
 				    {"id": "api", "type": "service", "config": {"replicas": 5, "autoscaling": true,
 				     "minReplicas": 2, "maxReplicas": 20, "targetUtilization": 0.6, "workersPerReplica": 10,
@@ -312,7 +350,7 @@ class MonthlyCostTests {
 	 */
 	private static String calling(int peakHours) {
 		return """
-				{"schemaVersion": "1.11", "kind": "archsim.architecture", "metadata": {"name": "calls"},
+				{"schemaVersion": "1.12", "kind": "archsim.architecture", "metadata": {"name": "calls"},
 				 "architecture": {"nodes": [{"id": "clients", "type": "traffic_source"},
 				    {"id": "api", "type": "service", "config": {"replicas": 2, "costPerHour": 0.5}},
 				    {"id": "payments", "type": "external_api", "config": {"costPerMillionRequests": 2}}],
@@ -327,15 +365,26 @@ class MonthlyCostTests {
 				 "summary": {"arrivalRps": 550}, "timeseries": {"arrivalRps": [%s]}}""".formatted(id, id, arrivals);
 	}
 
+	private static String link(String id, String calls, long overRun) {
+		return """
+				{"id": "%s", "callRps": 550, "attemptsTotal": %s, "timeseries": {"callRps": [%s]}}""".formatted(id,
+				overRun, calls);
+	}
+
 	private static RunReport report(String nodes, double... offered) {
+		return report(nodes, "", offered);
+	}
+
+	private static RunReport report(String nodes, String edges, double... offered) {
 		double mean = Arrays.stream(offered).average().orElseThrow();
 		return RunReport.read(JSON.readTree("""
 				{"summary": {"latencyMs": {}, "failureBreakdown": [], "offeredRps": %s, "throughputRps": %s},
 				 "nodes": [{"id": "clients", "type": "traffic_source", "category": "traffic", "label": "Clients",
 				            "summary": {}, "timeseries": {}}, %s],
+				 "edges": [%s],
 				 "findings": [], "provenance": {"resultDigest": "f"},
 				 "timeseries": {"bucketS": 1.0, "t": [0, 1, 2, 3], "offeredRps": %s},
-				 "window": {"warmupS": 0.0, "durationS": 4.0, "measuredS": 4.0}}""".formatted(mean, mean, nodes,
+				 "window": {"warmupS": 0.0, "durationS": 4.0, "measuredS": 4.0}}""".formatted(mean, mean, nodes, edges,
 				Arrays.toString(offered))));
 	}
 

@@ -1,0 +1,31 @@
+# The files in the repository outside apps/web that the web app's tests read, list or check: one
+# path from the repository's root a line, a folder ending in "/". A test fails when its node:fs
+# calls touch any other such file (src/test/repository-reads.ts) or it loads a module from one
+# (vitest.config.mts' plugin), and archsim-tools' RulesTests holds CI's rules to running the Web
+# job when one of these changes (ADR-0124).
+
+# AccuracyPage.test.tsx: the benchmark workflow's cpusets
+.github/workflows/benchmark.yml
+
+# PrivacyPage.test.tsx: the facts the privacy page states
+CODE_OF_CONDUCT.md
+archsim-app/src/main/java/io/archsim/app/access/BrowserCsrf.java
+archsim-app/src/main/java/io/archsim/app/access/Principal.java
+archsim-app/src/main/java/io/archsim/app/signin/BrowserCookie.java
+archsim-app/src/main/java/io/archsim/app/signin/Guests.java
+archsim-app/src/main/java/io/archsim/app/signin/StateCookies.java
+deploy/backup.sh
+deploy/compose.yaml
+
+# proxy.test.ts: the request body limits of the API and of the hosted kit's proxy
+archsim-app/src/main/java/io/archsim/app/config/ArchsimProperties.java
+deploy/Caddyfile
+
+# readme.test.ts and accuracy.test.ts: what the README says
+README.md
+
+# templates-meta.test.ts and landing-run.test.tsx: the templates
+examples/
+
+# package-version.test.ts: ArchSim's version
+gradle.properties

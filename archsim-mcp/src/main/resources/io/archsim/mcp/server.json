@@ -322,7 +322,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "Find the highest load the design holds within its objectives: short constant-load runs from\n    from_rps to to_rps (default half to three times the baseline), the knee where it stops keeping\n    up, and the bottleneck there.",
+      "description": "Find the knee, the highest load the design holds within its objectives, interpolated\n    between short constant-load runs from from_rps to to_rps (default half to three times the\n    baseline); where it saturates, at the throughput it plateaus at; and the bottleneck there.",
       "inputSchema": {
         "properties": {
           "document": {

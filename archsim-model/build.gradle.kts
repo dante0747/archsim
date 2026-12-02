@@ -43,6 +43,7 @@ sourceSets.main {
 }
 
 tasks.test {
-    // the golden files of the frozen Python engine (parity/golden/) and the examples
-    systemProperty("archsim.repoRoot", rootDir.absolutePath)
+    // the golden files of the frozen Python engine, the examples, and the web app's starter, which
+    // DesignDocumentsTests reads as the web app writes it
+    readsFromTheRepository("parity/golden", "examples", "apps/web/src/test/fixtures/starter.json")
 }

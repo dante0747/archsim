@@ -13,8 +13,8 @@ import io.archsim.model.document.Objectives;
  * A breaking-point sweep, run: its curve read against the design's objectives, the range
  * it covered and the loads it ran.
  *
- * @param analysis the curve read: the knee, the heaviest load within the objectives, the
- * verdict
+ * @param analysis the curve read: the knee, the saturation, the heaviest step within the
+ * objectives, the verdict
  * @param objectives the design's objectives, with their defaults
  * @param range the range swept, within what a step can run
  * @param levels the loads run, from the lightest
@@ -34,6 +34,20 @@ public record Sweep(SweepAnalysis analysis, Objectives objectives, SweepRange ra
 	 */
 	public Optional<Double> maxWithinSloRps() {
 		return Optional.ofNullable(this.analysis.maxWithinSlo()).map(SweepRow::rps);
+	}
+
+	/**
+	 * The knee (ADR-0119): the highest load that met the objectives, interpolated between
+	 * the steps either side of it; the heaviest step's load when every step met them.
+	 * @return requests per second; none when the lightest step missed them, or no step
+	 * completed
+	 */
+	public Optional<Double> kneeRps() {
+		Knee knee = this.analysis.knee();
+		if (knee == null) {
+			return Optional.empty();
+		}
+		return Optional.ofNullable((knee.bound() == Knee.Bound.INTERPOLATED) ? knee.rps() : knee.met());
 	}
 
 	/**

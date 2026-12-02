@@ -50,6 +50,19 @@ enum GeneratedFile {
 	},
 
 	/**
+	 * The breaking-point cases the web app's sweep analysis is held to
+	 * ({@link SweepCases}, ADR-0119).
+	 */
+	SWEEP_CASES("apps/web/src/test/fixtures/sweep-cases.json") {
+
+		@Override
+		String text() {
+			return json(SweepCases.all());
+		}
+
+	},
+
+	/**
 	 * The run whose figures the web app's landing page states ({@link LandingRun}), so
 	 * they are the engine's and its prices' today.
 	 */

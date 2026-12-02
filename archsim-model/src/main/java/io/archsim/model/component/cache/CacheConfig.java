@@ -74,7 +74,7 @@ public record CacheConfig(
 				group = Descriptions.TECHNOLOGY_BEHAVIOUR_GROUP) Persistence persistence,
 		@Default("60.0") @Description(Descriptions.SNAPSHOT_INTERVAL_S) @Ui(label = "Snapshot interval", unit = "s",
 				group = Descriptions.TECHNOLOGY_BEHAVIOUR_GROUP,
-				visibleWhen = "persistence=rdb") @Gt(0) @Le(86_400) double snapshotIntervalS,
+				visibleWhen = "persistence=rdb") @Ge(0.1) @Le(86_400) double snapshotIntervalS,
 		@Default("10.0") @Description(Descriptions.FORK_MS_PER_GIB) @Ui(label = "Fork stall per GiB", unit = "ms",
 				group = Descriptions.TECHNOLOGY_BEHAVIOUR_GROUP, assumption = true,
 				visibleWhen = "persistence=rdb") @Ge(0) @Le(10_000) double forkMsPerGib,

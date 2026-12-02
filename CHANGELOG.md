@@ -10,6 +10,105 @@ for when that version changes.
 
 ### Fixed
 
+- **A part's periodic loop runs at most ten times a second (schema 1.12,
+  [ADR-0121](docs/adr/0121-run-a-periodic-loop-at-most-ten-times-a-second.md), proposed).** A
+  service's autoscaler evaluation interval, a Kubernetes cluster's autoscaler scan interval and a
+  cache's snapshot interval only had to be above 0, so an autoscaler told to evaluate every
+  nanosecond added a billion events a simulated second and held a worker until a limit stopped the
+  run. Each is now at least 0.1 s, a hundred times shorter than the shortest default: a design that
+  sets one shorter is refused with a message that says so, and the editor's form shows the
+  minimum. A design saved before 1.12 has its shorter interval, or its scenario's, raised to 0.1 s
+  when it is opened, and one of 0 or less, which it could not have run, is still refused; no
+  template sets one.
+
+- **A run ends at a budget of events and of calls in flight
+  ([ADR-0120](docs/adr/0120-end-a-run-at-a-budget-of-events-and-calls-in-flight.md), proposed).**
+  A run was bounded by the requests it may generate and its wall-clock time alone, so a design
+  could keep the engine busy without end (an autoscaler told to evaluate every nanosecond) or pile
+  up calls until the heap ran out, and whether it finished depended on the machine's speed. A run
+  may now process 100 events for each request its limit allows, at least a million (200 million by
+  default; the templates take at most 11 million, and at most about 108 for a request), and have
+  200,000 calls between parts in flight at once. Past either it stops with a message that names
+  the budget; both are counted and checked before the wall clock, so a run that reaches one before
+  its time runs out stops at the same point on any machine, and the clock stays as the backstop.
+  The budgets follow from the request limit each run already has, so no setting is new.
+
+- **The knee is one figure everywhere: the highest load that meets the objectives (engine 1.6.4,
+  [ADR-0119](docs/adr/0119-one-knee-the-highest-load-that-meets-the-objectives.md), proposed).**
+  The breaking point called its knee the first step where the design stopped keeping up, and
+  reported that step's offered load: "saturates around 650 req/s … knee ≈ 650 req/s" for a sweep
+  that handled 566 requests a second at 575 and 572 at 650. The CI check called the heaviest step
+  within the objectives its knee, and /accuracy the highest load that meets them, interpolated. The
+  knee is now /accuracy's in the breaking point, the MCP server's `breaking_point` and the CI
+  check: interpolated between the last step that meets the objectives and the first that does
+  not. Where the design stops keeping up is its saturation, reported at the throughput it plateaus
+  at, 572 requests a second in that sweep. The web app's breaking point is held to cases the engine
+  writes, so the two cannot drift. **Breaking for MCP clients:** `breaking_point`'s `knee` was a
+  step and is now `{rps, bound, met, missed}`, `kneeReason` is gone, and the new `saturation`,
+  `{rps, step, reason}`, says where the design stops keeping up and why. The CI check's gate is
+  stricter: a knee is no longer a whole number of steps, so a drop of more than one step of the
+  grid, short of two, can now fail the check.
+
+- **The monthly cost bills what a queue carries for the messages it accepts, not for a burst's
+  backlog (engine 1.6.3,
+  [ADR-0118](docs/adr/0118-bill-what-a-queue-carries-for-the-messages-it-accepts.md),
+  proposed).** A queue's consumers, and the parts they call, were billed for their calls in all the
+  run's buckets at the base load, so a backlog a burst left, drained there at full speed, billed
+  the Kafka template's e-mail API for 55 calls a second where the base load sends it 40, and a
+  10-second outage of its topic, which lost orders, made the design $3,867 a month cheaper. A link
+  that leaves a queue is now billed for the calls it made over the whole run for each message the
+  queue processed, times the messages the queue accepts at the load: the publishes it did not
+  refuse or drop, in the buckets in which no fault acted on it. The parts behind it follow, through
+  every queue of a chain, and a queue whose consumers cannot keep up with the messages it accepts
+  is measured as before. The e-mail API is billed for 40.4 calls a second ($10,623 a month), and
+  the outage moves that by 0.3%.
+
+- **A queue's capacity counts its consumers alone (engine 1.6.2,
+  [ADR-0117](docs/adr/0117-count-a-queues-holding-time-from-its-consumers-alone.md), proposed).**
+  A queue's holding time also counted each publish, from its start to its acknowledgement, which
+  holds no consumer. On the Kafka template the orders topic's consumers held a message for 238 ms,
+  but it reported 118 ms and said it "can sustain about 135 req/s" while 85% busy at 57 messages a
+  second; its consumer throughput said 135 msg/s, its M/M/c formula gave it a 0.5% chance to wait
+  with a backlog of hundreds, and the instant estimate said 67. A queue's holding time now counts
+  its deliveries alone, so its capacity, its formulas and its finding agree with the estimate and
+  with how busy its consumers were; a queue that finished no delivery in the window shows no
+  capacity. Every event of a run is as it was: rates, latencies, costs and how busy a queue's
+  consumers were do not change.
+- **The SLO label in the Test timeline reads whole wherever the p95 curve goes.** The latency lane
+  named the objective's dashed line at its right end, under the curve, so a p95 that climbed through
+  it there struck the label through: as Black Friday's run drains, its p95 spike made "SLO 500 ms"
+  read "SLO 500/ms" in the README's and archsim.io's main screenshot. The label now sits at
+  whichever end of its line, above or below it, the curve leaves clear, and over the curve with a
+  halo when the curve crosses every such place. That screenshot and its renditions for the website
+  are retaken.
+
+## [1.7.0] - 2026-11-28
+
+The editor saves a design as it is edited, Results follows the run on the canvas, and the engine
+gets three fixes. A run's results change only for designs with evenly spaced arrivals
+(`arrivalProcess: deterministic`) on a ramp, a burst or a trace: the engine moves from 1.6.0 to
+1.6.1, and those runs now send the requests their rate adds up to. Every other run gives the result
+it gave on 1.6.0, and no published accuracy figure moves: the benchmark designs run evenly spaced
+arrivals at a constant rate, and the held-out results stay engine 1.6.0's. Designs stay on schema
+1.11, and the database gets no migration. Three things to know before upgrading a shared server.
+The hosting kit gives the API a 1 GB heap in a container that may use 1,408 MB, so the kit's memory
+limits add up to 3.8 GB on the smallest server it fits, which then needs swap; a `hosted.env` that
+sets the API's heap and memory keeps them: set both or neither. The editor saves after each pause in
+editing, so every pause is a revision and a review goes stale at the first edit after it. And in a
+sandbox, opening a template again opens the visitor's own copy of it, with their changes.
+
+### Changed
+
+- **The hosting kit gives the API a 1 GB heap, which answers five of the engine's requests at
+  once on two cores
+  ([ADR-0116](docs/adr/0116-give-the-hosting-kits-api-a-1-gb-heap.md), proposed).** With 512 MB it
+  answered one, and the editor now saves after each pause in editing, which asks the engine's
+  routes to validate, analyze and save. The API's container may use 1,408 MB, so the kit's memory
+  limits add up to 3.8 GB on the smallest server it fits (2 cores, 4 GB), which needs swap, or the
+  old sizes. A `hosted.env` keeps the API's heap and memory it sets: set both or neither.
+
+### Fixed
+
 - **The editor saves a design as it is edited and on the way out
   ([ADR-0113](docs/adr/0113-save-a-design-as-it-is-edited-and-on-the-way-out-of-the-editor.md),
   proposed).** Only Ctrl/⌘ S saved, a small dot was the only sign of unsaved work, and the logo,
@@ -23,6 +122,12 @@ for when that version changes.
   failed. Three things follow from saving without being asked: every pause in editing is a
   revision, so undo is the only way back from an experiment; a review goes stale at the first
   edit after it; and an agent's edits are saved without its `save_design` tool.
+- **In a sandbox, opening a template again opens the visitor's own copy of it, with their changes
+  ([ADR-0115](docs/adr/0115-in-a-sandbox-reopen-the-visitors-own-copy-of-a-template.md),
+  proposed).** With the editor saving as it goes (above), a template's copy counts as saved at its
+  first change, and a saved copy was never opened again: each return to a template would have made
+  another project, against a sandbox's cap of five. A visitor who wants a fresh copy deletes theirs
+  and opens the template again. Signed-in workspaces still get a fresh copy once theirs was saved.
 - **A save no longer marks as saved what it did not send, and a save conflict is no longer a dead
   end
   ([ADR-0112](docs/adr/0112-end-a-save-conflict-with-a-choice-their-version-this-one-or-a-copy.md),
@@ -60,13 +165,6 @@ for when that version changes.
   deeper than the last, so 20,000 messages a second with a 250 ms fetch overhead, or a poll from
   2,000 partitions, overflowed the stack and the run failed. It now takes them in a loop; results
   do not change.
-- **The SLO label in the Test timeline reads whole wherever the p95 curve goes.** The latency lane
-  named the objective's dashed line at its right end, under the curve, so a p95 that climbed through
-  it there struck the label through: as Black Friday's run drains, its p95 spike made "SLO 500 ms"
-  read "SLO 500/ms" in the README's and archsim.io's main screenshot. The label now sits at
-  whichever end of its line, above or below it, the curve leaves clear, and over the curve with a
-  halo when the curve crosses every such place. That screenshot and its renditions for the website
-  are retaken.
 
 ## [1.6.0] - 2026-11-27
 
@@ -774,7 +872,8 @@ cost, and publishes how accurate it is. Start with [Getting started](docs/gettin
 - Exports are scaffolding to review, not production configuration.
 - The editor is designed for desktop screens.
 
-[Unreleased]: https://github.com/dante0747/archsim/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/dante0747/archsim/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/dante0747/archsim/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/dante0747/archsim/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/dante0747/archsim/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/dante0747/archsim/compare/v1.3.0...v1.4.0

@@ -133,8 +133,10 @@ StatefulSets) or Mermaid, as reviewed starting points.
   month's cost as one bar split by part, and the review.
 - **Compare**: cost against latency for every run and scenario (Pareto frontier, objective line),
   two runs side by side with the exact input differences, and the run history.
-- **Breaking point**: stepped load sweeps that find where latency turns into a hockey stick and the
-  highest load that still meets the objectives.
+- **Breaking point**: stepped load sweeps that find the knee, the highest load that still meets the
+  objectives, interpolated between the steps either side of it as the CI check and /accuracy
+  find it, and where the design saturates, at the throughput it plateaus at or where latency turns
+  into a hockey stick.
 - **Details**: findings in plain language (bottlenecks, hot shards, hot rows, replica lag,
   throttling, autoscaling lag, consumer lag, wasted work), error budget, metrics over time,
   per-component drill-down, Calculations and Request traces, and the assumptions behind every

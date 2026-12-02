@@ -13,7 +13,8 @@ dependencies {
     // the price refresh rounds, reads and writes JSON as scripts/prices did in Python
     implementation(project(":archsim-engine"))
     implementation(libs.picocli)
-    // the archsim-check action's test reads the step it runs from action.yml
+    // the workflows' tests read the workflows, and the archsim-check action's test the step it
+    // runs from action.yml
     testImplementation(libs.snakeyaml)
 }
 
@@ -29,19 +30,31 @@ tasks.named<JavaExec>("run") {
 }
 
 tasks.test {
-    // the CI rules' tests read ci.yml, the action's test runs its step from action.yml, the
-    // hook's tests run the hook, and the release's tests check release.yml against the version
-    // and compose's images, so a change to any of them reruns them. The rules' tests also check
-    // that every path a rule names exists, which depends on the whole tree: a path deleted
-    // elsewhere is caught on the next full run.
-    systemProperty("archsim.repoRoot", rootDir.absolutePath)
-    inputs.file(rootDir.resolve(".githooks/commit-msg")).withPropertyName("commitMsgHook")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.file(rootDir.resolve(".github/workflows/ci.yml")).withPropertyName("ciWorkflow")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.dir(rootDir.resolve(".github/actions/archsim-check")).withPropertyName("archsimCheckAction")
-        .withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(listOf(".github/workflows/release.yml", "gradle.properties", "docker-compose.yml").map {
-        rootDir.resolve(it)
-    }).withPropertyName("release").withPathSensitivity(PathSensitivity.RELATIVE)
+    // RulesTests also checks that every path a rule names exists, and runs through the folders the
+    // tests' lists name, which depends on the whole tree: a path deleted elsewhere is caught on the
+    // next full run
+    readsFromTheRepository(
+        ".githooks/commit-msg", // CommitMsgHookTests runs the hook
+        ".github/workflows/ci.yml", // RulesTests, and CiWorkflowTests, which runs its result check
+        // RulesTests: the files the web app's tests and each module's tests read, as they list them,
+        // in the modules the build includes
+        "apps/web/src/test/repository-reads.txt",
+        "settings.gradle.kts",
+        "archsim-model/build.gradle.kts",
+        "archsim-engine/build.gradle.kts",
+        "archsim-app/build.gradle.kts",
+        "archsim-api-tests/build.gradle.kts",
+        "archsim-cli/build.gradle.kts",
+        "archsim-mcp/build.gradle.kts",
+        "archsim-benchmarks/build.gradle.kts",
+        "archsim-tools/build.gradle.kts",
+        ".github/workflows/release.yml", // ReleaseWorkflowTests, which runs its CI check
+        ".github/actions/archsim-check", // ArchsimCheckActionTests runs the action's step
+        // ReleaseWorkflowTests: the version, and the images both compose files run at it
+        "gradle.properties",
+        "docker-compose.yml",
+        "deploy/compose.yaml",
+        // ShippedSnapshotTests writes it again
+        "archsim-model/src/main/resources/io/archsim/model/pricing/snapshots/aws-us-east-1-2026-10-28.json",
+    )
 }

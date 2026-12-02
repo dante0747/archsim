@@ -24,7 +24,7 @@ On every page:
 | Tool | What it does |
 | --- | --- |
 | `list_templates` | Ready-made designs with their ids, descriptions and scenario counts (read only). |
-| `open_template` | Opens a template in the editor: the user's unedited copy of it if there is one, else a new project from it. |
+| `open_template` | Opens a template in the editor: the user's unedited copy of it if there is one (in a sandbox, their copy of it updated last, changes and all), else a new project from it. |
 | `new_project` | Creates an empty project and opens it. |
 | `list_projects` | Saved projects with ids, sizes and update times (read only). |
 | `open_project` | Opens a saved project. |
@@ -94,7 +94,7 @@ For Claude Desktop, Cursor and other clients, configure a stdio server with that
 | `simulate` | Runs the design or a scenario: verdict against the objectives, throughput, success, p50/p95/p99, findings, per-part status, cost, run id and result digest (deterministic). `mode: "sampled"` answers a long steady run from a steady sample ([performance.md](performance.md)). |
 | `get_results` | A run of this session again, as a summary or the full report. |
 | `compare` | Two scenarios side by side: KPI deltas and the input changes behind them. |
-| `breaking_point` | Steps the load to find the highest that meets the objectives, the knee and the bottleneck (the steps run in parallel). |
+| `breaking_point` | Steps the load to find the knee, the highest load that meets the objectives (interpolated between the steps either side of it), where the design saturates and at what throughput, and the bottleneck (the steps run in parallel). |
 | `export` | docker-compose, Kubernetes manifests or a Mermaid diagram of the design. |
 | `import_design` | A design from a docker-compose file, Kubernetes manifests or a Terraform plan, with the import report (mapped, guessed, ignored, links to confirm). |
 | `calibrate` | Sets inputs from telemetry files (recorded Prometheus responses plus a mapping, or an OTLP trace export); returns the calibrated document and the replay check. |

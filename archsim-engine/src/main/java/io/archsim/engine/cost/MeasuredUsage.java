@@ -6,6 +6,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalDouble;
+import java.util.function.IntPredicate;
 
 import org.jspecify.annotations.Nullable;
 
@@ -14,6 +16,7 @@ import io.archsim.engine.load.NodeLoad;
 import io.archsim.engine.numeric.FloatSum;
 import io.archsim.engine.report.LatencyStats;
 import io.archsim.engine.report.NodeSummary;
+import io.archsim.engine.report.ReportEdge;
 import io.archsim.engine.report.ReportNode;
 import io.archsim.engine.report.RunReport;
 import io.archsim.model.document.ArchitectureDocument;
@@ -22,8 +25,10 @@ import io.archsim.model.document.Workload;
 /**
  * What each part handles at a load of the workload after a run: its rate measured in the
  * run's time buckets at that load (those nearest it when none is), scaled to the load
- * exactly, so fan-out, cache misses and retries are kept; split into reads and writes as
- * the static load estimate splits it; and the replicas it keeps busy there.
+ * exactly, so fan-out, cache misses and retries are kept, the calls a queue carries
+ * counted for the messages it accepts at the load ({@link QueueCarriage}); split into
+ * reads and writes as the static load estimate splits it; and the replicas it keeps busy
+ * there.
  */
 final class MeasuredUsage {
 
@@ -52,12 +57,12 @@ final class MeasuredUsage {
 		Window window = Window.of(report, level, level.rate(workload));
 		Map<String, @Nullable NodeLoad> estimated = EstimatedUsage.at(document, loads, level);
 		double workloadReads = Math.min(1.0, Math.max(0.0, workload.readRatio()));
+		Map<String, Double> rates = rates(document, report, window);
 		Map<String, Usage> usage = new HashMap<>();
 		Map<String, Double> busy = new HashMap<>();
 		for (ReportNode node : report.nodes()) {
-			Double arrivals = node.summary().arrivalRps();
-			if (arrivals != null) {
-				double rps = window.rate(node, arrivals);
+			Double rps = rates.get(node.id());
+			if (rps != null) {
 				double share = readShare(estimated.get(node.id()), workloadReads);
 				usage.put(node.id(), new Usage(rps, rps * share, rps * (1 - share), duration(node, window.buckets())));
 				Double perRequest = busyPerRequest(node.summary());
@@ -67,6 +72,25 @@ final class MeasuredUsage {
 			}
 		}
 		return new LevelLoad.Measured(level, usage, busy, new LevelLoad.ScaledRun(report, window.scale()));
+	}
+
+	/**
+	 * Each part's rate at the load: measured in the load's buckets, the calls a queue
+	 * carries counted for the messages it accepts at the load.
+	 * @param document the design the run simulated
+	 * @param report the run's report
+	 * @param window the load's buckets
+	 * @return the rates, by part id, for the parts with an arrival rate
+	 */
+	private static Map<String, Double> rates(ArchitectureDocument document, RunReport report, Window window) {
+		Map<String, Double> measured = new HashMap<>();
+		for (ReportNode node : report.nodes()) {
+			Double arrivals = node.summary().arrivalRps();
+			if (arrivals != null) {
+				measured.put(node.id(), window.rate(node, arrivals));
+			}
+		}
+		return QueueCarriage.rates(document, report, window, measured);
 	}
 
 	/**
@@ -147,10 +171,11 @@ final class MeasuredUsage {
 	 *
 	 * @param buckets the buckets' indexes, in order
 	 * @param rate the load's rate
-	 * @param offered the run's mean offered rate in those buckets; zero for none
 	 * @param scale the load's rate ÷ the run's offered load
+	 * @param offeredRps the run's offered rate in each of its buckets
 	 */
-	private record Window(List<Integer> buckets, double rate, double offered, double scale) {
+	private record Window(List<Integer> buckets, double rate, double scale,
+			List<@Nullable Double> offeredRps) implements QueueCarriage.AtLoad {
 
 		/**
 		 * The run's buckets inside its window whose offered rate is at the load; when
@@ -180,10 +205,8 @@ final class MeasuredUsage {
 				}
 			}
 			List<Integer> buckets = atLevel.isEmpty() ? nearest(level, inside, offered) : atLevel;
-			List<Double> offeredThere = at(offered, buckets);
 			Double runOffered = report.summary().offeredRps();
-			return new Window(buckets, rate, offeredThere.isEmpty() ? 0.0 : mean(offeredThere),
-					(runOffered != null && runOffered > 0) ? rate / runOffered : 1.0);
+			return new Window(buckets, rate, (runOffered != null && runOffered > 0) ? rate / runOffered : 1.0, offered);
 		}
 
 		/**
@@ -217,9 +240,37 @@ final class MeasuredUsage {
 		 * @return its rate at the load
 		 */
 		double rate(ReportNode node, double arrivals) {
-			List<Double> seen = at(node.series("arrivalRps"), this.buckets);
-			return (!seen.isEmpty() && this.offered > 0) ? mean(seen) * this.rate / this.offered
-					: arrivals * this.scale;
+			return scaled(node.series("arrivalRps"), (bucket) -> true).orElse(arrivals * this.scale);
+		}
+
+		/**
+		 * A link's calls per second at the load: its mean in the buckets scaled to the
+		 * load, else its rate over the run scaled.
+		 * @param edge the link in the run
+		 * @return its calls per second at the load
+		 */
+		@Override
+		public double calls(ReportEdge edge) {
+			return scaled(edge.series("callRps"), (bucket) -> true)
+				.orElse(Objects.requireNonNullElse(edge.callRps(), 0.0) * this.scale);
+		}
+
+		/**
+		 * A series' mean in the buckets a test keeps, scaled to the load by the run's
+		 * mean offered rate in them.
+		 * @param series the series, a value a bucket; a gap reads as zero
+		 * @param keep which buckets count, by their index
+		 * @return the mean, scaled to the load; none where no bucket counts or the run
+		 * offered nothing in them
+		 */
+		@Override
+		public OptionalDouble scaled(List<@Nullable Double> series, IntPredicate keep) {
+			List<Integer> kept = this.buckets.stream().filter(keep::test).toList();
+			List<Double> seen = at(series, kept);
+			List<Double> offered = at(this.offeredRps, kept);
+			double offeredMean = offered.isEmpty() ? 0.0 : mean(offered);
+			return (!seen.isEmpty() && offeredMean > 0) ? OptionalDouble.of(mean(seen) * this.rate / offeredMean)
+					: OptionalDouble.empty();
 		}
 
 	}

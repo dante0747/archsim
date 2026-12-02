@@ -27,9 +27,10 @@ testing {
             targets.all {
                 testTask.configure {
                     description = "Runs the black-box API tests against a running (or started) API."
-                    // a run of the suite says something about the servers, not about these files
+                    // a run of the suite says something about the servers, not about these files,
+                    // and is never reused: it names none of the files it reads
                     outputs.upToDateWhen { false }
-                    systemProperty("archsim.repoRoot", rootDir.absolutePath)
+                    readsFromTheRepository()
                     // the tests of a server without sign-in send a Host of another name, which
                     // Java's HTTP client sets only when allowed to
                     systemProperty("jdk.httpclient.allowRestrictedHeaders", "host")
@@ -55,7 +56,8 @@ testing {
 }
 
 tasks.named<Test>("test") {
-    systemProperty("archsim.repoRoot", rootDir.absolutePath)
+    // SuiteConfigTests configures the suite with the root; no test here reads a file under it
+    readsFromTheRepository()
 }
 
 // `check` compiles the black-box tests (so Error Prone and NullAway see them) without running

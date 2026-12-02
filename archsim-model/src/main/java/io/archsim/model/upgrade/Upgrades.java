@@ -15,8 +15,10 @@ import io.archsim.model.text.PythonText;
  * The upgrade chain from schema 1.0 to the current one (ADR-0023): one {@link Upgrade}
  * per version, applied in turn, as the Python engine's {@code migrate_document} does.
  * Every step up to 1.8 only adds optional fields, so older documents read unchanged; the
- * step to 1.9 leaves a third-party API's price of 0 unset ({@link UnsetApiPrices}), and
- * the step to 1.11 pins a design's vCPUs to whole cores ({@link PinWholeCores}).
+ * step to 1.9 leaves a third-party API's price of 0 unset ({@link UnsetApiPrices}), the
+ * step to 1.11 pins a design's vCPUs to whole cores ({@link PinWholeCores}), and the step
+ * to 1.12 raises a periodic loop's interval above 0 and under a tenth of a second to a
+ * tenth ({@link RaiseIntervalFloors}).
  *
  * <p>
  * A document newer than the current schema, or with no path to it, is refused with a
@@ -67,7 +69,13 @@ public final class Upgrades {
 							+ " Kubernetes pod says they are whole cores; a saved design is pinned to whole cores,"
 							+ " as before, with architecture.siblingSpeed: 1 (clear it to put the design on the"
 							+ " default)",
-					new PinWholeCores()));
+					new PinWholeCores()),
+			new Upgrade("1.11", "1.12",
+					"1.12 runs a periodic loop at most ten times a second: a service's autoscaler evaluation"
+							+ " interval, a Kubernetes cluster's autoscaler scan interval and a cache's snapshot"
+							+ " interval are at least 0.1 s; a saved design's shorter interval, or its scenario's, is"
+							+ " raised to 0.1 s",
+					new RaiseIntervalFloors()));
 
 	private static final String CURRENT = ArchitectureDocument.SCHEMA_VERSION;
 

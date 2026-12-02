@@ -1419,7 +1419,8 @@ MVP features:
   arrivals, constant/ramp/burst patterns, read/write mix, per-link latency both ways, caller
   timeouts that keep the callee working, bounded retries with exponential backoff, client
   timeouts and retries, warm-up exclusion, automatic drain, early stop when idle, chunked
-  execution with progress, cooperative cancellation, request and wall-clock limits.
+  execution with progress, cooperative cancellation, request, event, in-flight and wall-clock
+  limits.
 - Metrics with bounded memory: bucketed counters, exact time-weighted gauges, log histograms;
   end-to-end and per-node summaries and time series; request accounting with invariants;
   wasted-work detection.

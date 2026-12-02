@@ -34,15 +34,20 @@ want of the comparison it was asked to make. Thresholds, all changeable:
 | Monthly cost | up more than 10% | `--max-cost-increase 0.10` |
 | Breaking point (with `--knee`) | down more than 10%, and by more than one step of the load grid | `--max-knee-drop 0.10` |
 
-`--knee` finds both designs' breaking points (the highest load within the objectives) on **one**
-load grid: six short constant-load runs from the lowest to the highest of the two designs'
-suggested ranges (half to three times each design's load, at most 100,000 req/s and what the
-engine's request limit allows), then six more on a finer grid shared by both, from the lower
-breaking point to the first load above the higher one. So a change in the design's own load
-alone does not move its breaking point; it takes up to twelve extra runs per design. A
-breaking point is known to one grid step (the comment says how large), so a drop of one step is
-not a regression; a design that misses its objectives even at the lightest load, where the
-baseline did not, has regressed ("< 200 req/s" in the comment).
+`--knee` finds both designs' breaking points (the knee: the highest load within the objectives,
+interpolated between the last step that meets them and the first that does not, as the
+breaking-point screen and /accuracy find it, ADR-0119) on **one** load grid: six short
+constant-load runs from the lowest to the highest of the two designs' suggested ranges (half to
+three times each design's load, at most 100,000 req/s and what the engine's request limit
+allows), then six more on a finer grid shared by both, from the lower of the two heaviest steps
+within the objectives to the first load above the higher one. So a change in the design's own
+load alone does not move its breaking point; it takes up to twelve extra runs per design. A
+breaking point is known to one grid step (the comment says how large), so a drop of up to one
+step is not a regression, and one of more than a step is, once it is also past the threshold; a
+design that misses its objectives even at the lightest load, where the baseline did not, has
+regressed ("< 200 req/s" in the comment). Since the knee is interpolated (engine 1.6.4), a drop
+of between one and two steps can regress, where knees read on one grid used to be equal or a
+whole number of steps apart.
 
 `--scenario` checks a scenario instead of the design as drawn. The Markdown is a pull request
 comment: a verdict, one sentence ("p95 goes from 180 to 410 ms (objective 300 ms) — fails;
@@ -166,9 +171,11 @@ objectives it must keep meeting), not the design of a system that will run.
 
 ## Release images
 
-`.github/workflows/release.yml` runs on a release tag (`v1.0.0`). It checks that the tag is on main
-and, with archsim-tools' `CheckRelease` run from its source, that the tag names the version the
-checkout says, `version` in `gradle.properties`
+`.github/workflows/release.yml` runs on a release tag (`v1.0.0`). It checks that the tag is on main,
+that CI passed on the tagged commit when it was pushed to main
+([ADR-0122](adr/0122-require-one-ci-result-and-a-green-run-before-a-release.md)), and, with
+archsim-tools' `CheckRelease` run from its source, that the tag names the version the checkout
+says, `version` in `gradle.properties`
 ([ADR-0076](adr/0076-version-archsim-apart-from-its-engine.md)), and that `docker-compose.yml` and
 the hosted kit's `deploy/compose.yaml`
 ([ADR-0080](adr/0080-host-a-public-server-from-a-compose-kit.md)) run both images at
@@ -176,13 +183,18 @@ it. Then it publishes `ghcr.io/dante0747/archsim-app` (Jib) and
 `ghcr.io/dante0747/archsim-web` (`apps/web/Dockerfile`), for amd64 and arm64, tagged with the
 version and, unless it is a pre-release, `latest`
 ([ADR-0077](adr/0077-publish-release-images-to-ghcr-and-run-them-from-compose.md)). Its jobs use
-their own token, with `packages: write`, and no other secret. To release:
+their own token and no other secret: the first job's token can read the checkout and CI's runs
+(`actions: read`), and the image jobs' can push packages (`packages: write`). To release:
 
 1. In one commit, set `version` in `gradle.properties`, run
    `npm version <version> --no-git-tag-version` in `apps/web`, set the two images' tags in
    `docker-compose.yml` and `deploy/compose.yaml`, and fold the CHANGELOG. The web app's and
    archsim-app's tests fail until the version is the same in all of them.
-2. Once that commit is on main and its checks pass, tag it `v<version>` and push the tag.
+2. Once that commit is on main and CI's run of it there is green, tag that commit itself
+   `v<version>` and push the tag. The release checks that run, and the version commit's is always
+   a full one, since its files need every job, where a later commit's run may test only what that
+   commit changed. A tag pushed before the run is green fails its first job; run the workflow
+   again once it is.
 3. After the first release, make both packages public, once: the package's page on GitHub >
    Package settings > Change visibility. GHCR makes a new package private.
 4. Once the workflow has published the images, publish a GitHub release for the tag. With the
@@ -202,7 +214,8 @@ jobs. CI still runs no more than a change needs, so that a run is short:
   file needs each job. A change to `.claude/` or to a root file only people read (`AGENTS.md`,
   `CONTRIBUTING.md` and the like) runs no job but `Commit messages`; a change to docs, the README,
   the changelog or `NOTICE` runs the website's build, which fails on any broken link or anchor, and
-  its browser checks (and Java too for the docs the Java tests read); a web change runs Web,
+  its browser checks (and Java too for the docs the Java tests read, and Web for the README, whose
+  claims the web app's tests check); a web change runs Web,
   End-to-end and the website's checks; a change that deletes a file, wherever it is, runs the
   website's checks as well, since the docs may link to it; a Java change runs Java and End-to-end,
   and a change to the CLI, the engine, the model or the Gradle build
@@ -210,8 +223,25 @@ jobs. CI still runs no more than a change needs, so that a run is short:
   minutes cold, [ADR-0060](adr/0060-run-the-check-action-in-an-image-the-job-builds.md)) costs more
   than the Python action's set-up did. A path no rule names runs every job, and so does a change to
   CI itself, a push that starts a branch or rewrites history, and a run started by hand (Actions >
-  CI > Run workflow). When a test starts reading a file from another part of the repository, add it
-  to archsim-tools' `Rules`.
+  CI > Run workflow).
+- **A file a test reads runs its job.** Tests list the files they read from other parts of the
+  repository: each Java module in its build file's `readsFromTheRepository(...)`
+  ([ADR-0123](adr/0123-make-the-repository-files-that-tests-read-their-inputs.md)), and the web app
+  in `apps/web/src/test/repository-reads.txt`. A web test fails when it touches a file in the
+  repository outside the web app that the list does not name, through `node:fs` or by loading it
+  as a module. archsim-tools' `RulesTests` fails when a listed file's rule in `Rules` does not run
+  the Java or Web job
+  ([ADR-0124](adr/0124-hold-cis-change-rules-to-the-files-the-tests-read.md)). So when a test
+  starts reading such a file, list it, and give it a rule that runs its job. The rules for the
+  other jobs are still kept by hand.
+- **One job says whether a run passed.** `CI result` runs after every other job, whatever they
+  did, and passes only when the commit messages and the changed parts passed and every other job
+  passed or skipped because the change did not need it; a failed or cancelled job fails it. It is
+  the one check to require on main
+  ([ADR-0122](adr/0122-require-one-ci-result-and-a-green-run-before-a-release.md)): a required
+  check counts a skipped job as passed, so requiring the other jobs would let through a change
+  whose `Changed parts` failed and skipped them all. Requiring it in the repository's ruleset is a
+  repository setting.
 - **Pushes to main never cancel one another**, since each push's run tests only what that push
   changed. A pull request's new commits still cancel its older run. A later push that skips a
   job does not retest it: when a job fails, its failure is in that push's run, and the job only

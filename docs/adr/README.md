@@ -156,3 +156,13 @@ what the repository shows.
 | [0112](0112-end-a-save-conflict-with-a-choice-their-version-this-one-or-a-copy.md) | End a save conflict with a choice: their version, this one or a copy | Proposed | 2026-11-27 |
 | [0113](0113-save-a-design-as-it-is-edited-and-on-the-way-out-of-the-editor.md) | Save a design as it is edited and on the way out of the editor | Proposed | 2026-11-27 |
 | [0114](0114-take-a-run-of-steps-that-finish-at-once-in-a-loop-not-on-the-stack.md) | Take a run of steps that finish at once in a loop, not on the stack | Proposed | 2026-11-27 |
+| [0115](0115-in-a-sandbox-reopen-the-visitors-own-copy-of-a-template.md) | In a sandbox, reopen the visitor's own copy of a template | Proposed | 2026-11-27 |
+| [0116](0116-give-the-hosting-kits-api-a-1-gb-heap.md) | Give the hosting kit's API a 1 GB heap | Proposed | 2026-11-28 |
+| [0117](0117-count-a-queues-holding-time-from-its-consumers-alone.md) | Count a queue's holding time from its consumers alone | Proposed | 2026-11-28 |
+| [0118](0118-bill-what-a-queue-carries-for-the-messages-it-accepts.md) | Bill what a queue carries for the messages it accepts | Proposed | 2026-11-28 |
+| [0119](0119-one-knee-the-highest-load-that-meets-the-objectives.md) | One knee: the highest load that meets the objectives | Proposed | 2026-11-29 |
+| [0120](0120-end-a-run-at-a-budget-of-events-and-calls-in-flight.md) | End a run at a budget of events and calls in flight | Proposed | 2026-11-29 |
+| [0121](0121-run-a-periodic-loop-at-most-ten-times-a-second.md) | Run a periodic loop at most ten times a second | Proposed | 2026-11-29 |
+| [0122](0122-require-one-ci-result-and-a-green-run-before-a-release.md) | Require one CI result, and a green run before a release | Proposed | 2026-11-29 |
+| [0123](0123-make-the-repository-files-that-tests-read-their-inputs.md) | Make the repository files that tests read their inputs | Proposed | 2026-11-29 |
+| [0124](0124-hold-cis-change-rules-to-the-files-the-tests-read.md) | Hold CI's change rules to the files the tests read | Proposed | 2026-11-29 |

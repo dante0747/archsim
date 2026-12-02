@@ -79,7 +79,7 @@ API calls it directly, in the API's process, and since stage 4 simulates on it t
 calibration's replay runs on its `Simulator` through `ReplaySimulator.of`, on the API's pool of
 replay threads ([ADR-0054](adr/0054-replay-calibrations-on-a-pool-of-platform-threads.md)), and
 the worker role simulates the runs it claims
-([ADR-0053](adr/0053-simulate-runs-in-the-java-apps-worker-role.md)). It is engine 1.6.1: 1.0.0
+([ADR-0053](adr/0053-simulate-runs-in-the-java-apps-worker-role.md)). It is engine 1.6.4: 1.0.0
 replays the frozen engine 0.16.0's runs figure for figure
 ([java-parity.md](validation/java-parity.md)), 1.1.0 changes only how the cost counts
 autoscaled parts and prices the peak
@@ -104,7 +104,15 @@ cache's fills in its slots and CPU
 counts the vCPUs of a service, database or cache as hyperthread pairs at 0.6 from schema 1.11
 unless the part, the design, its instance family or its platform says they are whole cores
 ([ADR-0091](adr/0091-count-a-vcpu-as-a-hyperthread-unless-the-design-or-its-instance-family-says-otherwise.md)),
-and 1.6.1 places evenly spaced arrivals where the offered rate has added up to one more request.
+1.6.1 places evenly spaced arrivals where the offered rate has added up to one more request,
+1.6.2 counts a queue's deliveries alone in its holding time, so its capacity follows from how long
+a message holds a consumer
+([ADR-0117](adr/0117-count-a-queues-holding-time-from-its-consumers-alone.md)), 1.6.3 bills the
+calls a queue carries for the messages it accepts, at what a message cost over the whole run
+([ADR-0118](adr/0118-bill-what-a-queue-carries-for-the-messages-it-accepts.md)), and 1.6.4
+reports one knee, the highest load that meets the objectives, interpolated between a sweep's
+steps, and its saturation at the throughput it plateaus at
+([ADR-0119](adr/0119-one-knee-the-highest-load-that-meets-the-objectives.md)).
 
 That frozen engine was the Python package `archsim_engine` (`packages/engine`, on SimPy and
 Pydantic), frozen at 0.16.0 for the port
@@ -234,9 +242,11 @@ sequenceDiagram
   going `ARCHSIM_CANCEL_GRACE_SECONDS` (10 s) later is written `cancelled`; its thread is asked
   to stop until it does.
 - **Limits:** `ARCHSIM_MAX_CONCURRENT_RUNS` runs per worker (default: CPU count - 1); per-run
-  wall-clock limit `ARCHSIM_MAX_WALL_SECONDS`, checked by the simulator every 4,096 events and
-  after each chunk, and a hard deadline 30 s later at which the worker writes the run `failed`;
-  a run's slot stays held until its thread ends.
+  budgets of events (100 for each request the run's limit allows, at least a million: 200 million
+  at `ARCHSIM_MAX_REQUESTS`' default, 20 million for a sandbox's 200,000) and of 200,000 calls in
+  flight, and a wall-clock limit `ARCHSIM_MAX_WALL_SECONDS`, all checked by the simulator every
+  4,096 events and after each chunk (ADR-0120), and a hard deadline 30 s later at which the
+  worker writes the run `failed`; a run's slot stays held until its thread ends.
 - **Workers that stop:** a worker that is stopped (SIGTERM, Ctrl+C) claims no more and gives its
   runs back to the queue without counting the attempt, keeping their leases while they stop
   (15 s at most). One that dies stops renewing its leases; every worker reaps expired leases

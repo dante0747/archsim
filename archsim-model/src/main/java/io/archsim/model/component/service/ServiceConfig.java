@@ -116,7 +116,7 @@ public record ServiceConfig(
 				visibleWhen = "autoscaling=true", step = 0.05) @Ge(0.1) @Le(0.95) double targetUtilization,
 		@Default("15.0") @Description(Descriptions.SCALE_INTERVAL_S) @Ui(label = "Evaluation interval", unit = "s",
 				group = Descriptions.AUTOSCALING_GROUP,
-				visibleWhen = "autoscaling=true") @Gt(0) @Le(600) double scaleIntervalS,
+				visibleWhen = "autoscaling=true") @Ge(0.1) @Le(600) double scaleIntervalS,
 		@Default("20.0") @Description(Descriptions.STARTUP_S) @Ui(label = "Replica start-up time", unit = "s",
 				group = Descriptions.AUTOSCALING_GROUP, assumption = true,
 				visibleWhen = "autoscaling=true") @Ge(0) @Le(600) double startupS,

@@ -10,35 +10,37 @@ import io.archsim.model.document.Objectives;
 import io.archsim.model.text.PythonFormat;
 
 /**
- * A load sweep's breaking point, read from its curve: the knee is the first step where
- * the design stops keeping up (successful throughput below 95% of the offered load) or
- * its tail latency jumps (a p95 at least 4 times the lightest step's and twice the
- * previous step's, and 5 ms above the lightest); the useful capacity is the highest load
- * that still meets every objective, contiguously from the lightest step, usually below
- * raw saturation. The same rules as the web app's breaking-point finder.
+ * A load sweep's breaking point, read from its curve (ADR-0119): its knee, the highest
+ * load that meets every objective, interpolated between the last step that meets them and
+ * the first that does not ({@link Knee}); and its saturation, where the design stops
+ * keeping up (successful throughput below 95% of the offered load) or its tail latency
+ * jumps (a p95 at least 4 times the lightest step's and twice the previous step's, and 5
+ * ms above the lightest), reported at the throughput it plateaus at. The same rules as
+ * the web app's breaking-point finder, held to the cases the engine writes for it.
  *
  * @param rows the completed steps, from the lightest load
- * @param knee the step where the design stops keeping up, if any
- * @param kneeReason why the knee is there, if there is one
+ * @param knee the highest load that meets the objectives; {@code null} when no step
+ * completed
+ * @param saturation where the design stops keeping up, if any step shows it
  * @param maxWithinSlo the heaviest step that meets the objectives, with every lighter
  * one; none when the lightest misses them
- * @param saturatedAt the part the knee's step (or else the heaviest step) found the
+ * @param saturatedAt the part the saturation's step (or else the heaviest step) found the
  * bottleneck, if any
  * @param verdict the breaking point in words
  */
-public record SweepAnalysis(List<SweepRow> rows, @Nullable SweepRow knee, @Nullable KneeReason kneeReason,
+public record SweepAnalysis(List<SweepRow> rows, @Nullable Knee knee, @Nullable Saturation saturation,
 		@Nullable SweepRow maxWithinSlo, @Nullable String saturatedAt, String verdict) {
 
 	/** Below this share of the offered load, a step does not keep up. */
 	private static final double KEEPS_UP = 0.95;
 
-	/** A knee's p95 is at least this many times the lightest step's. */
+	/** A jump's p95 is at least this many times the lightest step's. */
 	private static final int TIMES_THE_LIGHTEST = 4;
 
-	/** A knee's p95 is at least this many times the previous step's. */
+	/** A jump's p95 is at least this many times the previous step's. */
 	private static final int TIMES_THE_PREVIOUS = 2;
 
-	/** A knee's p95 is at least this many milliseconds above the lightest step's. */
+	/** A jump's p95 is at least this many milliseconds above the lightest step's. */
 	private static final int MS_ABOVE_THE_LIGHTEST = 5;
 
 	/** Added before a load is floored, so that halves round up. */
@@ -65,22 +67,57 @@ public record SweepAnalysis(List<SweepRow> rows, @Nullable SweepRow knee, @Nulla
 		if (rows.isEmpty()) {
 			return new SweepAnalysis(rows, null, null, null, null, "No completed steps yet.");
 		}
-		Knee knee = Knee.of(rows);
+		Knee knee = Knee.of(rows, objectives);
+		Saturated saturated = saturated(rows);
+		Saturation saturation = (saturated != null) ? saturated.saturation() : null;
 		int withinSlo = withinSlo(rows, objectives);
 		SweepRow maxWithinSlo = (withinSlo > 0) ? rows.get(withinSlo - 1) : null;
-		String saturatedAt = ((knee != null) ? knee.row() : rows.getLast()).bottleneck();
+		String saturatedAt = ((saturated != null) ? saturated.row() : rows.getLast()).bottleneck();
 		String verdict;
-		if (maxWithinSlo == null) {
+		if (knee.bound() == Knee.Bound.BELOW) {
 			verdict = missesAtTheLightest(rows.getFirst());
 		}
-		else if (withinSlo == rows.size() && knee == null) {
-			verdict = holdsWithoutSaturating(maxWithinSlo);
+		else if (knee.bound() == Knee.Bound.ABOVE && saturation == null) {
+			verdict = holdsWithoutSaturating(rows.getLast());
 		}
 		else {
-			verdict = holdsUntil(maxWithinSlo, knee, saturatedAt);
+			verdict = holdsUntil(knee, rows.getLast(), saturation, saturatedAt);
 		}
-		return new SweepAnalysis(rows, (knee != null) ? knee.row() : null, (knee != null) ? knee.reason() : null,
-				maxWithinSlo, saturatedAt, verdict);
+		return new SweepAnalysis(rows, knee, saturation, maxWithinSlo, saturatedAt, verdict);
+	}
+
+	/** The first step that does not keep up or whose latency jumps, if any. */
+	private static @Nullable Saturated saturated(List<SweepRow> rows) {
+		Double lightest = rows.stream().map(SweepRow::p95).filter(Objects::nonNull).findFirst().orElse(null);
+		double plateau = 0;
+		for (int i = 0; i < rows.size(); i++) {
+			SweepRow row = rows.get(i);
+			plateau = Math.max(plateau, Objects.requireNonNullElse(row.throughput(), 0.0));
+			if (fallsBehind(row)) {
+				return new Saturated(row, new Saturation(plateau, row.rps(), SaturationReason.THROUGHPUT));
+			}
+			Double previous = (i > 0) ? rows.get(i - 1).p95() : null;
+			if (climbsSharply(row.p95(), lightest, previous)) {
+				return new Saturated(row, new Saturation(plateau, row.rps(), SaturationReason.LATENCY));
+			}
+		}
+		return null;
+	}
+
+	/** Whether the step's successful throughput is below 95% of its offered load. */
+	private static boolean fallsBehind(SweepRow row) {
+		Double measured = row.offered();
+		double offered = (measured != null && measured != 0) ? measured : row.rps();
+		double throughput = Objects.requireNonNullElse(row.throughput(), 0.0);
+		return offered > 0 && throughput < KEEPS_UP * offered;
+	}
+
+	private static boolean climbsSharply(@Nullable Double p95, @Nullable Double lightest, @Nullable Double previous) {
+		if (p95 == null || lightest == null || previous == null) {
+			return false;
+		}
+		return p95 >= TIMES_THE_LIGHTEST * lightest && p95 >= TIMES_THE_PREVIOUS * previous
+				&& p95 - lightest >= MS_ABOVE_THE_LIGHTEST;
 	}
 
 	/** How many steps, from the lightest, meet the objectives one after another. */
@@ -93,84 +130,52 @@ public record SweepAnalysis(List<SweepRow> rows, @Nullable SweepRow knee, @Nulla
 	}
 
 	private static String missesAtTheLightest(SweepRow lightest) {
-		return "Misses the objectives already at " + rps(lightest) + " req/s, the lightest step.";
+		return "Misses the objectives already at " + rps(lightest.rps()) + " req/s, the lightest step.";
 	}
 
 	private static String holdsWithoutSaturating(SweepRow heaviest) {
-		return "Holds " + rps(heaviest) + " req/s within the objectives with no sign of saturation. "
+		return "Holds " + rps(heaviest.rps()) + " req/s within the objectives with no sign of saturation. "
 				+ "Try a higher range to find the limit.";
 	}
 
 	/**
-	 * The verdict of a sweep that meets the objectives up to a step, and then misses them
-	 * or saturates.
-	 * @param maxWithinSlo the heaviest step that meets them, with every lighter one
-	 * @param knee the knee, if any
-	 * @param saturatedAt the part that saturates, if any
+	 * The verdict of a sweep whose knee lies within it, or that saturates.
+	 * @param knee the knee
+	 * @param heaviest the heaviest step, which meets the objectives when the knee is
+	 * above the sweep
+	 * @param saturation the saturation, if any
+	 * @param saturatedAt the part that saturates, if any, named where it does
 	 * @return the verdict
 	 */
-	private static String holdsUntil(SweepRow maxWithinSlo, @Nullable Knee knee, @Nullable String saturatedAt) {
-		StringBuilder verdict = new StringBuilder("Holds " + rps(maxWithinSlo) + " req/s within the objectives");
-		if (knee != null) {
-			verdict.append("; ").append(knee.what()).append(" around ").append(rps(knee.row())).append(" req/s");
-		}
-		if (saturatedAt != null && !saturatedAt.isEmpty()) {
-			verdict.append(" at ").append(saturatedAt);
+	private static String holdsUntil(Knee knee, SweepRow heaviest, @Nullable Saturation saturation,
+			@Nullable String saturatedAt) {
+		Double kneeRps = knee.rps();
+		StringBuilder verdict = new StringBuilder("Holds ");
+		verdict.append((kneeRps != null) ? "about " + rps(kneeRps) : rps(heaviest.rps()));
+		verdict.append(" req/s within the objectives");
+		if (saturation != null) {
+			verdict.append("; ").append(saturation.what()).append(" at about ").append(rps(saturation.rps()));
+			verdict.append(" req/s");
+			if (saturatedAt != null && !saturatedAt.isEmpty()) {
+				verdict.append(" at ").append(saturatedAt);
+			}
 		}
 		return verdict.append('.').toString();
 	}
 
-	/** A step's load as a verdict writes it: whole, halves up, with separators. */
-	private static String rps(SweepRow row) {
-		return PythonFormat.format((long) Math.floor(row.rps() + HALF), ",");
+	/** A load as a verdict writes it: whole, halves up, with separators. */
+	private static String rps(double rps) {
+		return PythonFormat.format((long) Math.floor(rps + HALF), ",");
 	}
 
 	/**
-	 * Where the design stops keeping up, and why.
+	 * The step where a sweep saturates, which another step may share the load of, and its
+	 * saturation.
 	 *
-	 * @param row the knee's step
-	 * @param reason why it is the knee
+	 * @param row the step
+	 * @param saturation its saturation
 	 */
-	private record Knee(SweepRow row, KneeReason reason) {
-
-		/** The first step that does not keep up or whose latency jumps, if any. */
-		static @Nullable Knee of(List<SweepRow> rows) {
-			Double lightest = rows.stream().map(SweepRow::p95).filter(Objects::nonNull).findFirst().orElse(null);
-			for (int i = 0; i < rows.size(); i++) {
-				SweepRow row = rows.get(i);
-				if (fallsBehind(row)) {
-					return new Knee(row, KneeReason.THROUGHPUT);
-				}
-				Double previous = (i > 0) ? rows.get(i - 1).p95() : null;
-				if (climbsSharply(row.p95(), lightest, previous)) {
-					return new Knee(row, KneeReason.LATENCY);
-				}
-			}
-			return null;
-		}
-
-		/** Whether the step's successful throughput is below 95% of its offered load. */
-		private static boolean fallsBehind(SweepRow row) {
-			Double measured = row.offered();
-			double offered = (measured != null && measured != 0) ? measured : row.rps();
-			double throughput = Objects.requireNonNullElse(row.throughput(), 0.0);
-			return offered > 0 && throughput < KEEPS_UP * offered;
-		}
-
-		private static boolean climbsSharply(@Nullable Double p95, @Nullable Double lightest,
-				@Nullable Double previous) {
-			if (p95 == null || lightest == null || previous == null) {
-				return false;
-			}
-			return p95 >= TIMES_THE_LIGHTEST * lightest && p95 >= TIMES_THE_PREVIOUS * previous
-					&& p95 - lightest >= MS_ABOVE_THE_LIGHTEST;
-		}
-
-		/** What happens at the knee, in a verdict's words. */
-		String what() {
-			return (this.reason == KneeReason.LATENCY) ? "latency climbs sharply" : "saturates";
-		}
-
+	private record Saturated(SweepRow row, Saturation saturation) {
 	}
 
 }

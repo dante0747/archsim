@@ -220,16 +220,15 @@ SDKs.
   serverless uses its own model. A Kubernetes service whose design has a Kubernetes cluster
   part runs its replicas as pods on that cluster's nodes (see below); `cluster` names the
   cluster when there are several.
-- **Autoscaling** (`autoscaling: true`, HPA-like): every `scaleIntervalS` the scaler reads the
-  utilization of the active replicas over the last interval (the share of busy workers, or,
-  when the replica has a CPU size, the share of its CPU in use, whichever is higher, like the
-  Kubernetes HPA's CPU target) and asks for
-  `ceil(active × utilization / targetUtilization)` replicas, clamped to
-  `[minReplicas, maxReplicas]`. New replicas become routable after `startupS` (pod start).
-  Scale-down waits for three consecutive low readings, stops routing new requests to the
-  newest replica and lets it drain. Utilization is measured against the capacity actually
-  available at each moment; the report adds a `replicas` time series and `scaleUps` /
-  `scaleDowns` counters.
+- **Autoscaling** (`autoscaling: true`, HPA-like): every `scaleIntervalS` (at least 0.1 s) the
+  scaler reads the utilization of the active replicas over the last interval (the share of busy
+  workers, or, when the replica has a CPU size, the share of its CPU in use, whichever is higher,
+  like the Kubernetes HPA's CPU target) and asks for `ceil(active × utilization /
+  targetUtilization)` replicas, clamped to `[minReplicas, maxReplicas]`. New replicas become
+  routable after `startupS` (pod start). Scale-down waits for three consecutive low readings, stops
+  routing new requests to the newest replica and lets it drain. Utilization is measured against the
+  capacity actually available at each moment; the report adds a `replicas` time series and
+  `scaleUps` / `scaleDowns` counters.
 - **Serverless** (`platform: serverless`): each in-flight request uses one instance. A warm
   idle instance is reused; otherwise a new instance starts and the request pays
   `coldStartMs` (empty: the runtime's typical cold start), as long as fewer than
@@ -315,9 +314,9 @@ cache (a warning).
 - If `populateOnMiss` is on and the miss succeeded, one more command writes the value back
   (and, in the TTL model, sets the key's expiry). If that command is rejected the read still
   succeeds; the key just is not cached.
-- `persistence: rdb`: every `snapshotIntervalS` the process forks; the fork blocks the command
-  thread for `forkMsPerGib` x the data held (Redis measures about 10-13 ms per GB on modern
-  hardware).
+- `persistence: rdb`: every `snapshotIntervalS` (at least 0.1 s) the process forks; the fork blocks
+  the command thread for `forkMsPerGib` x the data held (Redis measures about 10-13 ms per GB on
+  modern hardware).
 
 ### Database (`database`)
 
@@ -362,7 +361,13 @@ rejects publishes with `queue_full`) until a consumer picks them up, spends `con
 and calls the queue's outgoing links in order (like a service's dependencies). A failed
 delivery is retried up to `maxDeliveries` times, then dead-lettered. The run keeps going until
 the backlog drains or the drain limit is reached. Client latency and success do not include
-background processing.
+background processing. A queue's slots are its consumers': a delivery holds one from its start
+to its end, its consumer's time and the calls its message makes, and a publish holds none, so
+the queue's holding time, its capacity and the formulas that use them count its deliveries
+alone (engine 1.6.2,
+[ADR-0117](adr/0117-count-a-queues-holding-time-from-its-consumers-alone.md)). A queue that
+published in the window but finished no delivery in it has no holding time or capacity, and none
+of the formulas or the sentence on what it can sustain that need them.
 
 Technology behaviour (settings with `auto` defaults):
 
@@ -420,9 +425,9 @@ judged by its pods, not by requests.
 - **Start**: the starting replicas are bound at t = 0 and ready at once if they fit; the rest
   start Pending. A pod bound later pulls the service's image (`imagePullS`, only on a node's
   first pod of that service) and then starts (`startupS`) before it serves.
-- **Cluster autoscaler** (`clusterAutoscaler`): every `scanIntervalS` it looks at the Pending
-  pods, works out how many nodes they need (first-fit bin packing into empty nodes) and asks
-  for that many more, within `maxNodes`. Each node is ready `nodeProvisionS` later. A node
+- **Cluster autoscaler** (`clusterAutoscaler`): every `scanIntervalS` (at least 0.1 s) it looks at
+  the Pending pods, works out how many nodes they need (first-fit bin packing into empty nodes) and
+  asks for that many more, within `maxNodes`. Each node is ready `nodeProvisionS` later. A node
   empty for `scaleDownUnneededS` is removed, down to `minNodes`.
 - **HPA and pods together**: the service's autoscaler asks for replicas as usual; each new
   replica is a pod that can wait Pending, then pull and start. Time from a spike to new
@@ -768,7 +773,7 @@ Per-node summary (events counted by the time they happen inside the window):
 | `cpuUtilization` | Services only: time-weighted share of slots executing `serviceTimeMs`. |
 | `meanQueue`, `peakQueue`, `meanInSystem` | Time-weighted queue length, peak queue, and mean requests at the node (queued + executing + waiting on dependencies). |
 | `meanQueueWaitMs`, `p95QueueWaitMs`, `p99QueueWaitMs` | Waiting time of requests that were granted a slot. |
-| `meanHoldMs`, `meanServiceMs` | Mean slot holding time and mean sampled service time. |
+| `meanHoldMs`, `meanServiceMs` | Mean slot holding time and mean sampled service time. A queue's slots are its consumers', held by its deliveries alone; its service time is its publishes'. |
 | `capacityRps` | The lowest of `slots / meanHoldMs` (the rate at the observed holding time) and any CPU or memory ceiling from resource specs (derived, not assumed). |
 | `capacityLimit` | Which ceiling sets `capacityRps`: `slots`, `cpu` or `memory`. |
 | `cpuCapacityRps` | CPU ceiling from the CPU spec: cores x instances / CPU ms per request; for a database of several instances, cores x 1000 / its busiest instance's CPU work per request, the operations it refused included (ADR-0083) (null when CPU is not set). |
@@ -983,7 +988,7 @@ against full runs: [performance.md](performance.md).
 The API and the web app call it a *quick check* (`mode: "sampled"`, Simulate menu → "Quick check
 (estimated)"). It is offered only when `QuickCheck.of(workload)` (in `/analyze` as `quickCheck`) says
 the design qualifies, and otherwise says why. When a sample turns out not steady, the whole run is
-simulated, within the same wall-clock limit as the sample, and `simulationMode` is
+simulated, within the same wall-clock limit and event budget as the sample, and `simulationMode` is
 `{kind: "full", requestedMode: "sampled", note}`; the report's `provenance.wallSeconds` counts
 both. The web app labels a sampled report "Estimated" and its charts say they cover only the
 sample.
@@ -1019,9 +1024,13 @@ system.
 
 ## Limits
 
-Runs are bounded by an expected-request limit (default 2,000,000, checked before starting),
-a wall-clock limit (default 300 s) and cancellation, both checked every 4,096 processed events
-inside the event loop (so one request of a heavily fanned-out design cannot run past them), an
+Runs are bounded by an expected-request limit (default 2,000,000, checked before starting);
+an event budget (100 events for each request the limit allows, at least a million, 200 million by
+default, a quick check's sample and the whole run after it counted together), a budget of 200,000
+calls between parts in flight at once, a wall-clock limit (default 300 s) and cancellation, all
+checked every 4,096 processed events inside the event loop and after each chunk (so one request
+of a heavily fanned-out design cannot run past them), the budgets before the clock, so a run that
+reaches a budget before its time runs out stops at the same event on any machine (ADR-0120); an
 amplification limit, 200 nodes, 1,000 edges, queue capacities up to 100,000 per pool, at most 5
 attempts per call and 600 s of drain. Reports count the events processed
 (`provenance.eventsProcessed`).

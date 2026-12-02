@@ -30,11 +30,16 @@ apps/web/src/app/page.tsx apps/web/package-lock.json | web e2e site
 # the Java harness's report tests compare the accuracy page's copy with docs/validation/, and the
 # website's accuracy page shows it
 apps/web/src/data/accuracy.json | web e2e java site
-# the Java engine's tests check the web fixtures; the Java model's tests read the starter
+# the Java engine's tests check the web fixtures, the breaking-point cases and the landing page's
+# run; the Java model's tests read the starter; the website's home page shows the catalog
 apps/web/src/test/fixtures/starter.json | web java e2e
-apps/web/src/test/fixtures/catalog.json | web java e2e
+apps/web/src/test/fixtures/catalog.json | web java e2e site
 apps/web/src/test/fixtures/analysis-starter.json | web java e2e
+apps/web/src/test/fixtures/sweep-cases.json | web java
+apps/web/src/data/landing-run.json | web e2e site java
 apps/web/src/test/fixtures/share.ts | web e2e site
+# the files outside the web app its tests may read, which the tooling's tests read too
+apps/web/src/test/repository-reads.txt | web java
 # the end-to-end launcher starts the worker, whose command line the Java tests check
 apps/web/e2e/api-server.mjs | web java e2e
 # the kept results, which the Java harness's tests reduce again
@@ -63,17 +68,24 @@ benchmarks/perf/baseline.json |
 docs/assumptions.md | java site
 .github/actions/archsim-check/action.yml | java archsim_check
 .github/actions/archsim-check/sticky-comment.js | java archsim_check
-# the Java harness's tests read its cpuset loop
-.github/workflows/benchmark.yml | java
+# the Java harness's tests read its cpuset loop, and the web app's accuracy page test its cpusets
+.github/workflows/benchmark.yml | java web
 # the tooling's tests read the release workflow's check of its tag
 .github/workflows/release.yml | java
-# the hosted kit, whose compose file the app's and the tooling's tests hold to the release;
-# no job reads the rest of it
-deploy/compose.yaml | java
-deploy/Caddyfile deploy/hosted.env.example deploy/backup.sh deploy/update.sh |
+# the hosted kit, whose compose file the app's and the tooling's tests hold to the release, and
+# whose compose file, proxy and backup script the web app's tests check facts against; no job
+# reads the rest of it
+deploy/compose.yaml | java web
+deploy/Caddyfile deploy/backup.sh | web
+deploy/hosted.env.example deploy/update.sh |
+# the app's sources the web app's tests check the privacy page's facts against
+archsim-app/src/main/java/io/archsim/app/signin/Guests.java | java e2e web
+# the code of conduct, whose contact address the privacy page's test checks
+CODE_OF_CONDUCT.md | web
 # what the website is built from: its build checks every link
 docs/architecture.md docs/adr/0026-component-specs-and-price-snapshots-in-the-model.md | site
-README.md | site
+# the website's home page reads the README, and the web app's tests check what it says
+README.md | site web
 NOTICE | site
 CHANGELOG.md | site
 # files no job reads

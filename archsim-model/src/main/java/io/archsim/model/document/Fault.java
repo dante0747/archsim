@@ -47,4 +47,14 @@ public record Fault(@Matches(Patterns.ID) String id, FaultKind kind,
 	public boolean active(double seconds) {
 		return this.startS <= seconds && seconds < this.startS + this.durationS;
 	}
+
+	/**
+	 * Whether the fault is on at some moment of a span of the run.
+	 * @param from the span's start, in simulated seconds
+	 * @param to its end, in simulated seconds, itself not in the span
+	 * @return {@code true} when the span and the fault's window share a moment
+	 */
+	public boolean overlaps(double from, double to) {
+		return this.startS < to && from < this.startS + this.durationS;
+	}
 }

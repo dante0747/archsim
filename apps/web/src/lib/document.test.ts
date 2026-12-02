@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import catalogJson from "@/test/fixtures/catalog.json";
 import starterJson from "@/test/fixtures/starter.json";
-import { defaultEdgeConfig, edgeSourcePort, fromDocument, getPath, setPath, sideHandle, sideOf, slugify, toDocument, uniqueId, withUnsetApiPrices, withWholeCores } from "./document";
+import { defaultEdgeConfig, edgeSourcePort, fromDocument, getPath, setPath, sideHandle, sideOf, slugify, toDocument, uniqueId, withIntervalFloors, withUnsetApiPrices, withWholeCores } from "./document";
 import { convertDistribution, describeDistribution, isDistribution, meanOf, validateDistribution } from "./distributions";
 import type { ArchitectureDocument, Catalog } from "./types";
 
@@ -156,6 +156,72 @@ describe("withUnsetApiPrices", () => {
   });
 });
 
+describe("withIntervalFloors", () => {
+  const design = (schemaVersion: string, seconds: number) =>
+    ({
+      schemaVersion,
+      kind: "archsim.architecture",
+      metadata: { name: "d" },
+      architecture: {
+        nodes: [
+          { id: "api", type: "service", label: "API", config: { autoscaling: true, scaleIntervalS: seconds } },
+          { id: "pool", type: "kubernetes_cluster", label: "Pool", config: { clusterAutoscaler: true, scanIntervalS: seconds } },
+          { id: "cache", type: "cache", label: "Cache", config: { persistence: "rdb", snapshotIntervalS: seconds } },
+        ],
+        edges: [],
+      },
+      workload: {},
+      scenarios: [{ id: "eager", name: "Eager", overrides: [{ target: { kind: "node", id: "api" }, path: "scaleIntervalS", value: seconds }] }],
+    }) as unknown as ArchitectureDocument;
+
+  it("raises an older design's intervals under a tenth of a second to a tenth, as the model's upgrade to 1.12 does", () => {
+    expect(withIntervalFloors(design("1.11", 0.05))).toEqual(design("1.11", 0.1));
+  });
+
+  it("keeps an older design's intervals of a tenth of a second or more", () => {
+    const doc = design("1.11", 0.5);
+    expect(withIntervalFloors(doc)).toBe(doc);
+  });
+
+  it("leaves an older design's intervals of 0 or less as written, for 1.11 refused them", () => {
+    expect(withIntervalFloors(design("1.11", 0))).toEqual(design("1.11", 0));
+    expect(withIntervalFloors(design("1.11", -15))).toEqual(design("1.11", -15));
+  });
+
+  it("keeps an older design's other settings under a tenth, and a link's override of an interval", () => {
+    const periodic = design("1.11", 15);
+    const doc = {
+      ...periodic,
+      architecture: {
+        ...periodic.architecture,
+        nodes: periodic.architecture.nodes.map((n) => (n.id === "api" ? { ...n, config: { ...n.config, cpuShare: 0.05 } } : n)),
+      },
+      scenarios: [
+        {
+          id: "lean",
+          name: "Lean",
+          overrides: [
+            { target: { kind: "node", id: "api" }, path: "cpuShare", value: 0.05 },
+            { target: { kind: "edge", id: "api-db" }, path: "scaleIntervalS", value: 0.05 },
+          ],
+        },
+      ],
+    } as unknown as ArchitectureDocument;
+    expect(withIntervalFloors(doc)).toBe(doc);
+  });
+
+  it("adds no scenarios to an older design that has none", () => {
+    const doc = design("1.11", 0.05) as unknown as Record<string, unknown>;
+    delete doc.scenarios;
+    expect(withIntervalFloors(doc as unknown as ArchitectureDocument)).not.toHaveProperty("scenarios");
+  });
+
+  it("leaves a design of 1.12 as it is", () => {
+    const doc = design("1.12", 0.05);
+    expect(withIntervalFloors(doc)).toBe(doc);
+  });
+});
+
 describe("withWholeCores", () => {
   const design = (schemaVersion: string, architecture: Record<string, unknown> = {}) =>
     ({
@@ -202,7 +268,7 @@ describe("withWholeCores", () => {
   it("saves an older design pinned to whole cores, at the current schema", () => {
     const saved = toDocument(fromDocument(design("1.10")));
 
-    expect(saved.schemaVersion).toBe("1.11");
+    expect(saved.schemaVersion).toBe("1.12");
     expect(saved.architecture.siblingSpeed).toBe(1);
   });
 
