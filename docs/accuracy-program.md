@@ -210,10 +210,12 @@ With, at a step:
 - W: k6's `waitingP95`;
 - B: k6's `blockedP95`;
 - E: the echo ladder's p95 at the same load;
-- H: the service's handler p95;
+- H: the service's handler p95 (on chain, the gateway's: k6 calls it, and the API behind it is
+  one of its dependency calls);
 - G: the share of the 25 s its collector paused (`pauseMs` / 25,000);
 - M: Node's longest pause;
-- Q: the share of the window the service's tasks waited for a CPU;
+- Q: the share of the window the service's tasks waited for a CPU (on chain, each of its two
+  services': H2 is supported when either's is, and refuted when both are);
 - Qk: the same share for k6's tasks.
 
 | | Supported when | Refuted when |
