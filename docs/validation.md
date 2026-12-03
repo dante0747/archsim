@@ -355,7 +355,7 @@ calibration](#the-model-against-its-own-calibration)). Results depend
 on the machine: rerun on yours before quoting numbers. `--archive` first moves each
 experiment's latest results into its next `run-N/` folder, so the history below keeps them.
 
-Three commands check the model and the machine rather than measure accuracy:
+Four commands check the model and the machine rather than measure accuracy:
 
 - `resimulate` derives every kept run's inputs again from its calibration passes, with
   today's code, and simulates its measured steps with today's engine (no Docker, about 10
@@ -365,6 +365,16 @@ Three commands check the model and the machine rather than measure accuracy:
   measurements were seen, so they show what a model change does without claiming accuracy; this
   page's tables never use them. With engine 0.14.0 they reproduce every run calibrated under v3
   or v4 exactly, step by step, which shows the re-simulation itself is faithful.
+- `judge --before <label> --after <label> [--target <name>]... [--calibration]` judges a model
+  change by [ADR-0126](adr/0126-judge-a-model-by-how-it-reaches-its-knee.md)'s rules from two
+  labels' checks of the same runs, paired run by run (no Docker): the knee, each check of
+  [how the model reaches it](#how-the-model-reaches-its-knee), and whether every target the
+  change named improves. With `--calibration` it also judges each run's consistency with its
+  calibration, the committed checks against this engine's, and so only on the later label's
+  build with the files the earlier one wrote: `resimulate --label <after>`, then
+  `judge --calibration`, then `calibration-check --rewrite`. On the committed labels it finds
+  the host machine's refit (`1.6.0-law` to `1.6.0-law-host-refit`) a regression: 15 runs' busy
+  cores left the tolerance and 1 came into it, while 24 knees improved and 26 worsened.
 - `envcheck` characterises the machine (about 8 minutes of Docker): which CPUs share a
   physical core inside Docker's VM, how much CPU the VM loses to steal, and the service's and
   PostgreSQL's CPU per request and p95 across 50 to 1,600 req/s, with k6 on the CPUs the runner

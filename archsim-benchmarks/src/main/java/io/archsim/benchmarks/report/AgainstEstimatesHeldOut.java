@@ -1,7 +1,6 @@
 package io.archsim.benchmarks.report;
 
 import java.math.BigDecimal;
-import java.math.BigInteger;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.HashMap;
@@ -19,7 +18,7 @@ import io.archsim.benchmarks.baselines.Baselines;
 import io.archsim.benchmarks.comparison.RelativeError;
 import io.archsim.benchmarks.results.KeptRun;
 import io.archsim.benchmarks.results.ResultFiles;
-import io.archsim.benchmarks.values.PythonStatistics;
+import io.archsim.benchmarks.values.FairCoin;
 import io.archsim.benchmarks.values.PythonValues;
 
 /**
@@ -34,14 +33,6 @@ final class AgainstEstimatesHeldOut {
 
 	/** The simulator's key among a run's errors, and in the summary. */
 	private static final String SIMULATOR = "simulator";
-
-	/**
-	 * The sign test's level: one of the two is called the nearer when a split of the
-	 * experiments at least as uneven as theirs, either way, would come less often than
-	 * this if each experiment were a fair coin's toss between them. No split of five
-	 * experiments or fewer gets below it.
-	 */
-	private static final BigDecimal SIGNIFICANCE = new BigDecimal("0.05");
 
 	private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
@@ -118,24 +109,21 @@ final class AgainstEstimatesHeldOut {
 	/**
 	 * Whether the simulator or an estimate was the nearer to the measured knee in a
 	 * typical experiment: a two-sided sign test on the experiments where one of them was,
-	 * those where the two were as near left out. It calls neither the nearer with five
-	 * experiments or fewer.
+	 * those where the two were as near left out. One of the two is called the nearer when
+	 * a split of the experiments at least as uneven as theirs, either way, would come
+	 * less often than {@link FairCoin#SIGNIFICANCE} if each experiment were a fair coin's
+	 * toss between them; no split of five experiments or fewer gets below it.
 	 * @param simulatorNearer the experiments where the simulator was the nearer
 	 * @param estimateNearer the experiments where the estimate was
 	 * @return {@code simulator nearer} or {@code estimate nearer}, or {@code level} when
 	 * the experiments cannot tell them apart
 	 */
 	static String verdict(int simulatorNearer, int estimateNearer) {
-		int experiments = simulatorNearer + estimateNearer;
-		BigInteger ways = BigInteger.ZERO;
-		for (int votes = Math.max(simulatorNearer, estimateNearer); votes <= experiments; votes++) {
-			ways = ways.add(PythonStatistics.comb(experiments, votes));
-		}
-		// either way: twice those ways over every way, exact since the divisor is a power
-		// of two
-		BigDecimal chance = new BigDecimal(ways.shiftLeft(1))
-			.divide(new BigDecimal(BigInteger.ONE.shiftLeft(experiments)));
-		if (chance.compareTo(SIGNIFICANCE) >= 0) {
+		// either way: twice the tail of the larger count
+		BigDecimal chance = FairCoin
+			.upperTail(Math.max(simulatorNearer, estimateNearer), simulatorNearer + estimateNearer)
+			.multiply(BigDecimal.TWO);
+		if (!FairCoin.isSignificant(chance)) {
 			return "level";
 		}
 		return (simulatorNearer > estimateNearer) ? "simulator nearer" : "estimate nearer";

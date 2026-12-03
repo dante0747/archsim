@@ -52,7 +52,7 @@ change (P4).
 | # | Recommendation | Depends on | Status | Branch | Pull request | Merged as |
 | --- | --- | --- | --- | --- | --- | --- |
 | P1 | Calibration residuals and consistency checks | - | merged | `feat/calibration-consistency-check` | [#54](https://github.com/dante0747/archsim/pull/54) | `677e6314` |
-| P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | in review | `feat/mechanism-checks` | - | - |
+| P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | merged; the judge in review | `feat/mechanism-checks`, `feat/judge-model-change` | [#56](https://github.com/dante0747/archsim/pull/56) | `e2f00d8f` |
 | P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | planned | - | - | - |
 | H3 | Third held-out set, registered and sealed | P3 | planned | - | - | - |
 | P4 | Host contention model fitted per part | H3, P3 | planned | - | - | - |
@@ -146,8 +146,20 @@ simulator is unchanged.
 CPU-bound" and agree. It reads only the cpusets a run recorded (10 of the 109 kept runs recorded
 none, all from before protocol v5) and leaves out the containers behind kafka's queue, as the
 baselines do. 85% is a line, and a stack near it can fall either side between runs; the
-counts over the kept runs show it. The paired rules need a command that reads two labels; it is
-written before the first model change (P4), from ADR-0126's definitions.
+counts over the kept runs show it.
+
+**Landed** on 3 Dec 2026 as `e2f00d8f` ([#56](https://github.com/dante0747/archsim/pull/56)), its
+tree identical to the head CI tested.
+
+**The paired judgement** (`judge`, the follow-up pull request) applies ADR-0126's rules to two
+engine labels before any model change is made, written from the ADR's definitions alone. Its worked
+example is the change already made: the host machine's refit (`1.6.0-law` to
+`1.6.0-law-host-refit`, ADR-0095) regresses by rule 2. On the 56 runs both labels count, the busy
+cores newly fail in 15 runs and newly pass in 1 (McNemar p = 0.0003) and the shape newly fails in
+4 (p = 0.06), while the knee moves no further than chance (24 runs better, 26 worse, 6 within the
+noise; median absolute error 16.5% to 16.6%) and the bottleneck agrees in 10 more runs and 3 fewer
+(p = 0.046). The host model bought the bottleneck's agreement with the busy cores and gained no
+knee: the evidence P4 starts from.
 
 ## P3 to P10, S1-S5
 

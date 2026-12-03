@@ -137,9 +137,18 @@ check fails is described as right in place and wrong in mechanism, never as accu
 - Bad, because 85% is a line: a stack at 84% and a model at 100% disagree, a stack at 86% and a
   model at 100% agree. The page shows both shares beside the verdict, and the counts over the kept
   runs show a run near the line.
-- Neutral: no tier, criterion, prediction or recorded file changes. The paired rules need a
-  harness command that reads two labels; it is written before the first model change, from these
-  definitions alone.
+- Neutral: no tier, criterion, prediction or recorded file changes. The harness's `judge` command
+  applies the paired rules to two labels, written from these definitions alone before the first
+  model change. Applied to the host machine's refit (`1.6.0-law` to `1.6.0-law-host-refit`), it
+  finds a regression: 15 runs' busy cores newly fail and 1 newly passes (p = 0.0003), while the
+  knee moves no further than chance (24 runs better, 26 worse).
+- Neutral: the consistency with the calibration is judged from the committed
+  `calibration-check.json` as the earlier side and the running engine's checks as the later, and
+  only when asked (`judge --calibration`), since it simulates every run's staircase. `judge` refuses
+  it unless the earlier label's build wrote the committed files and the running build is the later
+  label's, and when any of those builds is unknown, so a model change's pull request runs it on its
+  built jars after re-simulating its label and before writing the checks again. Without it, the
+  verdict says the calibration was not judged.
 
 ### Confirmation
 

@@ -1,8 +1,5 @@
 package io.archsim.benchmarks.report;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -14,7 +11,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.stream.Stream;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
@@ -22,10 +18,10 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import io.archsim.benchmarks.experiments.Experiment;
 import io.archsim.benchmarks.mechanism.MechanismChecks;
 import io.archsim.benchmarks.results.CalibratedRuns;
+import io.archsim.benchmarks.results.DevCheckFiles;
 import io.archsim.benchmarks.results.KeptRun;
 import io.archsim.benchmarks.results.ResultFiles;
 import io.archsim.benchmarks.values.PythonValues;
-import io.archsim.model.text.PythonText;
 
 /**
  * {@code docs/validation/dev-checks.md}: each kept run's knee, measured and simulated by
@@ -46,9 +42,6 @@ final class DevChecksPage {
 					+ "knees the Java engine reproduces.",
 			"");
 
-	/** A check's depth under {@code results/dev/}: its label, experiment and file. */
-	private static final int CHECK_DEPTH = 3;
-
 	private DevChecksPage() {
 	}
 
@@ -58,7 +51,7 @@ final class DevChecksPage {
 	 * @return the page, ending with a newline
 	 */
 	static String text(Path results) {
-		Map<String, Map<String, Map<String, JsonNode>>> checks = checks(results);
+		Map<String, Map<String, Map<String, JsonNode>>> checks = DevCheckFiles.read(results);
 		List<String> lines = new ArrayList<>(HEAD);
 		if (checks.isEmpty()) {
 			lines.add("_No development checks yet._");
@@ -77,58 +70,6 @@ final class DevChecksPage {
 		lines.addAll(DevMechanismTable.lines(engines, table.mechanisms()));
 		lines.add("");
 		return String.join("\n", lines);
-	}
-
-	/**
-	 * Every development check under {@code results/dev/}: engine version, then
-	 * experiment, then calibration time.
-	 * @param results the results folder
-	 * @return the checks
-	 */
-	static Map<String, Map<String, Map<String, JsonNode>>> checks(Path results) {
-		Map<String, Map<String, Map<String, JsonNode>>> checks = new LinkedHashMap<>();
-		for (Path file : files(results.resolve("dev"))) {
-			JsonNode check = ResultFiles.read(file).orElseThrow();
-			JsonNode at = PythonValues.get(check, "calibratedAt");
-			String name = file.getFileName().toString();
-			checks.computeIfAbsent(check.get("engineVersion").stringValue(), (engine) -> new LinkedHashMap<>())
-				.computeIfAbsent(check.get("experiment").stringValue(), (experiment) -> new TreeMap<>())
-				.put(PythonText.truthy(at) ? at.stringValue() : name.substring(0, name.length() - ".json".length()),
-						check);
-		}
-		return checks;
-	}
-
-	// results/dev/<label>/<experiment>/<check>.json, in the order of their paths' parts
-	private static List<Path> files(Path dev) {
-		if (!Files.isDirectory(dev)) {
-			return List.of();
-		}
-		try (Stream<Path> files = Files.walk(dev, CHECK_DEPTH)) {
-			return files.filter((file) -> dev.relativize(file).getNameCount() == CHECK_DEPTH)
-				.filter((file) -> file.getFileName().toString().endsWith(".json"))
-				.sorted(Comparator.comparing((Path file) -> parts(dev.relativize(file)), DevChecksPage::compareParts))
-				.toList();
-		}
-		catch (IOException ex) {
-			throw new UncheckedIOException(ex);
-		}
-	}
-
-	private static List<String> parts(Path relative) {
-		List<String> parts = new ArrayList<>();
-		relative.forEach((part) -> parts.add(part.toString()));
-		return parts;
-	}
-
-	private static int compareParts(List<String> left, List<String> right) {
-		for (int i = 0; i < Math.min(left.size(), right.size()); i++) {
-			int order = left.get(i).compareTo(right.get(i));
-			if (order != 0) {
-				return order;
-			}
-		}
-		return Integer.compare(left.size(), right.size());
 	}
 
 	// an engine checked with the designs on a host machine: where its machine came from
