@@ -30,7 +30,8 @@ import io.archsim.benchmarks.results.Timestamps;
  * loads: k6 against the service's health endpoint, which does no work, for the latency
  * the testbed and the service's HTTP stack add without any handler work. It writes
  * {@code results/investigations/<start>-<experiment>-tail.json}. A held-out experiment is
- * refused: what its stack measures stays unseen until a frozen engine predicts it.
+ * refused until its campaign, which a frozen engine predicts first, has measured it;
+ * after that nothing of it is unseen.
  */
 public final class TailCheck {
 
@@ -83,12 +84,14 @@ public final class TailCheck {
 	 * @param experiment the experiment
 	 * @param fractions the shares of its measured knee to measure at
 	 * @return the plan
-	 * @throws IllegalArgumentException for a held-out experiment, one whose latest
-	 * comparison has no measured knee, or shares that give no load
+	 * @throws IllegalArgumentException for an experiment with no comparison (a held-out
+	 * one stays sealed until its campaign has measured it), one whose latest comparison
+	 * has no measured knee, or shares that give no load
 	 */
 	public static Plan plan(Path results, Experiment experiment, List<Double> fractions) {
-		requireNotHeldOut(experiment);
-		return new Plan(experiment, measuredKnee(results, experiment), fractions);
+		JsonNode comparison = ResultFiles.read(results.resolve(experiment.id()).resolve("comparison.json"))
+			.orElseThrow(() -> new IllegalArgumentException(unmeasured(experiment)));
+		return new Plan(experiment, measuredKnee(comparison, experiment), fractions);
 	}
 
 	/**
@@ -153,19 +156,18 @@ public final class TailCheck {
 		return NODES.objectNode().put("offeredRps", rps).setAll(K6Measured.of(summary, Protocol.DURATION_S));
 	}
 
-	// what a held-out experiment's stack measures stays unseen until a frozen engine
-	// predicts it
-	private static void requireNotHeldOut(Experiment experiment) {
+	// why an experiment with no comparison is refused: a held-out one stays sealed until
+	// its campaign, on a frozen engine, has measured it
+	private static String unmeasured(Experiment experiment) {
 		if (experiment.isHeldOut()) {
-			throw new IllegalArgumentException(experiment.id() + " is held out: only its campaign measures its stack");
+			return experiment.id() + " is held out and has no comparison: it stays sealed until its campaign, "
+					+ "on a frozen engine, has measured it";
 		}
+		return experiment.id() + " has no comparison: run its campaign first";
 	}
 
 	// the latest run's measured knee
-	private static double measuredKnee(Path results, Experiment experiment) {
-		JsonNode comparison = ResultFiles.read(results.resolve(experiment.id()).resolve("comparison.json"))
-			.orElseThrow(
-					() -> new IllegalArgumentException(experiment.id() + " has no comparison: run its campaign first"));
+	private static double measuredKnee(JsonNode comparison, Experiment experiment) {
 		JsonNode knee = comparison.at("/measuredKnee/kneeRps");
 		if (!knee.isNumber()) {
 			throw new IllegalArgumentException(experiment.id() + "'s latest comparison has no measured knee");
@@ -174,9 +176,9 @@ public final class TailCheck {
 	}
 
 	/**
-	 * What a check measures: an experiment that is not held out, its latest measured
-	 * knee, and the shares of the knee to measure at, each giving a load of at least 1
-	 * req/s.
+	 * What a check measures: an experiment its campaign has measured ({@link #plan}), its
+	 * latest measured knee, and the shares of the knee to measure at, each giving a load
+	 * of at least 1 req/s.
 	 *
 	 * @param experiment the experiment
 	 * @param kneeRps its latest measured knee
@@ -184,9 +186,8 @@ public final class TailCheck {
 	 */
 	public record Plan(Experiment experiment, double kneeRps, List<Double> fractions) {
 
-		// refuses a held-out experiment and shares that give no load; copies the shares
+		// refuses shares that give no load; copies the shares
 		public Plan {
-			requireNotHeldOut(experiment);
 			if (fractions.isEmpty()) {
 				throw new IllegalArgumentException("no share of " + experiment.id() + "'s knee to measure at");
 			}

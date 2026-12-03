@@ -30,7 +30,8 @@ final class TailCheckCommand implements Callable<Integer>, HarnessRules.JavaEngi
 	@Spec
 	private CommandSpec spec = CommandSpec.create();
 
-	@Parameters(paramLabel = "EXPERIMENT", description = "the experiment; not a held-out one")
+	@Parameters(paramLabel = "EXPERIMENT",
+			description = "the experiment; a held-out one only once its campaign has measured it")
 	private String experiment = "";
 
 	@Option(names = "--fractions", split = ",", paramLabel = "SHARE",
@@ -47,7 +48,8 @@ final class TailCheckCommand implements Callable<Integer>, HarnessRules.JavaEngi
 	/**
 	 * Measures the experiment, or refuses it before Docker starts.
 	 * @return 0
-	 * @throws ParameterException for a held-out or unknown experiment, one whose latest
+	 * @throws ParameterException for an unknown experiment, one with no comparison (a
+	 * held-out one stays sealed until its campaign has measured it), one whose latest
 	 * comparison has no measured knee, or shares that give no load
 	 */
 	@Override

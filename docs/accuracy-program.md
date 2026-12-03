@@ -53,7 +53,7 @@ change (P4).
 | --- | --- | --- | --- | --- | --- | --- |
 | P1 | Calibration residuals and consistency checks | - | merged | `feat/calibration-consistency-check` | [#54](https://github.com/dante0747/archsim/pull/54) | `677e6314` |
 | P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | merged | `feat/mechanism-checks`, `feat/judge-model-change` | [#56](https://github.com/dante0747/archsim/pull/56), [#57](https://github.com/dante0747/archsim/pull/57) | `e2f00d8f`, `6e629aa4` |
-| P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | instruments merged; decision rules in review; experiments next | `feat/tail-instruments`, `docs/tail-rules` | [#58](https://github.com/dante0747/archsim/pull/58) | `dbdf7a58` |
+| P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | instruments and decision rules merged; a fix letting `tail-check` measure spent held-out experiments in review; pg-mixed checked, four experiments next | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59) | `dbdf7a58`, `e2d5f567` |
 | H3 | Third held-out set, registered and sealed | P3 | planned | - | - | - |
 | P4 | Host contention model fitted per part | H3, P3 | planned | - | - | - |
 | P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | planned | - | - | - |

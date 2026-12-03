@@ -45,13 +45,25 @@ class TailCheckTests {
 		assertThat(plan.rates()).containsExactly(2000L, 3000L, 3600L, 4000L, 4400L);
 	}
 
-	// what a held-out experiment measures stays unseen until a frozen engine predicts it
+	// what a held-out experiment measures stays unseen until its campaign, on a frozen
+	// engine, has measured it
 	@Test
-	void plan_aHeldOutExperiment_isRefused(@TempDir Path results) {
+	void plan_aHeldOutExperimentItsCampaignHasNotMeasured_isRefused(@TempDir Path results) {
 		Experiment heldOut = Experiments.standard().get("go-pool");
 
 		assertThatIllegalArgumentException().isThrownBy(() -> TailCheck.plan(results, heldOut, TailCheck.FRACTIONS))
-			.withMessage("go-pool is held out: only its campaign measures its stack");
+			.withMessage("go-pool is held out and has no comparison: it stays sealed until its campaign, "
+					+ "on a frozen engine, has measured it");
+	}
+
+	// java-mixed's set was predicted, measured and published: nothing of it is unseen
+	@Test
+	void plan_aHeldOutExperimentItsCampaignMeasured_givesALoadForEachShare(@TempDir Path results) throws IOException {
+		knee(results, "java-mixed", "5000.0");
+
+		TailCheck.Plan plan = TailCheck.plan(results, Experiments.standard().get("java-mixed"), TailCheck.FRACTIONS);
+
+		assertThat(plan.rates()).containsExactly(2500L, 3750L, 4500L, 5000L, 5500L);
 	}
 
 	@Test
@@ -191,7 +203,12 @@ class TailCheckTests {
 
 	// pg-mixed's latest comparison, with its measured knee as written
 	private static void knee(Path results, String kneeRps) throws IOException {
-		Path folder = Files.createDirectories(results.resolve("pg-mixed"));
+		knee(results, "pg-mixed", kneeRps);
+	}
+
+	// an experiment's latest comparison, with its measured knee as written
+	private static void knee(Path results, String experiment, String kneeRps) throws IOException {
+		Path folder = Files.createDirectories(results.resolve(experiment));
 		Files.writeString(folder.resolve("comparison.json"),
 				"{\"measuredKnee\": {\"kneeRps\": " + kneeRps + ", \"bound\": \"interpolated\"}}");
 	}
