@@ -17,9 +17,12 @@ import java.util.TreeSet;
 import java.util.stream.Stream;
 
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.JsonNodeFactory;
 
 import io.archsim.benchmarks.experiments.Experiment;
+import io.archsim.benchmarks.mechanism.MechanismChecks;
 import io.archsim.benchmarks.results.CalibratedRuns;
+import io.archsim.benchmarks.results.KeptRun;
 import io.archsim.benchmarks.results.ResultFiles;
 import io.archsim.benchmarks.values.PythonValues;
 import io.archsim.model.text.PythonText;
@@ -71,6 +74,8 @@ final class DevChecksPage {
 		lines.add("| --- ".repeat(DevChecksTable.FIXED_COLUMNS + engines.size()) + "|");
 		lines.addAll(table.rows());
 		lines.addAll(table.notes(hosts));
+		lines.addAll(DevMechanismTable.lines(engines, table.mechanisms()));
+		lines.add("");
 		return String.join("\n", lines);
 	}
 
@@ -248,6 +253,36 @@ final class DevChecksPage {
 					+ "disturbed run missed the objective at one load step and met it at a higher one "
 					+ "(docs/validation.md, protocol step 5): it is listed, but left out of the medians.", ""));
 			return notes;
+		}
+
+		/**
+		 * Each engine's checks of how its counted runs reach their knee, the disturbed
+		 * runs left out.
+		 * @return the checks by engine, in the page's order
+		 */
+		Map<String, List<JsonNode>> mechanisms() {
+			Map<String, List<JsonNode>> mechanisms = new LinkedHashMap<>();
+			this.engines.forEach((engine) -> mechanisms.put(engine, mechanisms(engine)));
+			return mechanisms;
+		}
+
+		// each run's checks with the CPUs its kept run's environment gave each container
+		private List<JsonNode> mechanisms(String engine) {
+			List<JsonNode> mechanisms = new ArrayList<>();
+			for (Experiment experiment : LatestRuns.inPageOrder()) {
+				runs(engine, experiment.id()).forEach((at, check) -> {
+					if (!disturbed(experiment.id(), at)) {
+						mechanisms.add(MechanismChecks.of(check.get("comparison"), environment(experiment.id(), at)));
+					}
+				});
+			}
+			return mechanisms;
+		}
+
+		private JsonNode environment(String experiment, String at) {
+			return this.calibratedRuns.find(experiment, at)
+				.flatMap((run) -> ResultFiles.read(run.file(KeptRun.ENVIRONMENT)))
+				.orElseGet(JsonNodeFactory.instance::objectNode);
 		}
 
 		// the median absolute knee error over the latest run it checked of each

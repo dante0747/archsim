@@ -8,8 +8,6 @@ import tools.jackson.databind.JsonNode;
 
 import io.archsim.benchmarks.docker.Cpusets;
 import io.archsim.benchmarks.docker.Stacks;
-import io.archsim.benchmarks.values.PythonValues;
-import io.archsim.model.text.PythonText;
 
 /**
  * The CPUs each container of a run could use, the ceiling its utilisation is extrapolated
@@ -44,18 +42,13 @@ record ContainerCpus(Map<String, Integer> cpus, Set<String> behindQueue, String 
 	 * @return the containers' CPUs
 	 */
 	static ContainerCpus of(JsonNode environment, Cpusets declared, String stack) {
-		JsonNode recorded = PythonValues.isNone(environment) ? PythonValues.none()
-				: PythonValues.get(environment, "cpusets");
+		Map<String, Integer> recorded = Cpusets.recorded(environment);
+		if (!recorded.isEmpty()) {
+			return new ContainerCpus(recorded, Set.copyOf(Stacks.standard().behindQueue(stack)), RECORDED);
+		}
 		Map<String, Integer> cpus = new LinkedHashMap<>();
-		if (PythonText.truthy(recorded)) {
-			recorded.properties()
-				.forEach((cpuset) -> cpus.put(cpuset.getKey(), Cpusets.count(cpuset.getValue().stringValue())));
-		}
-		else {
-			declared.of(stack, Map.of()).forEach((container, cpuset) -> cpus.put(container, Cpusets.count(cpuset)));
-		}
-		return new ContainerCpus(cpus, Set.copyOf(Stacks.standard().behindQueue(stack)),
-				PythonText.truthy(recorded) ? RECORDED : DECLARED);
+		declared.of(stack, Map.of()).forEach((container, cpuset) -> cpus.put(container, Cpusets.count(cpuset)));
+		return new ContainerCpus(cpus, Set.copyOf(Stacks.standard().behindQueue(stack)), DECLARED);
 	}
 
 }

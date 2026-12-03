@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import io.archsim.benchmarks.JsonText;
 import io.archsim.benchmarks.RepositoryLayout;
 import io.archsim.benchmarks.experiments.Experiment;
 import io.archsim.benchmarks.experiments.Experiments;
@@ -124,6 +125,28 @@ class CpusetsTests {
 	@Test
 	void cpus_aRange_isEveryCpuInIt() {
 		assertThat(Cpusets.cpus("4-7")).containsExactly(4, 5, 6, 7);
+	}
+
+	@Test
+	void recorded_anEnvironmentsCpusets_countsEachContainersCpus() {
+		String environment = """
+				{"cpusets": {"api-java": "2,3", "postgres": "4,5", "k6": "0,1,6,7", "api-python-wide": "0-3"}}""";
+
+		assertThat(Cpusets.recorded(JsonText.read(environment))).containsEntry("api-java", 2)
+			.containsEntry("k6", 4)
+			.containsEntry("api-python-wide", 4)
+			.hasSize(4);
+	}
+
+	// the first protocols recorded no cpusets
+	@Test
+	void recorded_anEnvironmentWithoutCpusets_isEmpty() {
+		assertThat(Cpusets.recorded(JsonText.read("{\"cpu\": \"i7\"}"))).isEmpty();
+	}
+
+	@Test
+	void recorded_noEnvironment_isEmpty() {
+		assertThat(Cpusets.recorded(JsonText.read("null"))).isEmpty();
 	}
 
 	static Stream<String> stacks() {

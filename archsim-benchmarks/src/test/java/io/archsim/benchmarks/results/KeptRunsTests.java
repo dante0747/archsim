@@ -48,6 +48,20 @@ class KeptRunsTests {
 		assertThat(run.folderUnder(RESULTS)).isEqualTo("pg-mixed/run-3");
 	}
 
+	@Test
+	void isLatest_theRunInTheExperimentsOwnFolder_isTheLatest() {
+		KeptRun run = new KeptRun("pg-mixed", RESULTS.resolve("pg-mixed"));
+
+		assertThat(run.isLatest()).isTrue();
+	}
+
+	@Test
+	void isLatest_anOlderRun_isNot() {
+		KeptRun run = new KeptRun("pg-mixed", RESULTS.resolve("pg-mixed/run-3"));
+
+		assertThat(run.isLatest()).isFalse();
+	}
+
 	// the latest run is in the experiment's own folder
 	@Test
 	void name_theLatestRun_namesTheExperimentsFolder() {

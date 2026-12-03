@@ -58,6 +58,7 @@ final class ValidationPage {
 		text = replace(text, "low-load", comparisons.isEmpty() ? NO_RESULTS : SummaryBlocks.lowLoad(comparisons));
 		text = replace(text, "resources", ResourcesBlock.of(comparisons));
 		text = replace(text, "calibration-check", CalibrationCheckBlock.of(comparisons, sources));
+		text = replace(text, "mechanism", MechanismBlock.of(comparisons, sources));
 		text = replace(text, "tiers", comparisons.isEmpty() ? NO_RESULTS : TiersBlock.of(comparisons, history));
 		text = replace(text, "environment", EnvironmentBlock.of(environments(results), sources.cpusets()));
 		text = replace(text, "java-engine", JavaEngineCheck.block(results, sources.engines()));

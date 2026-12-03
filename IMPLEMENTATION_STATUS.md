@@ -21,6 +21,18 @@ listed under "Implemented" is a stub or a mock.
 
 ## Implemented and covered by automated tests
 
+**How the model reaches its knee (2026-12-03).** Package `mechanism` (ADR-0126, proposed) checks
+each run's comparison three ways beside the knee and criterion 2: busy cores at every step up to
+both knees, the p95 at 0.5, 0.75 and 0.9 of each side's own knee, and the busiest container's share
+of its CPUs at each knee (CPU-bound from 85%). `docs/validation.md`'s "How the model reaches its
+knee" shows each latest run's checks and the counted runs passing each; `dev-checks.md` counts them
+for every engine label. On the latest runs five models' knees are CPU-bound where their stack's are
+not (and kafka's disturbed latest run), the tail is too thin at nine tenths of each knee in 11 of
+14, and the busy cores too high in 8. ADR-0126 fixes the rules a model change is judged by. Tests:
+`LoadCurveTests`, `StepCoresTests`, `LatencyShapeTests`, `BottleneckTests`, `MechanismChecksTests`,
+`CpusetsTests`, `KeptRunsTests`, `KeptMechanismTests`, `MechanismBlockTests` and
+`DevMechanismTableTests`.
+
 **The model against its own calibration (2026-12-03).** The harness's `calibration-check`
 (ADR-0125, proposed) simulates every kept run's model again at each rate of its calibration
 staircase and writes `calibration-check.json` beside its comparison (95 of the 109 kept runs; the

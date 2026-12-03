@@ -70,7 +70,7 @@ final class RunHistory {
 		JsonNode calibratedAt = calibration.path("at");
 		String folder = run.directory().getFileName().toString();
 		ObjectNode entry = NODES.objectNode()
-			.put("dir", folder.equals(run.experiment()) ? LATEST : folder + FOLDER_END)
+			.put("dir", run.isLatest() ? LATEST : folder + FOLDER_END)
 			.put("protocol", protocolOf(calibration));
 		entry.set("calibratedAt", calibratedAt);
 		entry.put("machine", PythonText.str(PythonValues.get(environment, "cpu")));

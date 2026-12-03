@@ -77,6 +77,16 @@ public record KeptRun(String experiment, Path directory) {
 	}
 
 	/**
+	 * Whether the run is its experiment's latest: the one kept in the experiment's own
+	 * folder, where each older run has a {@code run-N} folder of its own.
+	 * @return whether it is the latest
+	 */
+	public boolean isLatest() {
+		Path folder = this.directory.getFileName();
+		return folder != null && folder.toString().equals(this.experiment);
+	}
+
+	/**
 	 * The run as the log names it: its experiment and its folder,
 	 * {@code pg-mixed (run-3)}.
 	 * @return the name

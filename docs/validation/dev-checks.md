@@ -95,3 +95,24 @@ Knees in req/s; error = (simulated - measured) / measured.
 - Engine 1.6.0-law-host-refit ran the designs on a host machine: contention check 2026-11-20T17:00:31Z: 4 physical cores of 8 threads (the VM's topology); clock 4,053 MHz with 1 busy thread, 3,263 with 8 (a line through 24 probe conditions) = 0.805; a thread sharing its core at 0.47 of its speed alone (the probe's CPU per unit of work against the busy threads, 22 conditions, rms 10.4% in log); 0.90 threads busy at rest; k6 0.3326 ms of CPU per request (median of 5 steps); other load: the background, k6.
 
 "Inputs as calibrated: no" marks a run whose protocol derived its inputs differently from today's code (v2 had no anchoring of the client latency), so its row is today's reading of the same passes. Runs calibrated from one pass (run 1) are left out. A disturbed run missed the objective at one load step and met it at a higher one (docs/validation.md, protocol step 5): it is listed, but left out of the medians.
+
+How each engine's counted runs reach their knee (ADR-0126; docs/validation.md, How the model reaches its knee): for each check, the runs that pass it of those that could make it.
+
+| Engine | Busy cores within 25% or 0.1 cores at every step up to both knees | p95 within a factor of 2 or 3 ms at 0.5, 0.75 and 0.9 of each knee | Same container CPU-bound at both knees, or none |
+| --- | --- | --- | --- |
+| 0.14.0 | 0 of 19 | 6 of 19 | 8 of 16 |
+| 0.15.0-w21 | 0 of 19 | 6 of 19 | 8 of 16 |
+| 0.15.0-w22 | 7 of 19 | 6 of 19 | 8 of 16 |
+| 0.15.0-w23 | 0 of 4 | 0 of 4 | 0 of 4 |
+| 0.15.0-w24 | 2 of 19 | 6 of 19 | 8 of 16 |
+| 0.15.0 | 9 of 19 | 6 of 19 | 8 of 16 |
+| 0.16.0-java | 41 of 56 | 15 of 56 | 24 of 53 |
+| 0.16.0-port | 41 of 56 | 15 of 56 | 24 of 53 |
+| 0.16.0-w26 | 9 of 19 | 6 of 19 | 8 of 16 |
+| 0.16.0-w27 | 7 of 19 | 8 of 19 | 8 of 16 |
+| 0.16.0-w29 | 20 of 31 | 6 of 31 | 16 of 28 |
+| 0.16.0 | 21 of 31 | 11 of 31 | 16 of 28 |
+| 1.6.0-law | 47 of 56 | 13 of 56 | 24 of 53 |
+| 1.6.0-law-host | 44 of 56 | 12 of 56 | 34 of 53 |
+| 1.6.0-law-host-measured | 34 of 56 | 10 of 56 | 31 of 53 |
+| 1.6.0-law-host-refit | 33 of 56 | 9 of 56 | 31 of 53 |

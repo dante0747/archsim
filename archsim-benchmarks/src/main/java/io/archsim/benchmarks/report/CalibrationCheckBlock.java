@@ -108,24 +108,15 @@ final class CalibrationCheckBlock {
 		return "no: missed at " + Figures.rates(objective.get("missedAt").valueStream().toList());
 	}
 
-	// yes, or the rate furthest outside the tolerance: no: 2,875 req/s, 0.23 of the
-	// measured
+	// yes, or the rate furthest outside the tolerance and how far off:
+	// no: 2,875 req/s, 0.23 of the measured
 	private static String p95(JsonNode p95) {
 		if (!p95.isObject() || p95.get("pass").booleanValue()) {
 			return CheckCells.verdict(p95);
 		}
 		JsonNode worst = p95.get("worst");
-		return "no: " + Figures.rate(worst.get("rateRps")) + " req/s, " + howFar(worst.get("ratio"));
-	}
-
-	// 0.23 of the measured, or 4.50 times the measured: two decimals, so that a ratio
-	// just outside the factor of 2 never reads as 2.0
-	private static String howFar(JsonNode ratio) {
-		if (!ratio.isNumber()) {
-			return "no p95 in the model";
-		}
-		return (ratio.doubleValue() > 1.0) ? Figures.format(ratio, ".2f") + " times the measured"
-				: Figures.format(ratio, ".2f") + " of the measured";
+		return "no: " + Figures.rate(worst.get("rateRps")) + " req/s, "
+				+ CheckCells.againstTheMeasured(worst.get("ratio"));
 	}
 
 	// a dash where no check could be made

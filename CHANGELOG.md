@@ -10,6 +10,19 @@ for when that version changes.
 
 ### Added
 
+- **The validation page judges how each model reaches its knee, not only where
+  ([ADR-0126](docs/adr/0126-judge-a-model-by-how-it-reaches-its-knee.md), proposed).** Three
+  checks of each run's comparison sit beside the knee's error and criterion 2: every modelled
+  container's busy cores within 25% or 0.1 cores at each step up to both knees; the p95 at 0.5, 0.75
+  and 0.9 of each side's own knee, the curve's shape apart from where it bends; and the bottleneck,
+  the busiest container's share of its CPUs at each knee, CPU-bound from 85%. The page's new section
+  shows each latest run's checks and how many counted runs pass each, and the development page
+  counts them for every engine label. Five of the 14 latest models reach their knee by CPU
+  saturation where their stack's CPUs were 56% to 84% busy, java-mixed's and go-mixed's with a knee
+  within 2% of the measured one, and kafka's disturbed latest run reads the same. ADR-0126 also
+  fixes the rules a model change is judged by before the first one is made. No prediction,
+  criterion or tier changes.
+
 - **The accuracy benchmarks check each run's model against its own calibration
   ([ADR-0125](docs/adr/0125-check-the-model-against-its-own-calibration.md), proposed).** A
   model derived from calibration passes should reproduce them. The harness's new
