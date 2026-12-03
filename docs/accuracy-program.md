@@ -213,7 +213,8 @@ With, at a step:
 - H: the service's handler p95 (on chain, the gateway's: k6 calls it, and the API behind it is
   one of its dependency calls);
 - G: the share of the 25 s its collector paused (`pauseMs` / 25,000);
-- M: Node's longest pause;
+- M: Node's longest pause (G and M on chain are the gateway's alone: a repeat reads the
+  service k6 calls, and the API behind it shows only as the gateway's call to it);
 - Q: the share of the window the service's tasks waited for a CPU (on chain, each of its two
   services': H2 is supported when either's is, and refuted when both are);
 - Qk: the same share for k6's tasks.
