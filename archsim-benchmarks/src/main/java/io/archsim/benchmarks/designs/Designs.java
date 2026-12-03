@@ -27,6 +27,13 @@ public final class Designs {
 	/** The seed of every simulation but those that search the knee at other seeds. */
 	public static final int SEED = 42;
 
+	/**
+	 * Which inputs a file derived from a kept run reads, in its own words: the ones its
+	 * predictions used, in the design today's harness builds from them.
+	 */
+	public static final String RECORDED_INPUTS = "calibration.json's inputs as recorded, the ones predictions.json "
+			+ "used, in the design today's harness builds from them";
+
 	private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
 	private Designs() {

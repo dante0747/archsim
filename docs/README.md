@@ -31,6 +31,7 @@ Everything about using, running, trusting and changing ArchSim. New here? Start 
 | --- | --- |
 | [How accurate is ArchSim?](validation.md) | Predictions saved before measuring, then checked with k6 against real stacks |
 | [Java parity](validation/java-parity.md) | The Java simulator against the frozen Python engine it replaced |
+| [Accuracy improvement programme](accuracy-program.md) | The plan and state of the work that follows the review of 2 Dec 2026, one pull request per step |
 
 ## Running a server
 

@@ -19,6 +19,7 @@ import tools.jackson.databind.node.ObjectNode;
 import io.archsim.benchmarks.HarnessLog;
 import io.archsim.benchmarks.HarnessStopException;
 import io.archsim.benchmarks.comparison.Comparison;
+import io.archsim.benchmarks.consistency.CalibrationCheck;
 import io.archsim.benchmarks.experiments.Experiment;
 import io.archsim.benchmarks.experiments.Objective;
 import io.archsim.benchmarks.results.KeptRun;
@@ -95,6 +96,7 @@ public final class ExperimentRun {
 		save(experiment, "predictions", predictions);
 		String digest = digest(experiment, "predictions");
 		this.log.line(experiment.id() + ": predictions saved, sha256 " + digest);
+		checkCalibration(experiment, calibration);
 		// these predictions carry CPU and memory: a re-simulation left by older results
 		// is stale
 		delete(folder(experiment).resolve("resources-predicted.json"));
@@ -110,6 +112,16 @@ public final class ExperimentRun {
 		climb(experiment, run);
 		refine(experiment, run);
 		compare(experiment, predictions, measured);
+	}
+
+	// the model against the passes it was derived from, logged before any step is
+	// measured; a check left by older results describes the calibration this one replaces
+	private void checkCalibration(Experiment experiment, JsonNode calibration) {
+		delete(folder(experiment).resolve(KeptRun.CALIBRATION_CHECK + ".json"));
+		this.steps.checkCalibration(experiment, calibration).ifPresent((check) -> {
+			save(experiment, KeptRun.CALIBRATION_CHECK, check);
+			this.log.line(experiment.id() + ": " + CalibrationCheck.summary(check));
+		});
 	}
 
 	// still meeting the objective at the ladder's top: the prediction was too

@@ -8,6 +8,22 @@ for when that version changes.
 
 ## [Unreleased]
 
+### Added
+
+- **The accuracy benchmarks check each run's model against its own calibration
+  ([ADR-0125](docs/adr/0125-check-the-model-against-its-own-calibration.md), proposed).** A
+  model derived from calibration passes should reproduce them. The harness's new
+  `calibration-check` simulates every kept run's model again at each rate of its calibration
+  staircase and sets it beside what the passes measured (`calibration-check.json`, no Docker), and
+  each campaign run now does the same right after its predictions are saved, logging what the model
+  contradicts before the first step is measured. `docs/validation.md` shows, for each experiment's
+  latest run, whether its model meets the objective wherever the stack did, leaves room at the top
+  pass for the client's network (the anchor's `residualMs`, recorded and unread until now), keeps
+  its p95 within criterion 2's tolerance and every container's busy cores within 25% or 0.1 cores.
+  On the latest runs 13 of the 14 models are slower than their stack at the top pass before the
+  client's network is added, and python-wide's is saturated there. No prediction, criterion or tier
+  changes.
+
 ### Fixed
 
 - **A part's periodic loop runs at most ten times a second (schema 1.12,

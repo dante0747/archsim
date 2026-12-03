@@ -16,7 +16,6 @@ import io.archsim.benchmarks.experiments.Objective;
 import io.archsim.benchmarks.resimulation.CheckStamp;
 import io.archsim.benchmarks.results.KeptRun;
 import io.archsim.benchmarks.results.ResultFiles;
-import io.archsim.benchmarks.results.Timestamps;
 import io.archsim.benchmarks.values.PythonValues;
 import io.archsim.model.text.PythonText;
 
@@ -71,15 +70,8 @@ public final class Baselines {
 			+ "measurement; its estimates are still computed after the run, and are not sealed before it as its "
 			+ "predictions are.";
 
-	/** Which inputs the estimates read, in the file's words. */
-	static final String INPUTS = "calibration.json's inputs as recorded, the ones predictions.json used, in the "
-			+ "design today's harness builds from them";
-
 	/** Where a file holds its estimates, each under its key. */
 	private static final String FIGURES = "baselines";
-
-	/** What names a file's making, which two files of the same figures may differ in. */
-	private static final List<String> STAMP = List.of("at", "engineVersion", "provenance");
 
 	/** The misses a design without a cache passes on to its database: it has none. */
 	private static final double NO_CACHE = 0.0;
@@ -149,17 +141,6 @@ public final class Baselines {
 		return estimate(file, estimate).path(KNEE);
 	}
 
-	/**
-	 * Whether two baselines files hold the same figures: everything but when, by which
-	 * engine version and by which build each was made.
-	 * @param one a file's value
-	 * @param other another's
-	 * @return whether they differ in their stamp at most
-	 */
-	public static boolean sameFigures(JsonNode one, JsonNode other) {
-		return PythonValues.equal(withoutStamp(one), withoutStamp(other));
-	}
-
 	// the design's parts are the same at every load: the arithmetic reads no load
 	private static ObjectNode arithmetic(Experiment experiment, JsonNode calibration) {
 		ObjectNode design = Designs.design(experiment, calibration.get("inputs"), PythonValues.integer(0),
@@ -181,10 +162,8 @@ public final class Baselines {
 		file.put("rulesFixed", RULES_FIXED);
 		file.put("designedAfterMeasurements", rulesAfterTheRun);
 		file.put("how", HOW + (rulesAfterTheRun ? RULES_AFTER_THE_RUN : RULES_BEFORE_THE_RUN));
-		file.put("inputs", INPUTS);
-		file.put("at", Timestamps.now(this.stamp.clock()));
-		file.put("engineVersion", this.stamp.label());
-		file.set("provenance", this.stamp.provenance().deepCopy());
+		file.put("inputs", Designs.RECORDED_INPUTS);
+		this.stamp.onto(file);
 		file.putObject("objective").put("p95Ms", Objective.P95_MS).put("minSuccess", Objective.MIN_SUCCESS);
 		return file;
 	}
@@ -199,15 +178,6 @@ public final class Baselines {
 	// the day of a time as the results write it: 2026-11-19 of 2026-11-19T08:00:00Z
 	private static String day(String time) {
 		return time.substring(0, Math.min(time.length(), RULES_FIXED.length()));
-	}
-
-	private static JsonNode withoutStamp(JsonNode file) {
-		if (!file.isObject()) {
-			return file;
-		}
-		ObjectNode figures = ((ObjectNode) file).deepCopy();
-		STAMP.forEach(figures::remove);
-		return figures;
 	}
 
 }

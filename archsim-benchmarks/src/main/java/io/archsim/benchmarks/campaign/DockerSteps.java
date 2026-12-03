@@ -1,5 +1,7 @@
 package io.archsim.benchmarks.campaign;
 
+import java.util.Optional;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -48,6 +50,11 @@ final class DockerSteps implements ExperimentSteps {
 	@Override
 	public ObjectNode predict(Experiment experiment, JsonNode calibration) {
 		return this.tools.prediction().of(experiment, calibration);
+	}
+
+	@Override
+	public Optional<ObjectNode> checkCalibration(Experiment experiment, JsonNode calibration) {
+		return this.tools.calibrationCheck().of(experiment, calibration);
 	}
 
 	@Override

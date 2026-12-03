@@ -1,0 +1,193 @@
+{
+  "experiment": "pg-hot-row",
+  "calibratedAt": "2026-11-04T12:24:30Z",
+  "kind": "calibration-check",
+  "how": "The model this run's predictions used, simulated again at each rate of its calibration staircase over a pass's window, against the median of the passes at that rate: k6's p50, p95 and success rate, and each container's busy cores. No measured load step is used.",
+  "inputs": "calibration.json's inputs as recorded, the ones predictions.json used, in the design today's harness builds from them",
+  "window": {
+    "warmupS": 5,
+    "measuredS": 30
+  },
+  "at": "2026-12-02T23:47:53Z",
+  "engineVersion": "1.6.4",
+  "provenance": {
+    "commit": "7a5c66b513433f9dc7b9f5d60ad883f122e86aa9",
+    "engineSources": "5bf6153030b958b61eb45b90ee6d93a6f60fa518ad6740e5234e488db3e4c918",
+    "javaBuild": "7402cc4f1b8f25bde7fa4430dae5fb87a4f2c397b89e1ba4027b663505a4adc6",
+    "harnessHash": "db4d235f9327de84214dc108bdc2dad97208f67c617406c9df880f108530ffb5",
+    "dirty": true,
+    "machineId": "i7-1165g7"
+  },
+  "objective": {
+    "p95Ms": 50.0,
+    "minSuccess": 0.99
+  },
+  "coresTolerance": {
+    "share": 0.25,
+    "floorCores": 0.1
+  },
+  "rates": [
+    {
+      "rateRps": 50,
+      "passes": 2,
+      "measured": {
+        "p50": 3.112043,
+        "p95": 4.176601,
+        "successRate": 1.0,
+        "cores": {
+          "api": 0.04135,
+          "postgres": 0.04435
+        }
+      },
+      "model": {
+        "p50": 1.9097,
+        "p95": 3.3248,
+        "successRate": 1.0,
+        "cores": {
+          "api": 0.0379,
+          "postgres": 0.0134
+        }
+      },
+      "error": {
+        "p50": -0.386351666734682,
+        "p95": -0.203945983827519,
+        "cores": {
+          "api": -0.08343409915356699,
+          "postgres": -0.6978579481397971
+        }
+      }
+    },
+    {
+      "rateRps": 206.0,
+      "passes": 2,
+      "measured": {
+        "p50": 1.6968364999999999,
+        "p95": 3.1267555,
+        "successRate": 1.0,
+        "cores": {
+          "api": 0.0896,
+          "postgres": 0.0877
+        }
+      },
+      "model": {
+        "p50": 1.6299,
+        "p95": 2.5702,
+        "successRate": 1.0,
+        "cores": {
+          "api": 0.087,
+          "postgres": 0.0568
+        }
+      },
+      "error": {
+        "p50": -0.039447819515905015,
+        "p95": -0.17799776797386302,
+        "cores": {
+          "api": -0.0290178571428572,
+          "postgres": -0.35233751425313564
+        }
+      }
+    },
+    {
+      "rateRps": 327.0,
+      "passes": 2,
+      "measured": {
+        "p50": 1.445488,
+        "p95": 2.79325,
+        "successRate": 1.0,
+        "cores": {
+          "api": 0.11510000000000001,
+          "postgres": 0.11574999999999999
+        }
+      },
+      "model": {
+        "p50": 1.5666,
+        "p95": 2.422,
+        "successRate": 1.0,
+        "cores": {
+          "api": 0.1125,
+          "postgres": 0.0914
+        }
+      },
+      "error": {
+        "p50": 0.08378623689715853,
+        "p95": -0.1329096930099346,
+        "cores": {
+          "api": -0.022589052997393614,
+          "postgres": -0.21036717062634988
+        }
+      }
+    },
+    {
+      "rateRps": 363.0,
+      "passes": 3,
+      "measured": {
+        "p50": 1.420629,
+        "p95": 2.7551435,
+        "successRate": 1.0,
+        "cores": {
+          "api": 0.1214,
+          "postgres": 0.1259
+        }
+      },
+      "model": {
+        "p50": 1.5359,
+        "p95": 2.422,
+        "successRate": 1.0,
+        "cores": {
+          "api": 0.1187,
+          "postgres": 0.1016
+        }
+      },
+      "error": {
+        "p50": 0.08114081860922179,
+        "p95": -0.12091693227594127,
+        "cores": {
+          "api": -0.02224052718286651,
+          "postgres": -0.1930103256552821
+        }
+      }
+    }
+  ],
+  "checks": {
+    "objective": {
+      "pass": true,
+      "judgedAt": [
+        50,
+        206.0,
+        327.0,
+        363.0
+      ],
+      "missedAt": []
+    },
+    "clientNetwork": {
+      "pass": false,
+      "rateRps": 363.0,
+      "measuredP50": 1.4206,
+      "modelP50WithoutClientLatency": 1.5359,
+      "excess": 0.08116288892017454
+    },
+    "p95": {
+      "pass": true,
+      "worst": {
+        "rateRps": 50,
+        "measured": 4.176601,
+        "model": 3.3248,
+        "ratio": 0.7960540161724811,
+        "within": true
+      }
+    },
+    "cores": {
+      "pass": true,
+      "rates": 4,
+      "worst": {
+        "container": "postgres",
+        "rateRps": 50,
+        "measured": 0.04435,
+        "model": 0.0134,
+        "error": -0.6978579481397971,
+        "within": true
+      }
+    },
+    "consistent": false
+  }
+}

@@ -166,3 +166,4 @@ what the repository shows.
 | [0122](0122-require-one-ci-result-and-a-green-run-before-a-release.md) | Require one CI result, and a green run before a release | Proposed | 2026-11-29 |
 | [0123](0123-make-the-repository-files-that-tests-read-their-inputs.md) | Make the repository files that tests read their inputs | Proposed | 2026-11-29 |
 | [0124](0124-hold-cis-change-rules-to-the-files-the-tests-read.md) | Hold CI's change rules to the files the tests read | Proposed | 2026-11-29 |
+| [0125](0125-check-the-model-against-its-own-calibration.md) | Check the model against its own calibration | Proposed | 2026-12-03 |

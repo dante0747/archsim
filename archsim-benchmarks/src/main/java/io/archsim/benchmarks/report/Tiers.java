@@ -12,6 +12,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
+import io.archsim.benchmarks.comparison.P95Tolerance;
 import io.archsim.benchmarks.values.PythonValues;
 
 /**
@@ -20,7 +21,7 @@ import io.archsim.benchmarks.values.PythonValues;
  * <ol>
  * <li>the median knee error within ±25%;</li>
  * <li>at or below the measured knee, every step's p95 within a factor of two or 3 ms of
- * the measured one, in at least two thirds of the runs;</li>
+ * the measured one ({@link P95Tolerance}), in at least two thirds of the runs;</li>
  * <li>no unstable step at or below the measured knee, in at least two thirds of the runs
  * (3a), and reproduced under the same protocol on a second machine (3b).</li>
  * </ol>
@@ -30,12 +31,6 @@ final class Tiers {
 
 	/** Criterion 1: the median knee error's largest magnitude. */
 	static final double KNEE_TOLERANCE = 0.25;
-
-	/** Criterion 2: how many times off a step's predicted p95 may be. */
-	static final double P95_FACTOR = 2.0;
-
-	/** Criterion 2: how far off a step's predicted p95 may be instead (ms). */
-	static final double P95_TOLERANCE_MS = 3.0;
 
 	/** Criteria 1, 2 and 3a need at least this many runs under the same conditions. */
 	static final int MIN_RUNS = 3;
@@ -50,40 +45,6 @@ final class Tiers {
 	private static final String RUNS = "runs";
 
 	private Tiers() {
-	}
-
-	/**
-	 * How many times too high or too low a predicted p95 is: 2 for both double and half
-	 * the measured one, infinite when one of them is zero and the other is not.
-	 * @param measured the measured p95
-	 * @param predicted the predicted p95
-	 * @return the factor
-	 */
-	static double p95Factor(double measured, double predicted) {
-		if (measured == predicted) {
-			return 1.0;
-		}
-		if (measured <= 0 || predicted <= 0) {
-			return Double.POSITIVE_INFINITY;
-		}
-		return Math.max(predicted / measured, measured / predicted);
-	}
-
-	/**
-	 * Criterion 2 for one step: the predicted p95 within a factor of two of the measured
-	 * one, or within 3 ms of it, whichever is wider. A prediction too low fails as surely
-	 * as one too high (ADR-0018).
-	 * @param measured the measured p95, or None
-	 * @param predicted the predicted p95, or None
-	 * @return whether it is within; not without both
-	 */
-	static boolean p95Within(JsonNode measured, JsonNode predicted) {
-		if (PythonValues.isNone(measured) || PythonValues.isNone(predicted)) {
-			return false;
-		}
-		double was = measured.doubleValue();
-		double model = predicted.doubleValue();
-		return Math.abs(model - was) <= P95_TOLERANCE_MS || p95Factor(was, model) <= P95_FACTOR;
 	}
 
 	/**

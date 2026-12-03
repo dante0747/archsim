@@ -17,6 +17,8 @@ public final class ResultCopies {
 
 	private static final String BASELINES = KeptRun.BASELINES + ".json";
 
+	private static final String CALIBRATION_CHECK = KeptRun.CALIBRATION_CHECK + ".json";
+
 	private ResultCopies() {
 	}
 
@@ -58,6 +60,17 @@ public final class ResultCopies {
 	 */
 	public static void copyWithoutBaselines(Path from, Path to) throws IOException {
 		copyWithout(BASELINES, from, to);
+	}
+
+	/**
+	 * Copies a folder of results without its calibration checks, which the test makes
+	 * again.
+	 * @param from the committed folder
+	 * @param to where the copy goes
+	 * @throws IOException when a file cannot be copied
+	 */
+	public static void copyWithoutCalibrationChecks(Path from, Path to) throws IOException {
+		copyWithout(CALIBRATION_CHECK, from, to);
 	}
 
 	private static void copyWithout(String name, Path from, Path to) throws IOException {

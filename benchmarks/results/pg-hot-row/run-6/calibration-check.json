@@ -1,0 +1,96 @@
+{
+  "experiment": "pg-hot-row",
+  "calibratedAt": "2026-10-30T21:58:50Z",
+  "kind": "calibration-check",
+  "how": "The model this run's predictions used, simulated again at each rate of its calibration staircase over a pass's window, against the median of the passes at that rate: k6's p50, p95 and success rate, and each container's busy cores. No measured load step is used.",
+  "inputs": "calibration.json's inputs as recorded, the ones predictions.json used, in the design today's harness builds from them",
+  "window": {
+    "warmupS": 5,
+    "measuredS": 30
+  },
+  "at": "2026-12-02T23:47:52Z",
+  "engineVersion": "1.6.4",
+  "provenance": {
+    "commit": "7a5c66b513433f9dc7b9f5d60ad883f122e86aa9",
+    "engineSources": "5bf6153030b958b61eb45b90ee6d93a6f60fa518ad6740e5234e488db3e4c918",
+    "javaBuild": "7402cc4f1b8f25bde7fa4430dae5fb87a4f2c397b89e1ba4027b663505a4adc6",
+    "harnessHash": "db4d235f9327de84214dc108bdc2dad97208f67c617406c9df880f108530ffb5",
+    "dirty": true,
+    "machineId": "i7-1165g7"
+  },
+  "objective": {
+    "p95Ms": 50.0,
+    "minSuccess": 0.99
+  },
+  "coresTolerance": {
+    "share": 0.25,
+    "floorCores": 0.1
+  },
+  "rates": [
+    {
+      "rateRps": 50,
+      "passes": 2,
+      "measured": {
+        "p50": 2.77336625,
+        "p95": 3.553693775,
+        "successRate": 1.0
+      },
+      "model": {
+        "p50": 1.9097,
+        "p95": 2.6216,
+        "successRate": 1.0
+      },
+      "error": {
+        "p50": -0.3114144228155946,
+        "p95": -0.2622887153522394
+      }
+    },
+    {
+      "rateRps": 221.0,
+      "passes": 3,
+      "measured": {
+        "p50": 1.81523,
+        "p95": 3.0353494999999997,
+        "successRate": 1.0
+      },
+      "model": {
+        "p50": 1.9097,
+        "p95": 2.6216,
+        "successRate": 1.0
+      },
+      "error": {
+        "p50": 0.05204299179718276,
+        "p95": -0.13631033263220588
+      }
+    }
+  ],
+  "checks": {
+    "objective": {
+      "pass": true,
+      "judgedAt": [
+        50,
+        221.0
+      ],
+      "missedAt": []
+    },
+    "clientNetwork": {
+      "pass": false,
+      "rateRps": 221.0,
+      "measuredP50": 1.8152,
+      "modelP50WithoutClientLatency": 1.9097,
+      "excess": 0.05206037902159544
+    },
+    "p95": {
+      "pass": true,
+      "worst": {
+        "rateRps": 50,
+        "measured": 3.553693775,
+        "model": 2.6216,
+        "ratio": 0.7377112846477606,
+        "within": true
+      }
+    },
+    "cores": null,
+    "consistent": false
+  }
+}

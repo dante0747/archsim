@@ -1,0 +1,162 @@
+{
+  "experiment": "python-cores",
+  "calibratedAt": "2026-11-21T05:46:12Z",
+  "kind": "calibration-check",
+  "how": "The model this run's predictions used, simulated again at each rate of its calibration staircase over a pass's window, against the median of the passes at that rate: k6's p50, p95 and success rate, and each container's busy cores. No measured load step is used.",
+  "inputs": "calibration.json's inputs as recorded, the ones predictions.json used, in the design today's harness builds from them",
+  "window": {
+    "warmupS": 5,
+    "measuredS": 30
+  },
+  "at": "2026-12-02T23:48:34Z",
+  "engineVersion": "1.6.4",
+  "provenance": {
+    "commit": "7a5c66b513433f9dc7b9f5d60ad883f122e86aa9",
+    "engineSources": "5bf6153030b958b61eb45b90ee6d93a6f60fa518ad6740e5234e488db3e4c918",
+    "javaBuild": "7402cc4f1b8f25bde7fa4430dae5fb87a4f2c397b89e1ba4027b663505a4adc6",
+    "harnessHash": "db4d235f9327de84214dc108bdc2dad97208f67c617406c9df880f108530ffb5",
+    "dirty": true,
+    "machineId": "i7-1165g7"
+  },
+  "objective": {
+    "p95Ms": 50.0,
+    "minSuccess": 0.99
+  },
+  "coresTolerance": {
+    "share": 0.25,
+    "floorCores": 0.1
+  },
+  "rates": [
+    {
+      "rateRps": 50,
+      "passes": 2,
+      "measured": {
+        "p50": 1.7758085000000001,
+        "p95": 4.6741915,
+        "successRate": 1.0,
+        "cores": {
+          "api-python-cores": 0.08610000000000001,
+          "postgres": 0.030900000000000004
+        }
+      },
+      "model": {
+        "p50": 2.1506,
+        "p95": 6.1429,
+        "successRate": 1.0,
+        "cores": {
+          "api-python-cores": 0.0894,
+          "postgres": 0.0074
+        }
+      },
+      "error": {
+        "p50": 0.21105400723107232,
+        "p95": 0.3142165869755229,
+        "cores": {
+          "api-python-cores": 0.038327526132403984,
+          "postgres": -0.7605177993527509
+        }
+      }
+    },
+    {
+      "rateRps": 758.0,
+      "passes": 2,
+      "measured": {
+        "p50": 0.9941445,
+        "p95": 2.6230115,
+        "successRate": 1.0,
+        "cores": {
+          "api-python-cores": 0.71895,
+          "postgres": 0.1338
+        }
+      },
+      "model": {
+        "p50": 1.5666,
+        "p95": 4.6556,
+        "successRate": 1.0,
+        "cores": {
+          "api-python-cores": 0.7758,
+          "postgres": 0.1214
+        }
+      },
+      "error": {
+        "p50": 0.5758272565004383,
+        "p95": 0.7749064386488582,
+        "cores": {
+          "api-python-cores": 0.0790736490715628,
+          "postgres": -0.09267563527653219
+        }
+      }
+    },
+    {
+      "rateRps": 1364.0,
+      "passes": 3,
+      "measured": {
+        "p50": 1.239226,
+        "p95": 5.499664,
+        "successRate": 1.0,
+        "cores": {
+          "api-python-cores": 1.3584,
+          "postgres": 0.2336
+        }
+      },
+      "model": {
+        "p50": 1.8355,
+        "p95": 5.5638,
+        "successRate": 1.0,
+        "cores": {
+          "api-python-cores": 1.411,
+          "postgres": 0.2364
+        }
+      },
+      "error": {
+        "p50": 0.48116647003855634,
+        "p95": 0.011661803339258458,
+        "cores": {
+          "api-python-cores": 0.03872202591283862,
+          "postgres": 0.011986301369863001
+        }
+      }
+    }
+  ],
+  "checks": {
+    "objective": {
+      "pass": true,
+      "judgedAt": [
+        50,
+        758.0,
+        1364.0
+      ],
+      "missedAt": []
+    },
+    "clientNetwork": {
+      "pass": false,
+      "rateRps": 1364.0,
+      "measuredP50": 1.2392,
+      "modelP50WithoutClientLatency": 1.8355,
+      "excess": 0.48119754680438975
+    },
+    "p95": {
+      "pass": true,
+      "worst": {
+        "rateRps": 758.0,
+        "measured": 2.6230115,
+        "model": 4.6556,
+        "ratio": 1.7749064386488582,
+        "within": true
+      }
+    },
+    "cores": {
+      "pass": true,
+      "rates": 3,
+      "worst": {
+        "container": "api-python-cores",
+        "rateRps": 758.0,
+        "measured": 0.71895,
+        "model": 0.7758,
+        "error": 0.0790736490715628,
+        "within": true
+      }
+    },
+    "consistent": false
+  }
+}

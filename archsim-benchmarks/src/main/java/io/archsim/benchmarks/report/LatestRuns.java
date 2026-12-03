@@ -3,7 +3,9 @@ package io.archsim.benchmarks.report;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -72,6 +74,22 @@ final class LatestRuns {
 	 */
 	static Optional<JsonNode> load(Path results, String experiment, String name) {
 		return ResultFiles.read(results.resolve(experiment).resolve(name + ".json"));
+	}
+
+	/**
+	 * A file of each experiment's latest run, for the runs that have it.
+	 * @param results the results folder
+	 * @param comparisons the latest runs' comparisons, which name their experiments
+	 * @param name the file's name, {@code baselines} for {@code baselines.json}
+	 * @return each experiment's file, in the comparisons' order
+	 */
+	static Map<String, JsonNode> loadEach(Path results, List<JsonNode> comparisons, String name) {
+		Map<String, JsonNode> files = new LinkedHashMap<>();
+		for (JsonNode comparison : comparisons) {
+			String experiment = comparison.get("experiment").stringValue();
+			load(results, experiment, name).ifPresent((file) -> files.put(experiment, file));
+		}
+		return files;
 	}
 
 }

@@ -1,0 +1,134 @@
+{
+  "experiment": "kafka",
+  "calibratedAt": "2026-10-30T23:00:02Z",
+  "kind": "calibration-check",
+  "how": "The model this run's predictions used, simulated again at each rate of its calibration staircase over a pass's window, against the median of the passes at that rate: k6's p50, p95 and success rate, and each container's busy cores. No measured load step is used.",
+  "inputs": "calibration.json's inputs as recorded, the ones predictions.json used, in the design today's harness builds from them",
+  "window": {
+    "warmupS": 5,
+    "measuredS": 30
+  },
+  "at": "2026-12-02T23:48:03Z",
+  "engineVersion": "1.6.4",
+  "provenance": {
+    "commit": "7a5c66b513433f9dc7b9f5d60ad883f122e86aa9",
+    "engineSources": "5bf6153030b958b61eb45b90ee6d93a6f60fa518ad6740e5234e488db3e4c918",
+    "javaBuild": "7402cc4f1b8f25bde7fa4430dae5fb87a4f2c397b89e1ba4027b663505a4adc6",
+    "harnessHash": "db4d235f9327de84214dc108bdc2dad97208f67c617406c9df880f108530ffb5",
+    "dirty": true,
+    "machineId": "i7-1165g7"
+  },
+  "objective": {
+    "p95Ms": 50.0,
+    "minSuccess": 0.99
+  },
+  "coresTolerance": {
+    "share": 0.25,
+    "floorCores": 0.1
+  },
+  "rates": [
+    {
+      "rateRps": 50,
+      "passes": 2,
+      "measured": {
+        "p50": 1.5144635,
+        "p95": 2.8157490000000003,
+        "successRate": 1.0
+      },
+      "model": {
+        "p50": 0.799,
+        "p95": 3.3248,
+        "successRate": 1.0
+      },
+      "error": {
+        "p50": -0.4724204313936915,
+        "p95": 0.18078706589259194
+      }
+    },
+    {
+      "rateRps": 243.0,
+      "passes": 2,
+      "measured": {
+        "p50": 0.7844855,
+        "p95": 2.4891957500000004,
+        "successRate": 1.0
+      },
+      "model": {
+        "p50": 0.799,
+        "p95": 3.3248,
+        "successRate": 1.0
+      },
+      "error": {
+        "p50": 0.018501935344885402,
+        "p95": 0.3356924621135159
+      }
+    },
+    {
+      "rateRps": 514.0,
+      "passes": 2,
+      "measured": {
+        "p50": 0.7454175000000001,
+        "p95": 2.7096675,
+        "successRate": 1.0
+      },
+      "model": {
+        "p50": 0.815,
+        "p95": 3.3248,
+        "successRate": 1.0
+      },
+      "error": {
+        "p50": 0.09334701694017095,
+        "p95": 0.22701401555725936
+      }
+    },
+    {
+      "rateRps": 726.0,
+      "passes": 3,
+      "measured": {
+        "p50": 0.740967,
+        "p95": 3.555875,
+        "successRate": 1.0
+      },
+      "model": {
+        "p50": 0.815,
+        "p95": 3.3248,
+        "successRate": 1.0
+      },
+      "error": {
+        "p50": 0.09991403125915176,
+        "p95": -0.06498400534326985
+      }
+    }
+  ],
+  "checks": {
+    "objective": {
+      "pass": true,
+      "judgedAt": [
+        50,
+        243.0,
+        514.0,
+        726.0
+      ],
+      "missedAt": []
+    },
+    "clientNetwork": {
+      "pass": false,
+      "rateRps": 726.0,
+      "measuredP50": 0.741,
+      "modelP50WithoutClientLatency": 0.815,
+      "excess": 0.09986504723346823
+    },
+    "p95": {
+      "pass": true,
+      "worst": {
+        "rateRps": 243.0,
+        "measured": 2.4891957500000004,
+        "model": 3.3248,
+        "ratio": 1.3356924621135158,
+        "within": true
+      }
+    },
+    "cores": null,
+    "consistent": false
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "experiment": "kafka",
+  "calibratedAt": "2026-11-04T13:27:44Z",
+  "kind": "calibration-check",
+  "how": "The model this run's predictions used, simulated again at each rate of its calibration staircase over a pass's window, against the median of the passes at that rate: k6's p50, p95 and success rate, and each container's busy cores. No measured load step is used.",
+  "inputs": "calibration.json's inputs as recorded, the ones predictions.json used, in the design today's harness builds from them",
+  "window": {
+    "warmupS": 5,
+    "measuredS": 30
+  },
+  "at": "2026-12-02T23:48:05Z",
+  "engineVersion": "1.6.4",
+  "provenance": {
+    "commit": "7a5c66b513433f9dc7b9f5d60ad883f122e86aa9",
+    "engineSources": "5bf6153030b958b61eb45b90ee6d93a6f60fa518ad6740e5234e488db3e4c918",
+    "javaBuild": "7402cc4f1b8f25bde7fa4430dae5fb87a4f2c397b89e1ba4027b663505a4adc6",
+    "harnessHash": "db4d235f9327de84214dc108bdc2dad97208f67c617406c9df880f108530ffb5",
+    "dirty": true,
+    "machineId": "i7-1165g7"
+  },
+  "objective": {
+    "p95Ms": 50.0,
+    "minSuccess": 0.99
+  },
+  "coresTolerance": {
+    "share": 0.25,
+    "floorCores": 0.1
+  },
+  "rates": [
+    {
+      "rateRps": 50,
+      "passes": 2,
+      "measured": {
+        "p50": 1.5136129999999999,
+        "p95": 2.4322255,
+        "successRate": 1.0,
+        "cores": {
+          "producer": 0.0716,
+          "consumer": 0.087,
+          "postgres": 0.0371,
+          "kafka": 0.12525
+        }
+      },
+      "model": {
+        "p50": 1.0754,
+        "p95": 2.2375,
+        "successRate": 1.0,
+        "cores": {
+          "producer": 0.0309,
+          "consumer": null,
+          "postgres": 0.0148,
+          "kafka": null
+        }
+      },
+      "error": {
+        "p50": -0.2895145588733712,
+        "p95": -0.08006062760216934,
+        "cores": {
+          "producer": -0.5684357541899442,
+          "consumer": null,
+          "postgres": -0.601078167115903,
+          "kafka": null
+        }
+      }
+    },
+    {
+      "rateRps": 406.0,
+      "passes": 3,
+      "measured": {
+        "p50": 0.788202,
+        "p95": 2.214043,
+        "successRate": 1.0,
+        "cores": {
+          "producer": 0.2339,
+          "consumer": 0.2949,
+          "postgres": 0.1347,
+          "kafka": 0.3295
+        }
+      },
+      "model": {
+        "p50": 0.9362,
+        "p95": 1.9869,
+        "successRate": 1.0,
+        "cores": {
+          "producer": 0.193,
+          "consumer": null,
+          "postgres": 0.1258,
+          "kafka": null
+        }
+      },
+      "error": {
+        "p50": 0.1877665877528858,
+        "p95": -0.10259195507946325,
+        "cores": {
+          "producer": -0.17486105173150915,
+          "consumer": null,
+          "postgres": -0.0660727542687453,
+          "kafka": null
+        }
+      }
+    }
+  ],
+  "checks": {
+    "objective": {
+      "pass": true,
+      "judgedAt": [
+        50,
+        406.0
+      ],
+      "missedAt": []
+    },
+    "clientNetwork": {
+      "pass": false,
+      "rateRps": 406.0,
+      "measuredP50": 0.7882,
+      "modelP50WithoutClientLatency": 0.9362,
+      "excess": 0.18776960162395334
+    },
+    "p95": {
+      "pass": true,
+      "worst": {
+        "rateRps": 406.0,
+        "measured": 2.214043,
+        "model": 1.9869,
+        "ratio": 0.8974080449205367,
+        "within": true
+      }
+    },
+    "cores": {
+      "pass": true,
+      "rates": 2,
+      "worst": {
+        "container": "producer",
+        "rateRps": 406.0,
+        "measured": 0.2339,
+        "model": 0.193,
+        "error": -0.17486105173150915,
+        "within": true
+      }
+    },
+    "consistent": false
+  }
+}

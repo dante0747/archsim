@@ -13,6 +13,7 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
 import io.archsim.benchmarks.comparison.Knees;
+import io.archsim.benchmarks.comparison.P95Tolerance;
 import io.archsim.benchmarks.docker.Cpusets;
 import io.archsim.benchmarks.experiments.Experiment;
 import io.archsim.benchmarks.results.KeptRun;
@@ -190,7 +191,7 @@ final class AccuracyExperiment {
 				if (PythonValues.isNone(row.get("error").get("p95"))) {
 					continue;
 				}
-				double factor = Tiers.p95Factor(row.get("measured").get("p95").doubleValue(),
+				double factor = P95Tolerance.factor(row.get("measured").get("p95").doubleValue(),
 						row.get("predicted").get("p95").doubleValue());
 				if (worst == null || factor > largest) {
 					worst = row;
