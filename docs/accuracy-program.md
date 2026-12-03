@@ -53,7 +53,7 @@ change (P4).
 | --- | --- | --- | --- | --- | --- | --- |
 | P1 | Calibration residuals and consistency checks | - | merged | `feat/calibration-consistency-check` | [#54](https://github.com/dante0747/archsim/pull/54) | `677e6314` |
 | P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | merged | `feat/mechanism-checks`, `feat/judge-model-change` | [#56](https://github.com/dante0747/archsim/pull/56), [#57](https://github.com/dante0747/archsim/pull/57) | `e2f00d8f`, `6e629aa4` |
-| P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | instruments in review; experiments next | `feat/tail-instruments` | - | - |
+| P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | instruments merged; decision rules in review; experiments next | `feat/tail-instruments`, `docs/tail-rules` | [#58](https://github.com/dante0747/archsim/pull/58) | `dbdf7a58` |
 | H3 | Third held-out set, registered and sealed | P3 | planned | - | - | - |
 | P4 | Host contention model fitted per part | H3, P3 | planned | - | - | - |
 | P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | planned | - | - | - |
@@ -191,6 +191,62 @@ P5 models. The perturbation check: at each of a tail-check's steps, the median o
 `k6Cores` at each step, linear between steps). A step outside it is reported, and its evidence is
 not used for H4.
 
+**The experiments' decision rules, fixed before they run.** This section was merged before the
+first `tail-check` of the second pull request ran: every file it writes is dated after the merge,
+and its provenance names a commit that contains these rules.
+
+- **What runs.** One `tail-check` of each of the five experiments P2 found reaching their knee by
+  another mechanism than the model's (java-mixed, go-mixed, chain, pg-mixed, python-wide), at the
+  default shares of each one's latest measured knee, on `main`'s harness. Nothing is tuned on
+  them, and no model change is judged by them: they are investigations, not runs.
+- **Each step's figures.** The median of its three repeats, with their spread (lowest to highest)
+  reported beside it. The echo ladder runs once at each load.
+- **Where the rules are judged.** At 0.9 of the knee, where P2 found the model's tail too thin, and
+  at the knee. A hypothesis is supported or refuted for an experiment when both points agree. When
+  they disagree, it reads as load-dependent, and each point's verdict is reported.
+
+With, at a step:
+- P: k6's p95;
+- W: k6's `waitingP95`;
+- B: k6's `blockedP95`;
+- E: the echo ladder's p95 at the same load;
+- H: the service's handler p95 (on chain, the gateway's: k6 calls it, and the API behind it is
+  one of its dependency calls);
+- G: the share of the 25 s its collector paused (`pauseMs` / 25,000);
+- M: Node's longest pause (G and M on chain are the gateway's alone: a repeat reads the
+  service k6 calls, and the API behind it shows only as the gateway's call to it);
+- Q: the share of the window the service's tasks waited for a CPU (on chain, each of its two
+  services': H2 is supported when either's is, and refuted when both are);
+- Qk: the same share for k6's tasks.
+
+| | Supported when | Refuted when |
+| --- | --- | --- |
+| H1 pauses | G ≥ 0.05 (enough of the time for a p95 request to meet a pause), or M ≥ P / 2 | G < 0.01, and M < P / 5 where known |
+| H2 run queue | Q ≥ 0.10, and higher than at half the knee | Q < 0.02 |
+| H3 before the handler | W − H − E ≥ P / 2 | W − H − E ≤ P / 10 |
+| H4 load generator | B ≥ P / 10, or Qk ≥ 0.05 | B < P / 50, Qk < 0.01, and k6 under 80% of its CPUs |
+| H5 testbed and HTTP stack | E ≥ P / 2 | E ≤ P / 10 |
+
+Anything else is inconclusive, and the page says so.
+
+- **Inside the handler.** When H ≥ P / 2, the tail is inside the handler, and the dependency
+  calls' p95s say which part holds it: a dependency (a PostgreSQL call, its pool's wait included)
+  or the handler's own work.
+- **What p95s cannot do.** p95s do not subtract. W − H − E estimates the time outside the handler,
+  and serves for magnitudes, not small differences. The service's timings span k6's warm-up as
+  well as its window. Java's and Python's handler timings include the framework's dispatch and
+  JSON, measured in a filter; Node's and Go's start at the handler function. "Before the handler"
+  covers a little less on Java and Python.
+- **The perturbation check comes first** (above). A step outside it is reported, and its evidence
+  is not used for H4. A step beyond the committed run's highest load cannot be checked; it is
+  reported as unchecked (pg-mixed's at 1.1 of its knee). k6's CPUs are the logical CPUs of its
+  cpuset in the experiment's committed run: four for java-mixed, go-mixed and pg-mixed, two for
+  chain and python-wide.
+- **What P5 models.** The mechanisms supported in at least one experiment. Each comes with the
+  part of that experiment's p95 at the knee it accounts for, where the figures give one: E / P
+  for H5, (W − H − E) / P for H3, and H / P inside the handler. H1, H2 and H4 come with their
+  figures.
+
 **Acceptance criteria.**
 
 | Criterion | Status |
@@ -198,6 +254,7 @@ not used for H4.
 | Each hypothesis has a measurement that can refute it | met by the instruments above |
 | The instruments change no committed figure and every older file still reads | met: new fields only in the repeats and calibration passes measured from now on; the model inputs keep their shape |
 | The instruments do not perturb what they measure | planned: k6's busy cores within 10% of the committed run's at the same loads (the perturbation check above) |
+| Decision rules fixed before the experiments | met: merged before the first `tail-check` ran |
 | Experiments on the stacks whose knee is not CPU's, with evidence per hypothesis | planned: the second pull request |
 | Conclusions name the mechanisms P5 models, with the share of the knee's p95 each explains | planned |
 
