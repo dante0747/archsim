@@ -42,7 +42,7 @@ is `./gradlew :archsim-engine:speed`'s, recorded before the first engine change 
 
 | # | Recommendation | Depends on | Status | Branch | Pull request | Merged as |
 | --- | --- | --- | --- | --- | --- | --- |
-| P1 | Calibration residuals and consistency checks | - | in review | `feat/calibration-consistency-check` | - | - |
+| P1 | Calibration residuals and consistency checks | - | merged | `feat/calibration-consistency-check` | [#54](https://github.com/dante0747/archsim/pull/54) | `677e6314` |
 | P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | planned | - | - | - |
 | P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | planned | - | - | - |
 | H3 | Third held-out set, registered and sealed | P3 | planned | - | - | - |
@@ -87,6 +87,11 @@ top pass. The simulator is unchanged.
 
 **Risks and limits.** The check of a kept run runs on today's engine, not the one that predicted
 it. Runs before protocol v6 have no CPU check; runs before v5 no file.
+
+**Landed** on 3 Dec 2026 as `677e6314` ([#54](https://github.com/dante0747/archsim/pull/54)), its
+tree identical to the head CI tested. The 95 check files were written before that commit existed;
+the pull request that follows it stamps them with it (only `at`, `commit`, `harnessHash` and
+`dirty` change), as `f0e61400` did for the baselines.
 
 ## P2 to P10, S1-S5
 
