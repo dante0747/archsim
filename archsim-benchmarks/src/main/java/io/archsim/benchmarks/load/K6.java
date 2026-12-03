@@ -6,6 +6,8 @@ import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
+import java.util.List;
 
 import tools.jackson.databind.JsonNode;
 
@@ -24,14 +26,32 @@ public final class K6 {
 
 	private final Path summaries;
 
+	private final boolean breakdown;
+
 	/**
-	 * k6 on a stack.
+	 * k6 on a stack, as a campaign runs it: without the breakdown of each request's time.
 	 * @param compose the stack's compose
 	 * @param summaries the folder k6's summaries land in ({@code results/.k6})
 	 */
 	public K6(Compose compose, Path summaries) {
+		this(compose, summaries, false);
+	}
+
+	private K6(Compose compose, Path summaries, boolean breakdown) {
 		this.compose = compose;
 		this.summaries = summaries;
+		this.breakdown = breakdown;
+	}
+
+	/**
+	 * The same k6, asked also for where each request's time went: how long it waited for
+	 * its response, and how long k6 held it before sending ({@code load.js}'s
+	 * {@code BREAKDOWN}). Its sub-metrics cost k6 some of its CPU, so an investigation
+	 * asks for them and a campaign does not (ADR-0127).
+	 * @return k6 with the breakdown
+	 */
+	public K6 withBreakdown() {
+		return new K6(this.compose, this.summaries, true);
 	}
 
 	/**
@@ -43,11 +63,17 @@ public final class K6 {
 	 */
 	public JsonNode run(Traffic traffic, Window window, String name) {
 		Path summary = prepare(name);
-		this.compose.output("--profile", "load", "run", "--rm", "-e", "TARGET=" + traffic.target(), "-e",
-				"MIX=" + traffic.mix(), "-e", "RATE=" + PythonFormat.format(traffic.rate(), "g"), "-e",
-				"WARMUP_S=" + window.warmup(), "-e", "DURATION_S=" + window.duration(), "-e", "KEYS=" + traffic.keys(),
-				"-e", "SKEW=" + PythonFormat.format(traffic.skew(), "g"), "-e", "TIMEOUT_MS=" + Protocol.TIMEOUT_MS,
-				"-e", "VUS=" + traffic.virtualUsers(), "-e", "OUT=" + name, "k6", "run", "-q", "/scripts/load.js");
+		List<String> command = new ArrayList<>(
+				List.of("--profile", "load", "run", "--rm", "-e", "TARGET=" + traffic.target(), "-e",
+						"MIX=" + traffic.mix(), "-e", "RATE=" + PythonFormat.format(traffic.rate(), "g"), "-e",
+						"WARMUP_S=" + window.warmup(), "-e", "DURATION_S=" + window.duration(), "-e",
+						"KEYS=" + traffic.keys(), "-e", "SKEW=" + PythonFormat.format(traffic.skew(), "g"), "-e",
+						"TIMEOUT_MS=" + Protocol.TIMEOUT_MS, "-e", "VUS=" + traffic.virtualUsers()));
+		if (this.breakdown) {
+			command.addAll(List.of("-e", "BREAKDOWN=1"));
+		}
+		command.addAll(List.of("-e", "OUT=" + name, "k6", "run", "-q", "/scripts/load.js"));
+		this.compose.output(command.toArray(String[]::new));
 		return ResultFiles.read(summary)
 			.orElseThrow(() -> new IllegalStateException("k6 wrote no summary to " + summary));
 	}

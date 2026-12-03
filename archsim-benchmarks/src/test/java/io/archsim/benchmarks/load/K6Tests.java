@@ -43,6 +43,20 @@ class K6Tests {
 					+ "-e VUS=550 -e OUT=step-pg-mixed-250-1 k6 run -q /scripts/load.js");
 	}
 
+	// an investigation's k6 asks for where each request's time went, at a cost to its own
+	// CPU
+	@Test
+	void run_aK6WithTheBreakdown_asksK6ForIt(@TempDir Path folder) {
+		FakeDocker docker = writingSummaries(folder);
+
+		new K6(compose(docker, folder), folder).withBreakdown()
+			.run(PG_MIXED, new K6.Window(5, 20), "step-pg-mixed-250-1");
+
+		assertThat(docker.commands()).singleElement()
+			.asString()
+			.endsWith(" -e VUS=550 -e BREAKDOWN=1 -e OUT=step-pg-mixed-250-1 k6 run -q /scripts/load.js");
+	}
+
 	@Test
 	void run_traffic_isTheSummaryK6Wrote(@TempDir Path folder) {
 		JsonNode summary = new K6(compose(writingSummaries(folder), folder), folder).run(PG_MIXED, new K6.Window(5, 20),

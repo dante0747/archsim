@@ -128,7 +128,7 @@ class TailCheckTests {
 	void run_aPlan_recordsItsFieldsInOrder(@TempDir Path results) throws IOException {
 		JsonNode check = checked(new FakeStack(results), results, new ArrayList<>());
 
-		assertThat(check.propertyNames()).containsExactly("experiment", "at", "how", "knee", "provenance",
+		assertThat(check.propertyNames()).containsExactly("experiment", "at", "how", "breakdown", "knee", "provenance",
 				"environment", "steps", "echo");
 	}
 
@@ -158,6 +158,31 @@ class TailCheckTests {
 
 		assertThat(ResultFiles.read(written).orElseThrow().at("/environment/images/service").stringValue())
 			.startsWith("eclipse-temurin:21-jre-alpine + Spring Boot");
+	}
+
+	// an investigation asks k6 where each request's time went, the echo ladder included
+	@Test
+	void run_aPlan_asksK6ForTheBreakdown(@TempDir Path results) throws IOException {
+		FakeStack stack = new FakeStack(results);
+
+		JsonNode check = checked(stack, results, new ArrayList<>());
+
+		assertThat(stack.docker().commands()).filteredOn((command) -> command.contains("MIX=health:1"))
+			.hasSize(5)
+			.allMatch((command) -> command.contains(" -e BREAKDOWN=1 "));
+		assertThat(check.get("breakdown").booleanValue()).isTrue();
+	}
+
+	// as a campaign measures: k6 without the breakdown's cost
+	@Test
+	void run_aPlanWithoutTheBreakdown_leavesItOut(@TempDir Path results) throws IOException {
+		FakeStack stack = new FakeStack(results);
+		TailCheck.Plan plan = plan(results).withoutBreakdown();
+
+		Path written = check(stack, new ArrayList<>()).run(results, plan, PROVENANCE);
+
+		assertThat(stack.docker().commands()).noneMatch((command) -> command.contains("BREAKDOWN"));
+		assertThat(ResultFiles.read(written).orElseThrow().get("breakdown").booleanValue()).isFalse();
 	}
 
 	// the CPUs k6 and each container had, as the stack was started with them

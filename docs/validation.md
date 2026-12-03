@@ -385,9 +385,10 @@ Five commands check the model and the machine rather than measure accuracy:
   `results/investigations/<time>-<experiment>-tail.json`, and refuses, before Docker starts, a
   held-out experiment with no comparison (sealed until its campaign has measured it), one whose
   latest comparison has no measured knee, and shares that give no load. Since 3 Dec 2026 every
-  campaign's repeat records the same instruments in `measured.json`, and every calibration pass k6's
-  breakdown and its containers' CPU pressure in `calibration.json`; the model inputs keep their
-  shape ([ADR-0127](adr/0127-record-where-a-requests-time-goes-in-every-measured-repeat.md)).
+  campaign's repeat records the same instruments in `measured.json`, but for k6's breakdown, which
+  costs k6 some of its CPU (`--no-breakdown` measures as a campaign does), and every calibration
+  pass its containers' CPU pressure in `calibration.json`
+  ([ADR-0127](adr/0127-record-where-a-requests-time-goes-in-every-measured-repeat.md)).
 - `envcheck` characterises the machine (about 8 minutes of Docker): which CPUs share a
   physical core inside Docker's VM, how much CPU the VM loses to steal, and the service's and
   PostgreSQL's CPU per request and p95 across 50 to 1,600 req/s, with k6 on the CPUs the runner
@@ -614,10 +615,11 @@ like ArchSim's clients). Every container is pinned to its own CPUs.
    they hold), the repeats in which k6 still dropped requests (`droppedRepeats`), and in each
    repeat k6's own busy cores through the window (`k6Cores`), since a load generator short of
    CPU measures its own queue. Since 3 Dec 2026 each repeat also records the share of that time
-   k6's tasks waited for a CPU (`k6CpuWaitShare`), where each request's time went in k6
-   (`waitingP95`, `waitingP99`, `blockedP95`, `connectingP95`), each container's CPU pressure
-   (`cpuWaitShare`, `cpuStallShare` in `resources`) and the service's own timings and
-   garbage-collection pauses (`server`), so that a run can show what set its tail
+   k6's tasks waited for a CPU (`k6CpuWaitShare`), each container's CPU pressure (`cpuWaitShare`,
+   `cpuStallShare` in `resources`) and the service's own timings and garbage-collection pauses
+   (`server`), so that a run can show what set its tail. Where each request's time went in k6
+   (`waitingP95`, `blockedP95`, `connectingP95`) is left to investigations (`tail-check`): it costs
+   k6 some of its CPU
    ([ADR-0127](adr/0127-record-where-a-requests-time-goes-in-every-measured-repeat.md)). The
    kept runs started each step with virtual users for 50 ms of
    arrivals and fifty more, and k6 added others one at a time, up to 3,000, while dropping

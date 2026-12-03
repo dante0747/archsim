@@ -53,7 +53,7 @@ change (P4).
 | --- | --- | --- | --- | --- | --- | --- |
 | P1 | Calibration residuals and consistency checks | - | merged | `feat/calibration-consistency-check` | [#54](https://github.com/dante0747/archsim/pull/54) | `677e6314` |
 | P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | merged | `feat/mechanism-checks`, `feat/judge-model-change` | [#56](https://github.com/dante0747/archsim/pull/56), [#57](https://github.com/dante0747/archsim/pull/57) | `e2f00d8f`, `6e629aa4` |
-| P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | evidence in review; the breakdown leaves the campaigns next (ADR-0127) | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image`, `docs/tail-evidence` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60), [#61](https://github.com/dante0747/archsim/pull/61) | `dbdf7a58`, `e2d5f567`, `b21b8e65`, `a1793535` |
+| P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | evidence merged; the breakdown leaves the campaigns (ADR-0127): in review | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image`, `docs/tail-evidence`, `feat/breakdown-in-investigations-only` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60), [#61](https://github.com/dante0747/archsim/pull/61), [#62](https://github.com/dante0747/archsim/pull/62) | `dbdf7a58`, `e2d5f567`, `b21b8e65`, `a1793535`, `a779dfd0` |
 | H3 | Third held-out set, registered and sealed | P3 | planned | - | - | - |
 | P4 | Host contention model fitted per part | H3, P3 | planned | - | - | - |
 | P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | planned | - | - | - |
@@ -265,8 +265,8 @@ CPU per request is higher than the committed runs' at 23, by a median of 8%, whe
 moved by a median of 3% (from −16% to +25%). Across days that is all the evidence gives: the
 breakdown's thresholds cost k6 roughly 5% of its CPU, and k6's CPU varies between days by more than
 10% at single steps. By the rules, H4's evidence at the 8 steps is not used. By ADR-0127 the check
-failed (at pg-mixed's knee, the highest load it reaches there), so the thresholds come out of the
-campaigns' k6 runs until their cost is measured head to head (the next pull request).
+failed (at pg-mixed's knee, the highest load it reaches there), so the thresholds left the
+campaigns' k6 runs: only `tail-check` asks for them now, until their cost is measured head to head.
 
 *The testbed moved.* Near the knee the p95 is steep: a few per cent of capacity moves it by an
 order of magnitude, and it does so between repeats of one step (java-mixed at 0.9 of its knee:
@@ -360,7 +360,7 @@ with the part of the p95 at the knee it accounts for where the figures give one.
 | --- | --- |
 | Each hypothesis has a measurement that can refute it | met by the instruments above |
 | The instruments change no committed figure and every older file still reads | met: new fields only in the repeats and calibration passes measured from now on; the model inputs keep their shape |
-| The instruments do not perturb what they measure | not met: the check failed at 8 of the 24 steps it reaches (k6's CPU per request a median 8% above the committed runs', the services' 3%); the breakdown's thresholds leave the campaigns until their cost is measured head to head (next pull request) |
+| The instruments do not perturb what they measure | not met: the check failed at 8 of the 24 steps it reaches (k6's CPU per request a median 8% above the committed runs', the services' 3%); applied: the breakdown's thresholds left the campaigns, and only `tail-check` asks for them (ADR-0127) |
 | Decision rules fixed before the experiments | met: merged (#59, 07:53 UTC) before the first `tail-check` ran (07:56), and not changed after |
 | Experiments on the stacks whose knee is not CPU's, with evidence per hypothesis | met: five `tail-check`s, the verdicts above |
 | Conclusions name the mechanisms P5 models, with the share of the knee's p95 each explains | met: above, with the instrument P5 needs first (PostgreSQL's own time) |

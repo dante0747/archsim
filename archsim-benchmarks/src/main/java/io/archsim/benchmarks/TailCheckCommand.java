@@ -39,6 +39,11 @@ final class TailCheckCommand implements Callable<Integer>, HarnessRules.JavaEngi
 					+ "(default: ${DEFAULT-VALUE})")
 	private List<Double> fractions = new ArrayList<>(TailCheck.FRACTIONS);
 
+	@Option(names = "--no-breakdown",
+			description = "measure as a campaign does, without k6's breakdown of each request's time and its cost "
+					+ "to k6's CPU")
+	private boolean noBreakdown;
+
 	private final HarnessSetup setup;
 
 	TailCheckCommand(HarnessSetup setup) {
@@ -62,7 +67,8 @@ final class TailCheckCommand implements Callable<Integer>, HarnessRules.JavaEngi
 		catch (IllegalArgumentException ex) {
 			throw new ParameterException(this.spec.commandLine(), ex.getMessage(), ex);
 		}
-		Path written = TailCheck.onDocker(this.setup.checkTools()).run(results, plan, this.setup.provenance().of());
+		Path written = TailCheck.onDocker(this.setup.checkTools())
+			.run(results, this.noBreakdown ? plan.withoutBreakdown() : plan, this.setup.provenance().of());
 		this.setup.log().line("wrote " + this.setup.layout().name(written));
 		return 0;
 	}

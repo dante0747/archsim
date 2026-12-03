@@ -55,13 +55,12 @@ CPUs.
 
 ## Decision Outcome
 
-Chosen option: (a), with pressure stall information and `/health`, because it puts the evidence
-in the runs the model is judged on, for the cost of a few counters per run.
+Chosen option: (a) for the pressure shares and the service's figures, with pressure stall
+information and `/health`, because it puts the evidence in the runs the model is judged on for
+the cost of a file or two per reading. For k6's breakdown, since 3 Dec 2026, (b): `tail-check`
+alone asks for it, behind a switch, after it failed the perturbation check below.
 
 Every measured repeat in `measured.json` records:
-- k6's breakdown of a request's time, from always-passing thresholds on tagged sub-metrics in
-  `load.js`: `waitingP95` and `waitingP99` (the response's wait: the server, the network and k6's
-  own delay in reading it), `blockedP95` and `connectingP95` (k6 before sending);
 - `k6CpuWaitShare`: the share of the middle of the window in which at least one of k6's tasks
   waited for a CPU, read with k6's CPU time in the same `cat`;
 - each container's `cpuWaitShare` and `cpuStallShare` in `resources`: the share of the window in
@@ -70,28 +69,40 @@ Every measured repeat in `measured.json` records:
   median, p95 and p99, and its collections and pause time. Both count from the repeat's reset,
   before k6's warm-up, so they span the warm-up as well.
 
-Calibration passes record k6's breakdown and the containers' shares in `calibration.json`. The
-model inputs keep their shape: the low-load reference copies k6's figures without the breakdown
-(`K6Measured.withoutBreakdown`). A kernel without pressure stall information gives no shares.
+Calibration passes record the containers' shares in `calibration.json`. A kernel without pressure
+stall information gives no shares.
 
-`tail-check <experiment>` measures an experiment's stack at shares of its latest measured knee
-as a campaign measures a step, then the echo ladder: k6 against `/health`, which does no work, at
-the same loads. It writes `results/investigations/` and refuses, before Docker starts, a held-out
-experiment with no comparison: it stays sealed until its campaign, on a frozen engine, has
-measured it.
+`tail-check <experiment>` measures an experiment's stack at shares of its latest measured knee as a
+campaign measures a step, then the echo ladder: k6 against `/health`, which does no work, at the
+same loads. It also asks k6 for its breakdown of a request's time, from always-passing thresholds on
+tagged sub-metrics in `load.js` (`BREAKDOWN=1`): `waitingP95` and `waitingP99` (the response's wait:
+the server, the network and k6's own delay in reading it), `blockedP95` and `connectingP95` (k6
+before sending). `--no-breakdown` leaves it out, as a campaign does, and the file says which
+(`breakdown`). The model inputs keep their shape either way: the low-load reference copies k6's
+figures without the breakdown (`K6Measured.withoutBreakdown`). It writes `results/investigations/`
+and refuses, before Docker starts, a held-out experiment with no comparison: it stays sealed until
+its campaign, on a frozen engine, has measured it.
 
 ### Consequences
 
-- Good, because each of H1 to H5 has a measurement that can refute it, and the third held-out set
-  records them at no extra Docker time.
+- Good, because each of H1 to H5 has a measurement that can refute it. The third held-out set
+  records the pressure shares and the service's figures at no extra Docker time; k6's breakdown,
+  and with it H3's W − H − E and H4's blocked time, comes from `tail-check` alone.
 - Good, because `StepAggregation` and `RepeatResources` are unchanged: every committed comparison
   stays byte for byte as it was, and re-derived model inputs are byte-identical.
-- Bad, because every k6 run now keeps three more tagged sub-metrics, and every reading of a
-  container reads one more file. Their effect on what is measured is not yet measured. A
-  perturbation check must pass before any evidence from these figures is used: k6's busy cores
-  at the highest loads within 10% of the committed runs' at the same loads. If it fails, the
-  thresholds come out of `load.js` until a cheaper way is found, and the runs measured meanwhile
-  say so.
+- Bad, because as first decided every k6 run kept three more tagged sub-metrics, and every
+  reading of a container reads one more file, at a cost to what is measured that was not yet
+  measured. A perturbation check had to pass before any evidence from these figures was used:
+  k6's busy cores at the highest loads within 10% of the committed runs' at the same loads. If it
+  failed, the thresholds would come out of `load.js` until a cheaper way was found, and the runs
+  measured meanwhile would say so.
+- **Applied on 3 Dec 2026.** The check failed in P3's experiments: k6's busy cores were more than
+  10% off the committed runs' at 8 of the 24 steps it reached, pg-mixed's knee among them, and
+  k6's CPU per request was a median 8% higher where the services' was 3%. So the thresholds left
+  the campaigns' k6 runs and their calibration passes: only `tail-check`, an investigation whose
+  file names its cost, still asks for them. They come back to the campaigns only if a
+  head-to-head measurement (the same stack, the same day, with and without them) shows their
+  cost within the budget. P3's five investigation files were measured with them, and say so.
 - Bad, because pressure stall information is measured inside Docker's VM: it sees the VM's
   scheduler, not Windows' scheduling of the VM's CPUs.
 - Neutral, because p95s do not subtract: the time outside the handler (k6's wait less the
@@ -100,11 +111,15 @@ measured it.
 
 ### Confirmation
 
-- Tests: `K6MeasuredTests` (the breakdown and its guards), `CgroupReadingTests` and `CgroupsTests`
-  (pressure, and kernels without it on both paths), `WindowResourcesTests`, `K6CpuTests`,
-  `ServerFiguresTests`, `MeasurementTests` (a repeat's fields in order), `ServiceInputsTests` and
-  `RecordedPartsTests` (the model inputs' shape), `TailCheckTests` and `TailCheckCommandTests`.
-- The perturbation check above, in P3's second pull request, before its evidence is used.
+- Tests: `K6MeasuredTests` (the breakdown and its guards), `K6Tests` (the campaigns' k6 command as
+  it was before the breakdown, which is sent only when asked), `CgroupReadingTests` and
+  `CgroupsTests` (pressure, and kernels without it on both paths), `WindowResourcesTests`,
+  `K6CpuTests`, `ServerFiguresTests`, `MeasurementTests` (a repeat's fields in order),
+  `ServiceInputsTests` and `RecordedPartsTests` (the model inputs' shape), `TailCheckTests` and
+  `TailCheckCommandTests` (an investigation's every k6 run asks for the breakdown, and
+  `--no-breakdown` none).
+- The perturbation check ran on 3 Dec 2026, in P3's second pull request. It failed, and its
+  consequence is applied (above).
 
 ## Pros and Cons of the Options
 
