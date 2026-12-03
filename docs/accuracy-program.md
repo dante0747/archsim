@@ -53,7 +53,7 @@ change (P4).
 | --- | --- | --- | --- | --- | --- | --- |
 | P1 | Calibration residuals and consistency checks | - | merged | `feat/calibration-consistency-check` | [#54](https://github.com/dante0747/archsim/pull/54) | `677e6314` |
 | P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | merged | `feat/mechanism-checks`, `feat/judge-model-change` | [#56](https://github.com/dante0747/archsim/pull/56), [#57](https://github.com/dante0747/archsim/pull/57) | `e2f00d8f`, `6e629aa4` |
-| P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | instruments, decision rules and the held-out fix merged; all five experiments checked; the service image's fix in review; evidence next | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60) | `dbdf7a58`, `e2d5f567`, `b21b8e65` |
+| P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | evidence in review; the breakdown leaves the campaigns next (ADR-0127) | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image`, `docs/tail-evidence` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60), [#61](https://github.com/dante0747/archsim/pull/61) | `dbdf7a58`, `e2d5f567`, `b21b8e65`, `a1793535` |
 | H3 | Third held-out set, registered and sealed | P3 | planned | - | - | - |
 | P4 | Host contention model fitted per part | H3, P3 | planned | - | - | - |
 | P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | planned | - | - | - |
@@ -247,16 +247,123 @@ Anything else is inconclusive, and the page says so.
   for H5, (W − H − E) / P for H3, and H / P inside the handler. H1, H2 and H4 come with their
   figures.
 
+**Results (second pull request).** One `tail-check` of each experiment, on `main`'s harness:
+pg-mixed at `e2d5f567` (3 Dec 2026, 07:56 UTC), java-mixed, go-mixed, chain and python-wide at
+`b21b8e65` (17:57 to 18:46 UTC), every file `dirty: false`. The first attempt refused the four
+held-out experiments, spent though they are; #60 fixed that, and pg-mixed's run, made before it,
+stands as its one check. Each took 11 to 12 minutes. The files are in
+`benchmarks/results/investigations/`. Their environment block names Node.js's image as the
+service's whatever the experiment, and records no cpusets (#61 fixes both for later files): the
+stacks ran their own services, on the cpusets `compose.yaml` and `stacks.json` declare, the
+committed runs' (no `BENCH_CPUS_*` variable was set).
+
+*The perturbation check* (each step's k6 busy cores against the committed run's at the same load):
+16 of the 24 steps it can reach are within 10%, 8 are not (pg-mixed at 0.9 and the knee, +24% and
++26%; java-mixed at 0.75 and 0.9, −13% and +14%; chain at 0.5, 0.75 and 0.9, +41%, +14% and +13%;
+python-wide at 0.75, +13%); pg-mixed at 1.1 is beyond its committed run's loads. Over the 24, k6's
+CPU per request is higher than the committed runs' at 23, by a median of 8%, where the services'
+moved by a median of 3% (from −16% to +25%). Across days that is all the evidence gives: the
+breakdown's thresholds cost k6 roughly 5% of its CPU, and k6's CPU varies between days by more than
+10% at single steps. By the rules, H4's evidence at the 8 steps is not used. By ADR-0127 the check
+failed (at pg-mixed's knee, the highest load it reaches there), so the thresholds come out of the
+campaigns' k6 runs until their cost is measured head to head (the next pull request).
+
+*The testbed moved.* Near the knee the p95 is steep: a few per cent of capacity moves it by an
+order of magnitude, and it does so between repeats of one step (java-mixed at 0.9 of its knee:
+25 to 493 ms). Against the committed runs of 23 Nov:
+- pg-mixed's service needs 15% to 18% more CPU per request above 0.75 of the knee (PostgreSQL 22%
+  to 29% more), so its one CPU fills before the committed knee: today's lies between 3,700 and
+  4,440 req/s, within the 2,875 to 4,934 its kept runs have measured;
+- java-mixed and go-mixed need the same CPU per request (within a few per cent), yet their p95 at
+  0.9 of the knee is 159 and 37 ms against 7.3 and 7.9: the extra time is waiting, not work;
+- chain's p95 at its knee is the committed one (50.6 ms against 50.1); python-wide's is near it at
+  0.9 of the knee (19 against 16 ms) and higher at the knee (81 against 50).
+
+*Verdicts by the rules* (supported or refuted at both 0.9 of the knee and the knee; otherwise
+load-dependent, with each point's verdict):
+
+| | H1 pauses | H2 run queue | H3 before the handler | H4 load generator | H5 testbed and HTTP stack |
+| --- | --- | --- | --- | --- | --- |
+| pg-mixed | 0.9 refuted, knee inconclusive | inconclusive | 0.9 inconclusive, knee refuted | not used (perturbation) | refuted |
+| java-mixed | refuted | **supported** | **supported** | 0.9 not used, knee **supported** | refuted |
+| go-mixed | refuted | **supported** | inconclusive | 0.9 inconclusive, knee **supported** | refuted |
+| chain | 0.9 inconclusive, knee refuted | inconclusive | 0.9 refuted, knee **supported** | 0.9 not used, knee **supported** | refuted |
+| python-wide | refuted | **supported** | 0.9 **supported**, knee refuted | **supported** | 0.9 inconclusive, knee **supported** |
+
+*What the figures say* (medians of three repeats at 0.9 of the knee and at the knee):
+- **The run queue (java-mixed, go-mixed, python-wide).** The service's tasks wait for a CPU
+  34% and 50% of the window on java-mixed, 24% and 26% on go-mixed, 41% and 53% on python-wide,
+  with its busy cores at 61% to 72%, 55% to 57% and 73% to 78% of its CPUs; at half the knee
+  they wait 8%, 9% and 13%. On the single-CPU Node.js services (pg-mixed, chain) they wait 2% to
+  4% at every load.
+- **Before the handler (java-mixed, chain, python-wide; go-mixed just short).** k6's wait less
+  the handler's time and the echo's floor is 70% and 55% of the p95 on java-mixed, 45% and 49% on
+  go-mixed (the threshold is half), 64% of it at chain's knee and 50% at 0.9 of python-wide's.
+  Inside the handler, java-mixed's database calls hold 17 to 50 ms at the p95, which suggests the
+  requests wait first for a thread or a connection the database calls keep, the CPU's run queue
+  growing with them; the pools' waits are not recorded yet, so that is an inference.
+- **Inside the handler (pg-mixed, chain at 0.9).** The time is in the PostgreSQL calls (pg-mixed:
+  their p95 60 and 285 ms; the handler's own work 0.01 ms), with the service's one CPU at 87%
+  and 99%. One repeat in three at half the knee and at 0.75 has a stall in those calls with
+  nothing full (their p95 289 and 30 ms). The repeats record no PostgreSQL-side time, so a stall
+  in PostgreSQL cannot yet be told from a wait for a connection or for the event loop.
+- **The load generator.** At the knee k6's tasks wait for a CPU 6% to 8% of the window on
+  java-mixed, go-mixed and chain, and 19% to 22% on python-wide, where k6 has two CPUs and is
+  also blocked before sending (its p95 5 ms of 19 at 0.9, 15 ms of 81 at the knee): part of the
+  tail measured there is k6's own.
+- **python-wide's HTTP stack.** gunicorn's sync workers take a new connection for every request.
+  At the knee k6's time connecting reaches 106 ms (p95) in the echo ladder, whose p95 is 76 ms
+  and which drops requests from 2,221 req/s up: the floor there is the connection setup.
+- **Pauses** are no mechanism here: at most 1.4% of the time, Node.js's longest 8 to 15 ms.
+
+**Conclusions,** as the rules frame them: each mechanism supported in at least one experiment,
+with the part of the p95 at the knee it accounts for where the figures give one.
+- **H2, the run queue** (java-mixed, go-mixed, python-wide): at the knee the service's tasks wait
+  for a CPU 50%, 26% and 53% of the window, with its busy cores at 72%, 57% and 78% of its CPUs.
+- **H3, before the handler** (java-mixed at both loads, chain at its knee, python-wide at 0.9):
+  55% of java-mixed's p95 at the knee (70% at 0.9), 64% of chain's, 50% of python-wide's at 0.9;
+  go-mixed's 49% falls just short of the half the rule asks.
+- **H4, the load generator** (python-wide at both loads; java-mixed, go-mixed and chain at the
+  knee): k6's tasks wait for a CPU 6% to 8% of the window, and 19% to 22% on python-wide, where
+  k6 is also blocked before sending.
+- **H5, the testbed and HTTP stack** (python-wide at its knee): 94% of the p95, the echo's, set by
+  a new connection for every request.
+- **Inside the handler** (pg-mixed): 94% of the p95 at the knee (84% at 0.9), in the PostgreSQL
+  calls.
+- **H1, pauses**: supported nowhere.
+
+**What P5 takes from it.**
+- **Waiting ahead of the handler grows with load well before the CPUs fill** (H2 and H3
+  together): for a CPU, a thread or a connection. A CPU queue alone at that load waits about a
+  request's CPU time on average (an estimate for two CPUs at 72% busy: some 0.3 ms on java-mixed
+  at its knee); the stacks wait tens of milliseconds. P5 models the threads and pools a request
+  waits for before its handler runs, and the CPU's run queue as their threads see it.
+- **A server that takes a connection per request** (python-wide's gunicorn sync workers) pays
+  its setup in every request: a cost the design can name.
+- **pg-mixed's tail is in its database calls.** Before modelling it, each repeat should record
+  PostgreSQL's own time (its statements' time and its checkpoints, as calibration passes already
+  read them), to split the calls' time into PostgreSQL's and the wait for it, and the pools'
+  waits. That instrument comes first in P5.
+- **Not for the model:** the load generator's own delay (H4) is the testbed's. It is part of the
+  tail measured at the knee of four stacks, and on python-wide large enough (k6 waiting 22% of
+  the time, its sends held 15 ms at the p95) to ask how much of its measured knee is the stack's.
+  That is P9's case (the load generator on its own machine); until then python-wide's knee is read
+  with it.
+- **For every check:** a comparison at fixed shares of a knee measured on another day lands in
+  another regime when the knee has moved, and near a knee the p95 varies by an order of magnitude
+  between repeats. A model change is judged on runs paired within a campaign (ADR-0126), never
+  across days.
+
 **Acceptance criteria.**
 
 | Criterion | Status |
 | --- | --- |
 | Each hypothesis has a measurement that can refute it | met by the instruments above |
 | The instruments change no committed figure and every older file still reads | met: new fields only in the repeats and calibration passes measured from now on; the model inputs keep their shape |
-| The instruments do not perturb what they measure | planned: k6's busy cores within 10% of the committed run's at the same loads (the perturbation check above) |
-| Decision rules fixed before the experiments | met: merged before the first `tail-check` ran |
-| Experiments on the stacks whose knee is not CPU's, with evidence per hypothesis | planned: the second pull request |
-| Conclusions name the mechanisms P5 models, with the share of the knee's p95 each explains | planned |
+| The instruments do not perturb what they measure | not met: the check failed at 8 of the 24 steps it reaches (k6's CPU per request a median 8% above the committed runs', the services' 3%); the breakdown's thresholds leave the campaigns until their cost is measured head to head (next pull request) |
+| Decision rules fixed before the experiments | met: merged (#59, 07:53 UTC) before the first `tail-check` ran (07:56), and not changed after |
+| Experiments on the stacks whose knee is not CPU's, with evidence per hypothesis | met: five `tail-check`s, the verdicts above |
+| Conclusions name the mechanisms P5 models, with the share of the knee's p95 each explains | met: above, with the instrument P5 needs first (PostgreSQL's own time) |
 
 ## P4 to P10, S1-S5
 
