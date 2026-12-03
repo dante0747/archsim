@@ -25,7 +25,8 @@ import io.archsim.engine.numeric.PythonRound;
  * before its end, on a thread of its own beside the run. The window is counted from the
  * load's start ({@link LoadStart}), not from the container's: k6 starts its virtual users
  * first. A load generator short of CPU sends late and measures its own queue, so each
- * measured window keeps what k6 used.
+ * measured window keeps what k6 used and, where the kernel has pressure stall
+ * information, how long its tasks waited for a CPU.
  */
 public final class K6Cpu implements AutoCloseable {
 
@@ -82,6 +83,16 @@ public final class K6Cpu implements AutoCloseable {
 	}
 
 	/**
+	 * The share of the same time in which at least one of k6's tasks waited for a CPU,
+	 * once the watch ended: the delay k6's own run queue added to what it measured.
+	 * @return the share; empty when the cores are, or when the kernel has no pressure
+	 * stall information
+	 */
+	public Optional<Double> waitShare() {
+		return Optional.ofNullable(this.reading.waitShare);
+	}
+
+	/**
 	 * Ends the watch at its next wait: for k6's container, for the load to start, or
 	 * between its readings.
 	 */
@@ -108,13 +119,16 @@ public final class K6Cpu implements AutoCloseable {
 	}
 
 	/**
-	 * What the watch read: k6's busy cores, once read.
+	 * What the watch read: k6's busy cores and the share of the time its tasks waited for
+	 * a CPU, once read.
 	 */
 	private static final class Reading {
 
 		private final CountDownLatch stopped = new CountDownLatch(1);
 
 		private volatile @Nullable Double cores;
+
+		private volatile @Nullable Double waitShare;
 
 		void observe(Instruments stack, K6.Window window) {
 			Ticker ticker = stack.ticker();
@@ -131,14 +145,15 @@ public final class K6Cpu implements AutoCloseable {
 				return;
 			}
 			double start = ticker.now();
-			Optional<Long> before = usage(stack.compose(), container.get());
+			CgroupReading before = read(stack.compose(), container.get());
 			if (ticker.awaitStop(this.stopped, Math.max(SHORTEST_S, window.duration() - 2 * MARGIN_S))) {
 				return;
 			}
 			double end = ticker.now();
-			Optional<Long> after = usage(stack.compose(), container.get());
-			if (before.isPresent() && after.isPresent() && end > start) {
-				this.cores = PythonRound.round((after.get() - before.get()) / MICROSECONDS / (end - start), DECIMALS);
+			CgroupReading after = read(stack.compose(), container.get());
+			if (end > start) {
+				this.cores = perSecond(before.usageUsec(), after.usageUsec(), end - start);
+				this.waitShare = perSecond(before.cpuWaitUsec(), after.cpuWaitUsec(), end - start);
 			}
 		}
 
@@ -158,9 +173,21 @@ public final class K6Cpu implements AutoCloseable {
 			return Optional.empty();
 		}
 
-		private static Optional<Long> usage(Compose compose, String container) {
-			String stat = compose.docker("exec", container, "cat", "/sys/fs/cgroup/cpu.stat").output();
-			return Optional.ofNullable(CgroupReading.of(0, stat).usageUsec());
+		// k6's CPU time and how long its tasks waited for a CPU: cat prints the counters
+		// even when the kernel has no cpu.pressure
+		private static CgroupReading read(Compose compose, String container) {
+			return CgroupReading.of(0,
+					compose.docker("exec", container, "cat", "/sys/fs/cgroup/cpu.stat", "/sys/fs/cgroup/cpu.pressure")
+						.output());
+		}
+
+		// the seconds a counter of microseconds rose by in each second between two
+		// readings; none when either lacks it
+		private static @Nullable Double perSecond(@Nullable Long before, @Nullable Long after, double seconds) {
+			if (before == null || after == null) {
+				return null;
+			}
+			return PythonRound.round((after - before) / MICROSECONDS / seconds, DECIMALS);
 		}
 
 	}

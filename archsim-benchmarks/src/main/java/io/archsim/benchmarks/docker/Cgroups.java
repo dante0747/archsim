@@ -20,9 +20,12 @@ import java.util.stream.Stream;
  */
 public final class Cgroups {
 
-	private static final List<String> FILES = List.of("cpu.stat", "memory.stat", "memory.current");
-
 	private static final String CPU_STAT = "cpu.stat";
+
+	private static final List<String> COUNTERS = List.of(CPU_STAT, "memory.stat", "memory.current");
+
+	// pressure stall information, which a kernel may lack: read when it can be
+	private static final String PRESSURE = "cpu.pressure";
 
 	private final Compose compose;
 
@@ -52,15 +55,18 @@ public final class Cgroups {
 	}
 
 	/**
-	 * A container's CPU and memory counters now.
+	 * A container's CPU, memory and CPU pressure counters now.
 	 * @param container the container's id
 	 * @return its reading, timed halfway through it
 	 */
 	public CgroupReading read(String container) {
 		double start = this.ticker.now();
 		String text = hostFolder(container).map(Cgroups::hostText).orElseGet(() -> {
+			// cat prints the files it can read, so a missing or unreadable pressure file
+			// leaves the counters
 			List<String> command = new ArrayList<>(List.of("exec", container, "cat"));
-			FILES.forEach((file) -> command.add("/sys/fs/cgroup/" + file));
+			Stream.concat(COUNTERS.stream(), Stream.of(PRESSURE))
+				.forEach((file) -> command.add("/sys/fs/cgroup/" + file));
 			return this.compose.docker(command.toArray(String[]::new)).output();
 		});
 		return CgroupReading.of((start + this.ticker.now()) / 2, text);
@@ -100,13 +106,25 @@ public final class Cgroups {
 
 	private static String hostText(Path folder) {
 		List<String> texts = new ArrayList<>();
-		for (String file : FILES) {
+		for (String file : COUNTERS) {
 			Path path = folder.resolve(file);
 			if (Files.isRegularFile(path)) {
 				texts.add(text(path));
 			}
 		}
+		pressureText(folder).ifPresent(texts::add);
 		return String.join("\n", texts);
+	}
+
+	// a kernel without pressure stall information has no cpu.pressure, or one whose every
+	// read fails (EOPNOTSUPP, when it was booted with psi=0): the reading goes without it
+	private static Optional<String> pressureText(Path folder) {
+		try {
+			return Optional.of(Files.readString(folder.resolve(PRESSURE), StandardCharsets.UTF_8));
+		}
+		catch (IOException ex) {
+			return Optional.empty();
+		}
 	}
 
 	private static String text(Path path) {

@@ -124,7 +124,7 @@ class DockerPassesTests {
 	// why
 	@Test
 	void run_aSamplerThatFailed_saysWhy(@TempDir Path folder) {
-		DockerPasses passes = passes(folder, (command) -> command.endsWith("/sys/fs/cgroup/memory.current"), "");
+		DockerPasses passes = passes(folder, (command) -> command.contains("/sys/fs/cgroup/memory.current"), "");
 
 		passes.run(PG_MIXED, PG_MIXED.mix(), PythonValues.integer(400), "up 2");
 
@@ -134,7 +134,7 @@ class DockerPassesTests {
 
 	@Test
 	void run_aSamplerThatFailed_recordsThePassWithoutItsResources(@TempDir Path folder) {
-		DockerPasses passes = passes(folder, (command) -> command.endsWith("/sys/fs/cgroup/memory.current"), "");
+		DockerPasses passes = passes(folder, (command) -> command.contains("/sys/fs/cgroup/memory.current"), "");
 
 		JsonNode entry = passes.run(PG_MIXED, PG_MIXED.mix(), PythonValues.integer(400), "up 2");
 

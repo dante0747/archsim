@@ -30,10 +30,12 @@ import io.archsim.model.text.PythonText;
 
 /**
  * A step of the load ladder measured on the running stack: three repeats of k6's 5 s
- * warm-up and 20 s window, each container's CPU and memory and k6's own CPU read through
- * the window, the cache's hit ratio or Kafka's queue, and the stack drained before the
- * next repeat. The step keeps how many virtual users k6 held ready, and in how many of
- * its repeats k6 had none free and dropped requests.
+ * warm-up and 20 s window, each container's CPU, memory and CPU pressure and k6's own CPU
+ * and CPU pressure read through the window, where each request's time went in k6, the
+ * service's own timings and garbage-collection pauses, the cache's hit ratio or Kafka's
+ * queue, and the stack drained before the next repeat. The step keeps how many virtual
+ * users k6 held ready, and in how many of its repeats k6 had none free and dropped
+ * requests.
  */
 public final class Measurement {
 
@@ -41,10 +43,10 @@ public final class Measurement {
 	 * A thread of its own for each watch of a repeat: the containers' sampler and k6's
 	 * CPU.
 	 */
-	static final Executor OWN_THREADS = (task) -> Thread.ofPlatform().daemon().name("repeat-watch").start(task);
+	public static final Executor OWN_THREADS = (task) -> Thread.ofPlatform().daemon().name("repeat-watch").start(task);
 
 	/** Repeats of each step. */
-	static final int REPEATS = 3;
+	public static final int REPEATS = 3;
 
 	/** Seconds between repeats. */
 	private static final double PAUSE_S = 3;
@@ -148,8 +150,10 @@ public final class Measurement {
 		row.setAll(K6Measured.of(summary, Protocol.DURATION_S));
 		JsonNode service = this.stack.services().get(ServiceHttp.API + "/stats");
 		row.set("serviceCpuMsPerRequest", service.get("cpuMsPerRequest"));
+		ServerFigures.of(service).ifPresent((server) -> row.set("server", server));
 		row.set("containerCpuShare", shares(services, cpuBefore, this.stack.cgroups().usageUsec(services), elapsed));
 		k6Cpu.cores().ifPresent((cores) -> row.put("k6Cores", cores));
+		k6Cpu.waitShare().ifPresent((share) -> row.put("k6CpuWaitShare", share));
 		sampler.result().ifPresent((resources) -> row.set("resources", resources));
 		new StepAfterwards(experiment, service, consumerBefore).record(row);
 		return finish(row);

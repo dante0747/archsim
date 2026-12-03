@@ -36,6 +36,26 @@ class K6CpuTests {
 		assertThat(watched(docker, ticker, folder).cores()).contains(0.5);
 	}
 
+	// k6's tasks waiting for a CPU a tenth of the time: what its own run queue added
+	@Test
+	void waitShare_k6sContainer_isTheShareOfTheMiddleOfTheRunItsTasksWaited(@TempDir Path folder) {
+		FakeTicker ticker = new FakeTicker(0);
+		FakeDocker docker = new FakeDocker((command) -> FakeDocker
+			.printing(command.contains(" ps -q ") ? "k6-run-id\n" : "usage_usec 0\n" + pressure(command, ticker)));
+
+		assertThat(watched(docker, ticker, folder).waitShare()).contains(0.1);
+	}
+
+	// a kernel without pressure stall information
+	@Test
+	void waitShare_aContainerWithoutCpuPressure_isNone(@TempDir Path folder) {
+		FakeTicker ticker = new FakeTicker(0);
+		FakeDocker docker = new FakeDocker((command) -> FakeDocker.printing(
+				command.contains(" ps -q ") ? "k6-run-id\n" : "usage_usec " + (long) (ticker.now() * 500_000) + "\n"));
+
+		assertThat(watched(docker, ticker, folder).waitShare()).isEmpty();
+	}
+
 	// k6 never started within 10 s
 	@Test
 	void cores_noContainer_isNone(@TempDir Path folder) {
@@ -97,6 +117,12 @@ class K6CpuTests {
 			readAt.add(ticker.now());
 			return FakeDocker.printing("usage_usec 0\n");
 		});
+	}
+
+	// cpu.pressure's line when the command reads it: tasks waiting 100 ms a second
+	private static String pressure(String command, FakeTicker ticker) {
+		return command.endsWith("/sys/fs/cgroup/cpu.pressure")
+				? "some avg10=0.00 avg60=0.00 avg300=0.00 total=" + (long) (ticker.now() * 100_000) + "\n" : "";
 	}
 
 	private static K6Cpu watched(FakeDocker docker, FakeTicker ticker, Path folder) {

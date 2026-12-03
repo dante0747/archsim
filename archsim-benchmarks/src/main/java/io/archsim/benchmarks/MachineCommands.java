@@ -3,8 +3,9 @@ package io.archsim.benchmarks;
 import picocli.CommandLine;
 
 /**
- * The machine's checks' commands, {@code envcheck} and {@code contention}, which write
- * under {@code results/envcheck}.
+ * The machine's checks' commands: {@code envcheck} and {@code contention}, which write
+ * under {@code results/envcheck}, and {@code tail-check}, which writes under
+ * {@code results/investigations}.
  */
 final class MachineCommands {
 
@@ -18,7 +19,9 @@ final class MachineCommands {
 	 * @return the command line
 	 */
 	static CommandLine addTo(CommandLine commandLine, HarnessSetup setup) {
-		return commandLine.addSubcommand(new EnvcheckCommand(setup)).addSubcommand(new ContentionCommand(setup));
+		return commandLine.addSubcommand(new EnvcheckCommand(setup))
+			.addSubcommand(new ContentionCommand(setup))
+			.addSubcommand(new TailCheckCommand(setup));
 	}
 
 }

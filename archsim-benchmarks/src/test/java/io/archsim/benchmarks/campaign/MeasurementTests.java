@@ -65,12 +65,21 @@ class MeasurementTests {
 
 	// measured.json's bytes depend on it
 	@Test
-	void step_aRepeat_recordsItsFieldsInRunPysOrder(@TempDir Path folder) {
+	void step_aRepeat_recordsItsFieldsInOrder(@TempDir Path folder) {
 		ObjectNode step = measured(folder, new Stack(3, "0", "{}"), "pg-mixed");
 
 		assertThat(step.at("/runs/0").propertyNames()).containsExactly("offeredRps", "p50", "p95", "p99", "mean",
 				"sent", "dropped", "failed", "succeeded", "successRate", "throughputRps", "serviceCpuMsPerRequest",
-				"containerCpuShare", "k6Cores", "resources", "drain", "at");
+				"server", "containerCpuShare", "k6Cores", "k6CpuWaitShare", "resources", "drain", "at");
+	}
+
+	// the service's own view beside k6's: where the time went, and its collector's pauses
+	@Test
+	void step_aRepeat_recordsTheServicesOwnTimingsAndPauses(@TempDir Path folder) {
+		ObjectNode step = measured(folder, new Stack(3, "0", "{}"), "pg-mixed");
+
+		assertThat(step.at("/runs/0/server/timings/handler/p95").doubleValue()).isEqualTo(2.4);
+		assertThat(step.at("/runs/0/server/gc/pauseMs").doubleValue()).isEqualTo(1.5);
 	}
 
 	// k6's container, its counter rising a millisecond a second like the others'
@@ -79,6 +88,14 @@ class MeasurementTests {
 		ObjectNode step = measured(folder, new Stack(3, "0", "{}"), "pg-mixed");
 
 		assertThat(step.at("/runs/0/k6Cores").doubleValue()).isEqualTo(0.001);
+	}
+
+	// k6's tasks waiting for a CPU 50 ms a second, like every container's
+	@Test
+	void step_aRepeat_recordsHowLongK6sTasksWaitedForACpu(@TempDir Path folder) {
+		ObjectNode step = measured(folder, new Stack(3, "0", "{}"), "pg-mixed");
+
+		assertThat(step.at("/runs/0/k6CpuWaitShare").doubleValue()).isEqualTo(0.05);
 	}
 
 	// 50 req/s: 100 requests may wait for their 2 s timeout, and fifty more
@@ -205,7 +222,9 @@ class MeasurementTests {
 			return JsonText.read("{\"consumed\": " + consumed
 					+ ", \"timings\": {\"end_to_end:measure\": {\"p95\": 8.0, \"mean\": 3.0}}}");
 		}
-		return JsonText.read("{\"requests\": 1, \"cpuMsPerRequest\": 0.3, \"counters\": " + stack.counters() + "}");
+		return JsonText.read("{\"requests\": 1, \"cpuMsPerRequest\": 0.3, \"gc\": {\"collections\": 2, "
+				+ "\"pauseMs\": 1.5}, \"timings\": {\"handler\": {\"count\": 1, \"median\": 0.9, \"p95\": 2.4, "
+				+ "\"p99\": 6.1}}, \"counters\": " + stack.counters() + "}");
 	}
 
 	private long consumerAsked() {
@@ -258,7 +277,8 @@ class MeasurementTests {
 	 */
 	private record Played(Stack stack, FakeTicker ticker, Path summaries, AtomicInteger k6Runs) {
 
-		// k6's summary, the containers' counters, PostgreSQL's active queries
+		// k6's summary, the containers' counters and CPU pressure, PostgreSQL's active
+		// queries
 		ProcessResult answer(String command) {
 			if (command.contains(" ps -q ")) {
 				return FakeDocker.printing("id-" + command.substring(command.lastIndexOf(' ') + 1));
@@ -273,8 +293,13 @@ class MeasurementTests {
 			if (command.contains("pg_stat_activity")) {
 				return new ProcessResult(0, this.stack.activeQueries() + "\n", "");
 			}
-			return FakeDocker.printing(command.startsWith("docker exec ")
-					? "usage_usec " + (long) (this.ticker.now() * 1000) + "\nanon 41943040\n44040192\n" : "");
+			if (!command.startsWith("docker exec ")) {
+				return FakeDocker.printing("");
+			}
+			String pressure = command.endsWith("/sys/fs/cgroup/cpu.pressure")
+					? "some avg10=0.00 avg60=0.00 avg300=0.00 total=" + (long) (this.ticker.now() * 50_000) + "\n" : "";
+			return FakeDocker
+				.printing("usage_usec " + (long) (this.ticker.now() * 1000) + "\nanon 41943040\n44040192\n" + pressure);
 		}
 
 	}

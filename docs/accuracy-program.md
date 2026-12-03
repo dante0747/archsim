@@ -52,8 +52,8 @@ change (P4).
 | # | Recommendation | Depends on | Status | Branch | Pull request | Merged as |
 | --- | --- | --- | --- | --- | --- | --- |
 | P1 | Calibration residuals and consistency checks | - | merged | `feat/calibration-consistency-check` | [#54](https://github.com/dante0747/archsim/pull/54) | `677e6314` |
-| P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | merged; the judge in review | `feat/mechanism-checks`, `feat/judge-model-change` | [#56](https://github.com/dante0747/archsim/pull/56) | `e2f00d8f` |
-| P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | planned | - | - | - |
+| P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | merged | `feat/mechanism-checks`, `feat/judge-model-change` | [#56](https://github.com/dante0747/archsim/pull/56), [#57](https://github.com/dante0747/archsim/pull/57) | `e2f00d8f`, `6e629aa4` |
+| P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | instruments in review; experiments next | `feat/tail-instruments` | - | - |
 | H3 | Third held-out set, registered and sealed | P3 | planned | - | - | - |
 | P4 | Host contention model fitted per part | H3, P3 | planned | - | - | - |
 | P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | planned | - | - | - |
@@ -151,6 +151,9 @@ counts over the kept runs show it.
 **Landed** on 3 Dec 2026 as `e2f00d8f` ([#56](https://github.com/dante0747/archsim/pull/56)), its
 tree identical to the head CI tested.
 
+**Landed** the judge on 3 Dec 2026 as `6e629aa4`
+([#57](https://github.com/dante0747/archsim/pull/57)).
+
 **The paired judgement** (`judge`, the follow-up pull request) applies ADR-0126's rules to two
 engine labels before any model change is made, written from the ADR's definitions alone. Its worked
 example is the change already made: the host machine's refit (`1.6.0-law` to
@@ -161,7 +164,44 @@ noise; median absolute error 16.5% to 16.6%) and the bottleneck agrees in 10 mor
 (p = 0.046). The host model bought the bottleneck's agreement with the busy cores and gained no
 knee: the evidence P4 starts from.
 
-## P3 to P10, S1-S5
+## P3: tail-latency mechanisms
+
+**Finding.** In five of the 14 latest runs (P2) the stack reaches its knee with its busiest
+container at 56% to 84% of its CPUs; a CPU queue alone at that load gives a p95 of a few
+milliseconds, not the objective's 50. Something else sets the tail, and the model, whose knee is
+CPU saturation, has none of it.
+
+**Hypotheses**, each with a measurement that can refute it:
+
+| | Hypothesis | Measured by |
+| --- | --- | --- |
+| H1 | Garbage-collection or runtime pauses | the service's collections and pause time per repeat (`server.gc`) |
+| H2 | Run-queue delay in the VM's scheduler | each container's CPU pressure: the share of time its tasks waited for a CPU (`cpuWaitShare`, `cpuStallShare`) |
+| H3 | Runtime or pool contention before the handler | the client's p95 against the service's own handler p95, its own share and each dependency's (`server.timings`, counted from the repeat's reset, so over k6's warm-up as well as its window) |
+| H4 | The load generator | k6's time blocked or connecting before sending (`blockedP95`, `connectingP95`), its own busy cores (`k6Cores`) and the share of time its tasks waited for a CPU (`k6CpuWaitShare`) |
+| H5 | The testbed (Windows' scheduling of the VM's CPUs, the VM's bridge network) and the service's HTTP stack | the echo ladder: k6 against the health endpoint, which does no work, at the same loads |
+
+**Scope.** First pull request: the instruments in every campaign's repeat and the `tail-check`
+command, which measures an experiment's stack at shares of its knee and runs the echo ladder
+(`results/investigations/`; [ADR-0127](adr/0127-record-where-a-requests-time-goes-in-every-measured-repeat.md),
+proposed). Second: the experiments on java-mixed, go-mixed and pg-mixed, a
+check that the instruments perturb nothing, the evidence per hypothesis and the conclusions that
+P5 models. The perturbation check: at each of a tail-check's steps, the median of its repeats'
+`k6Cores` within 10% of the committed run's at the same offered load (the median of its repeats'
+`k6Cores` at each step, linear between steps). A step outside it is reported, and its evidence is
+not used for H4.
+
+**Acceptance criteria.**
+
+| Criterion | Status |
+| --- | --- |
+| Each hypothesis has a measurement that can refute it | met by the instruments above |
+| The instruments change no committed figure and every older file still reads | met: new fields only in the repeats and calibration passes measured from now on; the model inputs keep their shape |
+| The instruments do not perturb what they measure | planned: k6's busy cores within 10% of the committed run's at the same loads (the perturbation check above) |
+| Experiments on the stacks whose knee is not CPU's, with evidence per hypothesis | planned: the second pull request |
+| Conclusions name the mechanisms P5 models, with the share of the knee's p95 each explains | planned |
+
+## P4 to P10, S1-S5
 
 Each section is written when its pull request opens: the finding revalidated against `main`, its
 scope, its acceptance criteria, then its results. The smaller findings:

@@ -3,7 +3,7 @@
 // distribution ArchSim samples (probability of rank k proportional to 1 / k^s; s = 0 is uniform).
 //
 // Environment: TARGET (base URL), MIX ("read:0.9,write:0.1"; endpoints read, write, cached,
-// event, hot), RATE (req/s), WARMUP_S, DURATION_S, KEYS, SKEW, TIMEOUT_MS, VUS (virtual users,
+// event, hot, health), RATE (req/s), WARMUP_S, DURATION_S, KEYS, SKEW, TIMEOUT_MS, VUS (virtual users,
 // all of them ready before the first request), OUT (file name).
 import exec from "k6/execution";
 import http from "k6/http";
@@ -98,6 +98,10 @@ export const options = {
     "http_reqs{scenario:measure}": ["count>=0"],
     "http_req_failed{scenario:measure}": ["rate>=0"],
     "dropped_iterations{scenario:measure}": ["count>=0"],
+    // where the latency went: the server and the network (waiting), k6 before sending
+    "http_req_waiting{scenario:measure,expected_response:true}": ["max>=0"],
+    "http_req_blocked{scenario:measure}": ["max>=0"],
+    "http_req_connecting{scenario:measure}": ["max>=0"],
   },
 };
 
@@ -108,6 +112,9 @@ const PATHS = {
   hot: () => ["POST", "/write?id=1"],
   cached: () => ["GET", `/cached?id=${sampleKey()}`],
   event: () => ["POST", `/event?id=${sampleKey()}`],
+  // no work at all: what the testbed and the service's HTTP stack add at a rate (the
+  // echo ladder)
+  health: () => ["GET", "/health"],
 };
 
 export default function () {
