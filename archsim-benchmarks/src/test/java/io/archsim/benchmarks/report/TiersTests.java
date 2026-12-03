@@ -3,10 +3,7 @@ package io.archsim.benchmarks.report;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
 import io.archsim.benchmarks.JsonText;
@@ -14,46 +11,6 @@ import io.archsim.benchmarks.JsonText;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class TiersTests {
-
-	private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
-
-	// a factor of two either way: a prediction too low fails as surely as one too high
-	@ParameterizedTest(name = "{0} ms measured, {1} predicted: {2}")
-	@CsvSource({ "10.0, 19.9, true", "10.0, 20.1, false", "10.0, 5.1, true", "10.0, 4.9, false", "100.0, 0.5, false" })
-	void p95Within_aFactorOfTwoEitherWay_isWithin(double measured, double predicted, boolean within) {
-		boolean judged = Tiers.p95Within(NODES.numberNode(measured), NODES.numberNode(predicted));
-
-		assertThat(judged).isEqualTo(within);
-	}
-
-	// a factor of 3.6 at 4 ms is only 2.9 ms below
-	@ParameterizedTest(name = "{0} ms measured, {1} predicted: {2}")
-	@CsvSource({ "1.0, 3.9, true", "1.0, 4.1, false", "4.0, 1.1, true", "2.0, 0.0, true" })
-	void p95Within_threeMillisecondsWhereAFactorIsTooStrict_isWithin(double measured, double predicted,
-			boolean within) {
-		boolean judged = Tiers.p95Within(NODES.numberNode(measured), NODES.numberNode(predicted));
-
-		assertThat(judged).isEqualTo(within);
-	}
-
-	@Test
-	void p95Within_withoutAMeasuredP95_isNotWithin() {
-		assertThat(Tiers.p95Within(NODES.nullNode(), NODES.numberNode(1.0))).isFalse();
-	}
-
-	@Test
-	void p95Within_withoutAPredictedP95_isNotWithin() {
-		assertThat(Tiers.p95Within(NODES.numberNode(1.0), NODES.nullNode())).isFalse();
-	}
-
-	@ParameterizedTest(name = "{0} ms measured, {1} predicted: x{2}")
-	@CsvSource({ "10.0, 20.0, 2.0", "10.0, 5.0, 2.0", "10.0, 10.0, 1.0", "0.0, 0.0, 1.0", "10.0, 0.0, Infinity",
-			"0.0, 10.0, Infinity" })
-	void p95Factor_eitherWay_isTheSameFactor(double measured, double predicted, double factor) {
-		double judged = Tiers.p95Factor(measured, predicted);
-
-		assertThat(judged).isEqualTo(factor);
-	}
 
 	// three runs on machine a, the last the one compared, and one on machine b
 	@Test

@@ -1,31 +1,23 @@
 package io.archsim.benchmarks.baselines;
 
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.function.BiPredicate;
 
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ObjectNode;
 
 import io.archsim.benchmarks.HarnessLog;
+import io.archsim.benchmarks.resimulation.DerivedFiles;
 import io.archsim.benchmarks.results.KeptRun;
-import io.archsim.benchmarks.results.ResultFiles;
 import io.archsim.model.text.PythonText;
 
 /**
  * The kept runs' {@code baselines.json}, each beside its run's {@code comparison.json}:
- * {@code baselines}. A file is written where there is none or where today's harness and
- * engine give other figures; one whose figures are today's stays as it is, with the stamp
- * of what first found them, so that running the command again changes nothing. No
- * recorded file is touched.
+ * {@code baselines}, written as {@link DerivedFiles} writes a derived file, with each
+ * run's three knees in the log.
  */
 public final class BaselineFiles {
 
-	private final Baselines baselines;
-
-	private final HarnessLog log;
+	private final DerivedFiles files;
 
 	/**
 	 * Files of some baselines.
@@ -33,8 +25,9 @@ public final class BaselineFiles {
 	 * @param log the log, a line per run
 	 */
 	public BaselineFiles(Baselines baselines, HarnessLog log) {
-		this.baselines = baselines;
-		this.log = log;
+		this.files = new DerivedFiles(
+				new DerivedFiles.Derivation(KeptRun.BASELINES, baselines::of, BaselineFiles::summary, "no calibration"),
+				log);
 	}
 
 	/**
@@ -44,7 +37,7 @@ public final class BaselineFiles {
 	 * @return the files written, in the runs' order; a run without a calibration has none
 	 */
 	public List<Path> write(List<KeptRun> runs) {
-		return writeWhere(runs, (recorded, today) -> !Baselines.sameFigures(recorded, today));
+		return this.files.write(runs);
 	}
 
 	/**
@@ -54,26 +47,7 @@ public final class BaselineFiles {
 	 * @return the files written, in the runs' order; a run without a calibration has none
 	 */
 	public List<Path> rewrite(List<KeptRun> runs) {
-		return writeWhere(runs, (recorded, today) -> true);
-	}
-
-	private List<Path> writeWhere(List<KeptRun> runs, BiPredicate<JsonNode, JsonNode> stale) {
-		List<Path> written = new ArrayList<>();
-		for (KeptRun run : runs) {
-			Optional<ObjectNode> today = this.baselines.of(run);
-			if (today.isEmpty()) {
-				this.log.line(run.name() + ": skipped, no calibration");
-				continue;
-			}
-			this.log.line(run.name() + ": " + summary(today.get()));
-			Path file = run.file(KeptRun.BASELINES);
-			Optional<JsonNode> recorded = ResultFiles.read(file);
-			if (recorded.isEmpty() || stale.test(recorded.get(), today.get())) {
-				ResultFiles.write(file, today.get());
-				written.add(file);
-			}
-		}
-		return written;
+		return this.files.rewrite(runs);
 	}
 
 	// the three knees

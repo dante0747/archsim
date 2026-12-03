@@ -1,7 +1,6 @@
 package io.archsim.benchmarks.report;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -47,12 +46,7 @@ final class BaselinesBlock {
 		if (comparisons.isEmpty()) {
 			return ValidationPage.NO_RESULTS;
 		}
-		Map<String, JsonNode> baselines = new LinkedHashMap<>();
-		for (JsonNode comparison : comparisons) {
-			String experiment = comparison.get("experiment").stringValue();
-			LatestRuns.load(sources.results(), experiment, KeptRun.BASELINES)
-				.ifPresent((file) -> baselines.put(experiment, file));
-		}
+		Map<String, JsonNode> baselines = LatestRuns.loadEach(sources.results(), comparisons, KeptRun.BASELINES);
 		return of(comparisons, ValidationPage.samples(comparisons, sources), baselines);
 	}
 

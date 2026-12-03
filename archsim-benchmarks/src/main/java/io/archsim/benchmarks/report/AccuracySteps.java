@@ -10,6 +10,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
+import io.archsim.benchmarks.comparison.P95Tolerance;
 import io.archsim.benchmarks.values.PythonValues;
 import io.archsim.model.text.PythonText;
 
@@ -46,7 +47,7 @@ final class AccuracySteps {
 		step.putObject("measured").set("p95Ms", measured.get("p95")).set("successRate", measured.get("successRate"));
 		step.putObject("predicted").set("p95Ms", predicted.get("p95")).set("successRate", predicted.get("successRate"));
 		step.set("p95Error", error.get("p95"));
-		step.put("p95Within", Tiers.p95Within(measured.get("p95"), predicted.get("p95")));
+		step.put("p95Within", P95Tolerance.within(measured.get("p95"), predicted.get("p95")));
 		step.putObject(TEXT)
 			.put("offered", Figures.rate(row.get(RATE)))
 			.put("measuredP95", Figures.milliseconds(measured.get("p95")))

@@ -1,0 +1,162 @@
+{
+  "experiment": "go-pool",
+  "calibratedAt": "2026-11-23T06:51:01Z",
+  "kind": "calibration-check",
+  "how": "The model this run's predictions used, simulated again at each rate of its calibration staircase over a pass's window, against the median of the passes at that rate: k6's p50, p95 and success rate, and each container's busy cores. No measured load step is used.",
+  "inputs": "calibration.json's inputs as recorded, the ones predictions.json used, in the design today's harness builds from them",
+  "window": {
+    "warmupS": 5,
+    "measuredS": 30
+  },
+  "at": "2026-12-02T23:48:38Z",
+  "engineVersion": "1.6.4",
+  "provenance": {
+    "commit": "7a5c66b513433f9dc7b9f5d60ad883f122e86aa9",
+    "engineSources": "5bf6153030b958b61eb45b90ee6d93a6f60fa518ad6740e5234e488db3e4c918",
+    "javaBuild": "7402cc4f1b8f25bde7fa4430dae5fb87a4f2c397b89e1ba4027b663505a4adc6",
+    "harnessHash": "db4d235f9327de84214dc108bdc2dad97208f67c617406c9df880f108530ffb5",
+    "dirty": true,
+    "machineId": "i7-1165g7"
+  },
+  "objective": {
+    "p95Ms": 50.0,
+    "minSuccess": 0.99
+  },
+  "coresTolerance": {
+    "share": 0.25,
+    "floorCores": 0.1
+  },
+  "rates": [
+    {
+      "rateRps": 50,
+      "passes": 2,
+      "measured": {
+        "p50": 1.8905115000000001,
+        "p95": 4.705019500000001,
+        "successRate": 1.0,
+        "cores": {
+          "api-go-pool": 0.045149999999999996,
+          "postgres": 0.036699999999999997
+        }
+      },
+      "model": {
+        "p50": 1.6299,
+        "p95": 2.7275,
+        "successRate": 1.0,
+        "cores": {
+          "api-go-pool": 0.0426,
+          "postgres": 0.008
+        }
+      },
+      "error": {
+        "p50": -0.13785237487314952,
+        "p95": -0.4202999583742427,
+        "cores": {
+          "api-go-pool": -0.05647840531561455,
+          "postgres": -0.782016348773842
+        }
+      }
+    },
+    {
+      "rateRps": 386.0,
+      "passes": 2,
+      "measured": {
+        "p50": 1.038947,
+        "p95": 2.011972,
+        "successRate": 1.0,
+        "cores": {
+          "api-go-pool": 0.1265,
+          "postgres": 0.08045
+        }
+      },
+      "model": {
+        "p50": 1.0336,
+        "p95": 2.1085,
+        "successRate": 1.0,
+        "cores": {
+          "api-go-pool": 0.1274,
+          "postgres": 0.0638
+        }
+      },
+      "error": {
+        "p50": -0.005146557042852032,
+        "p95": 0.047976810810488275,
+        "cores": {
+          "api-go-pool": 0.007114624505928948,
+          "postgres": -0.2069608452454941
+        }
+      }
+    },
+    {
+      "rateRps": 887.0,
+      "passes": 3,
+      "measured": {
+        "p50": 0.994898,
+        "p95": 2.0295155,
+        "successRate": 1.0,
+        "cores": {
+          "api-go-pool": 0.2453,
+          "postgres": 0.1551
+        }
+      },
+      "model": {
+        "p50": 0.9935,
+        "p95": 2.1085,
+        "successRate": 1.0,
+        "cores": {
+          "api-go-pool": 0.249,
+          "postgres": 0.147
+        }
+      },
+      "error": {
+        "p50": -0.0014051691731211636,
+        "p95": 0.03891790922513269,
+        "cores": {
+          "api-go-pool": 0.015083571137382833,
+          "postgres": -0.05222437137330752
+        }
+      }
+    }
+  ],
+  "checks": {
+    "objective": {
+      "pass": true,
+      "judgedAt": [
+        50,
+        386.0,
+        887.0
+      ],
+      "missedAt": []
+    },
+    "clientNetwork": {
+      "pass": true,
+      "rateRps": 887.0,
+      "measuredP50": 0.9949,
+      "modelP50WithoutClientLatency": 0.7529,
+      "excess": -0.2432405266860991
+    },
+    "p95": {
+      "pass": true,
+      "worst": {
+        "rateRps": 50,
+        "measured": 4.705019500000001,
+        "model": 2.7275,
+        "ratio": 0.5797000416257573,
+        "within": true
+      }
+    },
+    "cores": {
+      "pass": true,
+      "rates": 3,
+      "worst": {
+        "container": "postgres",
+        "rateRps": 50,
+        "measured": 0.036699999999999997,
+        "model": 0.008,
+        "error": -0.782016348773842,
+        "within": true
+      }
+    },
+    "consistent": true
+  }
+}

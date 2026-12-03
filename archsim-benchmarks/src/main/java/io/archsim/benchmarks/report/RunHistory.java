@@ -14,6 +14,7 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
 import io.archsim.benchmarks.comparison.Knees;
+import io.archsim.benchmarks.comparison.P95Tolerance;
 import io.archsim.benchmarks.results.KeptRun;
 import io.archsim.benchmarks.results.KeptRuns;
 import io.archsim.benchmarks.results.ResultFiles;
@@ -127,7 +128,7 @@ final class RunHistory {
 		ArrayNode misses = NODES.arrayNode();
 		ArrayNode unstable = NODES.arrayNode();
 		for (JsonNode row : below) {
-			if (!Tiers.p95Within(row.get("measured").get("p95"), row.get("predicted").get("p95"))) {
+			if (!P95Tolerance.within(row.get("measured").get("p95"), row.get("predicted").get("p95"))) {
 				misses.add(row.get("offeredRps"));
 			}
 			if (PythonText.truthy(PythonValues.get(row, "unstable"))) {

@@ -339,6 +339,7 @@ different modes are not compared with each other:
 ./gradlew :archsim-benchmarks:run --args="java-mixed"     # a held-out stack: needs a frozen engine (below)
 ./gradlew :archsim-benchmarks:run --args="all --runs 3"   # three independent runs of each, rotating
 ./gradlew :archsim-benchmarks:run --args="baselines"      # each kept run's knee by three simple estimates
+./gradlew :archsim-benchmarks:run --args="calibration-check"  # each kept run's model against its own calibration
 ./gradlew :archsim-benchmarks:run --args="report --json"  # rewrite this page's tables, charts and accuracy.json
 ```
 
@@ -347,7 +348,10 @@ different modes are not compared with each other:
 `resources` first predicts CPU and memory for results whose predictions have none
 (see [Resources](#resources-cpu-and-memory)); `baselines`, also without Docker, writes each
 kept run's `baselines.json` where it has none or today's harness gives other figures (see
-[Against simple estimates](#against-simple-estimates)). Results depend
+[Against simple estimates](#against-simple-estimates)), and `calibration-check` likewise each
+kept run's `calibration-check.json`, its model simulated again at every rate of its calibration
+staircase (about a minute and a half for every kept run; see [The model against its own
+calibration](#the-model-against-its-own-calibration)). Results depend
 on the machine: rerun on yours before quoting numbers. `--archive` first moves each
 experiment's latest results into its next `run-N/` folder, so the history below keeps them.
 
@@ -1817,6 +1821,54 @@ starts and stops, and `resources` simulates their predicted CPU again from each 
 calibration (`resources-predicted.json`), since run 4's predictions did not record it; no
 measured step feeds into it. The scaled figures had put pg-mixed's PostgreSQL within 8%; read
 inside the window it was 36% off, so treat run 4's scaled figures as rough.
+
+## The model against its own calibration
+
+A knee error says where the model's limit is, not how the model got there. Its inputs come from
+the calibration passes, so a model that disagrees with those passes was wrong before any load step
+was measured
+([ADR-0125](adr/0125-check-the-model-against-its-own-calibration.md)). `calibration-check`
+simulates each kept run's model again at every rate of its staircase and sets it beside the passes
+there: the model should meet the objective wherever the stack did, leave room at the top pass for
+the client's network, keep its p95 within criterion 2's tolerance, and keep every container's busy
+cores within theirs. Since 3 Dec 2026 a campaign also checks each run this way right after its
+predictions are saved, and logs what the model contradicts before the first step is measured. The
+check changes no prediction and is not a criterion: no tier depends on it.
+
+<!-- BEGIN GENERATED: calibration-check -->
+| Experiment | Sample | Top pass (req/s) | Median at the top pass, measured / model with no client network | Room for the client network | Objective met at every rate the stack met it | p95 within a factor of 2 or 3 ms at those rates | Busy cores within 25% or 0.1 cores at every rate | Consistent |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [python-cores](#python-cores) | held out | 1,345 | 1.25 / 1.87 ms (+50%) | no | yes (3 of 3 rates) | yes | yes | no |
+| [python-wide](#python-wide) | held out | 2,182 | 2.13 / 1,481 ms (695 times) | no | yes (2 of 3 rates) | yes | no: PostgreSQL at 2,182 req/s, 0.72 against 0.39 (+86%) | no |
+| [java-hot-row](#java-hot-row) | held out | 459 | 1.23 / 1.36 ms (+11%) | no | yes (4 of 4 rates) | yes | yes | no |
+| [go-pool](#go-pool) | held out | 887 | 0.99 / 0.75 ms (-24%) | yes | yes (3 of 3 rates) | yes | yes | yes |
+| [cache-miss](#cache-miss) | held out | 2,309 | 0.63 / 0.75 ms (+19%) | no | yes (5 of 5 rates) | yes | yes | no |
+| [java-mixed](#java-mixed) | tuned on | 3,631 | 0.48 / 0.53 ms (+10%) | no | yes (4 of 4 rates) | yes | yes | no |
+| [go-mixed](#go-mixed) | tuned on | 4,202 | 0.39 / 0.44 ms (+13%) | no | yes (3 of 3 rates) | yes | yes | no |
+| [python-mixed](#python-mixed) | tuned on | 1,395 | 1.23 / 2.07 ms (+68%) | no | yes (3 of 3 rates) | yes | yes | no |
+| [chain](#chain) | tuned on | 2,875 | 0.89 / 1.31 ms (+47%) | no | yes (4 of 4 rates) | no: 2,875 req/s, 0.23 of the measured | yes | no |
+| [cache-ttl](#cache-ttl) | tuned on | 3,577 | 0.41 / 0.57 ms (+39%) | no | yes (5 of 5 rates) | yes | yes | no |
+| [pg-mixed](#pg-mixed) | tuned on | 743 | 0.48 / 0.53 ms (+10%) | no | yes (2 of 2 rates) | yes | yes | no |
+| [pg-hot-row](#pg-hot-row) | tuned on | 466 | 1.15 / 1.24 ms (+7%) | no | yes (5 of 5 rates) | yes | yes | no |
+| [cache-aside](#cache-aside) | tuned on | 3,679 | 0.35 / 0.42 ms (+20%) | no | yes (5 of 5 rates) | yes | yes | no |
+| [kafka](#kafka) | tuned on | 1,007 | 0.75 / 0.83 ms (+10%) | no | yes (3 of 3 rates) | yes | yes | no |
+
+Each experiment's latest run, simulated again by engine 1.6.4 at each rate of its calibration staircase for 30 s after 5 s of warm-up, against the median of the passes at that rate (`calibration-check`; each run's `calibration-check.json` has every rate's p50, p95, success rate and busy cores). The objective and the p95 are judged at the rates where the stack met the objective, the p95 by criterion 2's rule, and the worst rate is named. The median is the model's at the top pass with no client network, as the harness's anchor simulated it while it calibrated: the anchor sets the client's latency so that the two medians agree and floors it at zero, so a model median above the measured one leaves no room for the network the real requests crossed. Busy cores are within the tolerance when the model is within 25% or 0.1 cores of the measured ones, whichever is wider. A dash is a check the calibration cannot make. The checks are computed after the runs and were not sealed before them.
+<!-- END GENERATED: calibration-check -->
+
+What it shows on the latest runs (written 3 Dec 2026, engine 1.6.0's predictions):
+
+- **13 of the 14 models are slower than their stack before the client's network is added.** At
+  the top calibration pass the model's median exceeds the measured one by 7% to 68%, and
+  python-wide's model is saturated where its stack's median was 2 ms. The light-load latency the
+  page shows too high (the Python stacks' p95 about twice the measured) starts here, in the
+  calibration, before any load step: a service's CPU per request is all on its requests' path in
+  the model, and some of the stack's is not.
+- **chain's p95 at its top pass is a quarter of the measured one** (0.23): the model's tail is too
+  thin at a rate it was calibrated at.
+- **python-wide's PostgreSQL is busier in the model than in the stack at its top pass** (0.72
+  cores against 0.39), the host machine's penalty at work where the inputs were derived.
+- **go-pool's model is the one consistent with its calibration.**
 
 ## Where the model is wrong, and why
 

@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
@@ -33,6 +34,12 @@ final class PlayedSteps implements ExperimentSteps {
 	private static final JsonNode PREDICTED = ResultFiles.read(LATEST.resolve("predictions.json")).orElseThrow();
 
 	private static final JsonNode MEASURED = ResultFiles.read(LATEST.resolve("measured.json")).orElseThrow();
+
+	/** The check of a calibration whose model leaves no room for the client network. */
+	private static final String CHECK = """
+			{"checks": {"objective": {"pass": true, "judgedAt": [50], "missedAt": []},
+			 "clientNetwork": {"pass": false, "rateRps": 743.0, "excess": 0.1},
+			 "p95": null, "cores": null, "consistent": false}}""";
 
 	private final Path results;
 
@@ -74,6 +81,12 @@ final class PlayedSteps implements ExperimentSteps {
 			((ObjectNode) steps.get(steps.size() - 1)).put("offeredRps", this.script.top());
 		}
 		return predictions;
+	}
+
+	@Override
+	public Optional<ObjectNode> checkCalibration(Experiment experiment, JsonNode calibration) {
+		this.calls.add("check " + experiment.id());
+		return this.script.checkable() ? Optional.of(JsonText.object(CHECK)) : Optional.empty();
 	}
 
 	@Override
@@ -175,14 +188,19 @@ final class PlayedSteps implements ExperimentSteps {
 	 * @param failing the experiment whose calibration fails; empty for none
 	 * @param knee the highest load that meets the objective; 0 for the ladder's top alone
 	 * meeting it
+	 * @param checkable whether a check can be made of the calibration; when not, there is
+	 * none, as for a calibration without a staircase
 	 */
-	record Script(boolean everyStepMeets, long top, String failing, long knee) {
+	record Script(boolean everyStepMeets, long top, String failing, long knee, boolean checkable) {
 
 		/** The recorded ladder, its top meeting the objective once. */
 		static final Script TOP_MEETS = new Script(false, 0, "");
 
+		/** The recorded ladder, from a calibration no check can be made of. */
+		static final Script UNCHECKABLE = new Script(false, 0, "", 0, false);
+
 		Script(boolean everyStepMeets, long top, String failing) {
-			this(everyStepMeets, top, failing, 0);
+			this(everyStepMeets, top, failing, 0, true);
 		}
 
 		/**
@@ -191,7 +209,7 @@ final class PlayedSteps implements ExperimentSteps {
 		 * @return the script
 		 */
 		static Script kneeAt(long knee) {
-			return new Script(false, 0, "", knee);
+			return new Script(false, 0, "", knee, true);
 		}
 
 	}

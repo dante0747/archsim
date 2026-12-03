@@ -1,0 +1,239 @@
+{
+  "experiment": "cache-ttl",
+  "calibratedAt": "2026-11-21T04:46:36Z",
+  "kind": "calibration-check",
+  "how": "The model this run's predictions used, simulated again at each rate of its calibration staircase over a pass's window, against the median of the passes at that rate: k6's p50, p95 and success rate, and each container's busy cores. No measured load step is used.",
+  "inputs": "calibration.json's inputs as recorded, the ones predictions.json used, in the design today's harness builds from them",
+  "window": {
+    "warmupS": 5,
+    "measuredS": 30
+  },
+  "at": "2026-12-02T23:48:31Z",
+  "engineVersion": "1.6.4",
+  "provenance": {
+    "commit": "7a5c66b513433f9dc7b9f5d60ad883f122e86aa9",
+    "engineSources": "5bf6153030b958b61eb45b90ee6d93a6f60fa518ad6740e5234e488db3e4c918",
+    "javaBuild": "7402cc4f1b8f25bde7fa4430dae5fb87a4f2c397b89e1ba4027b663505a4adc6",
+    "harnessHash": "db4d235f9327de84214dc108bdc2dad97208f67c617406c9df880f108530ffb5",
+    "dirty": true,
+    "machineId": "i7-1165g7"
+  },
+  "objective": {
+    "p95Ms": 50.0,
+    "minSuccess": 0.99
+  },
+  "coresTolerance": {
+    "share": 0.25,
+    "floorCores": 0.1
+  },
+  "rates": [
+    {
+      "rateRps": 50,
+      "passes": 2,
+      "measured": {
+        "p50": 1.738904,
+        "p95": 3.261513,
+        "successRate": 1.0,
+        "cores": {
+          "api-ttl": 0.05525,
+          "postgres": 0.02845,
+          "redis-ttl": 0.01875
+        }
+      },
+      "model": {
+        "p50": 1.0134,
+        "p95": 3.7443,
+        "successRate": 1.0,
+        "cores": {
+          "api-ttl": 0.0529,
+          "postgres": 0.005,
+          "redis-ttl": 0.0026
+        }
+      },
+      "error": {
+        "p50": -0.4172191219296752,
+        "p95": 0.14802547161394117,
+        "cores": {
+          "api-ttl": -0.04253393665158367,
+          "postgres": -0.8242530755711774,
+          "redis-ttl": -0.8613333333333333
+        }
+      }
+    },
+    {
+      "rateRps": 573.0,
+      "passes": 2,
+      "measured": {
+        "p50": 0.6728317500000001,
+        "p95": 1.7988153749999998,
+        "successRate": 1.0,
+        "cores": {
+          "api-ttl": 0.21905,
+          "postgres": 0.07085,
+          "redis-ttl": 0.05185
+        }
+      },
+      "model": {
+        "p50": 0.5377,
+        "p95": 1.7996,
+        "successRate": 1.0,
+        "cores": {
+          "api-ttl": 0.2205,
+          "postgres": 0.0416,
+          "redis-ttl": 0.0261
+        }
+      },
+      "error": {
+        "p50": -0.20084032895296647,
+        "p95": 0.00043618984521983886,
+        "cores": {
+          "api-ttl": 0.006619493266377571,
+          "postgres": -0.41284403669724773,
+          "redis-ttl": -0.4966248794599807
+        }
+      }
+    },
+    {
+      "rateRps": 1595.0,
+      "passes": 2,
+      "measured": {
+        "p50": 0.4527805,
+        "p95": 1.617952,
+        "successRate": 1.0,
+        "cores": {
+          "api-ttl": 0.3703,
+          "postgres": 0.1303,
+          "redis-ttl": 0.08735
+        }
+      },
+      "model": {
+        "p50": 0.4499,
+        "p95": 1.6299,
+        "successRate": 1.0,
+        "cores": {
+          "api-ttl": 0.3958,
+          "postgres": 0.1006,
+          "redis-ttl": 0.0699
+        }
+      },
+      "error": {
+        "p50": -0.0063618022419250665,
+        "p95": 0.007384644291054275,
+        "cores": {
+          "api-ttl": 0.06886308398595724,
+          "postgres": -0.22793553338449735,
+          "redis-ttl": -0.1997710360618202
+        }
+      }
+    },
+    {
+      "rateRps": 2816.0,
+      "passes": 2,
+      "measured": {
+        "p50": 0.4301055,
+        "p95": 1.9145530000000002,
+        "successRate": 1.0,
+        "cores": {
+          "api-ttl": 0.5598000000000001,
+          "postgres": 0.18714999999999998,
+          "redis-ttl": 0.1354
+        }
+      },
+      "model": {
+        "p50": 0.4499,
+        "p95": 1.8355,
+        "successRate": 1.0,
+        "cores": {
+          "api-ttl": 0.5612,
+          "postgres": 0.167,
+          "redis-ttl": 0.1244
+        }
+      },
+      "error": {
+        "p50": 0.046022429380698573,
+        "p95": -0.041290578009592974,
+        "cores": {
+          "api-ttl": 0.002500893176134256,
+          "postgres": -0.10766764627304289,
+          "redis-ttl": -0.08124076809453469
+        }
+      }
+    },
+    {
+      "rateRps": 3273.0,
+      "passes": 3,
+      "measured": {
+        "p50": 0.386324,
+        "p95": 1.8777715,
+        "successRate": 1.0,
+        "cores": {
+          "api-ttl": 0.606,
+          "postgres": 0.1932,
+          "redis-ttl": 0.147
+        }
+      },
+      "model": {
+        "p50": 0.4681,
+        "p95": 1.9869,
+        "successRate": 1.0,
+        "cores": {
+          "api-ttl": 0.619,
+          "postgres": 0.193,
+          "redis-ttl": 0.1463
+        }
+      },
+      "error": {
+        "p50": 0.21167724500678192,
+        "p95": 0.05811596352378348,
+        "cores": {
+          "api-ttl": 0.021452145214521472,
+          "postgres": -0.00103519668737063,
+          "redis-ttl": -0.004761904761904616
+        }
+      }
+    }
+  ],
+  "checks": {
+    "objective": {
+      "pass": true,
+      "judgedAt": [
+        50,
+        573.0,
+        1595.0,
+        2816.0,
+        3273.0
+      ],
+      "missedAt": []
+    },
+    "clientNetwork": {
+      "pass": false,
+      "rateRps": 3273.0,
+      "measuredP50": 0.3863,
+      "modelP50WithoutClientLatency": 0.4681,
+      "excess": 0.21175252394512048
+    },
+    "p95": {
+      "pass": true,
+      "worst": {
+        "rateRps": 50,
+        "measured": 3.261513,
+        "model": 3.7443,
+        "ratio": 1.148025471613941,
+        "within": true
+      }
+    },
+    "cores": {
+      "pass": true,
+      "rates": 5,
+      "worst": {
+        "container": "postgres",
+        "rateRps": 1595.0,
+        "measured": 0.1303,
+        "model": 0.1006,
+        "error": -0.22793553338449735,
+        "within": true
+      }
+    },
+    "consistent": false
+  }
+}

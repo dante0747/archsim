@@ -21,6 +21,22 @@ listed under "Implemented" is a stub or a mock.
 
 ## Implemented and covered by automated tests
 
+**The model against its own calibration (2026-12-03).** The harness's `calibration-check`
+(ADR-0125, proposed) simulates every kept run's model again at each rate of its calibration
+staircase and writes `calibration-check.json` beside its comparison (95 of the 109 kept runs; the
+first protocols kept no staircase), and each campaign run does the same right after its
+predictions, logging what the model contradicts. A new section of `docs/validation.md` shows each
+latest run's four checks: the objective where the stack met it, room for the client's network at
+the top pass, p95 within criterion 2's tolerance, busy cores within 25% or 0.1 cores. On the latest
+runs 13 of the 14 models are slower than their stack at the top pass before the client's network,
+python-wide's is saturated there, and chain's p95 at its top pass is a quarter of the measured one;
+go-pool's alone is consistent. No prediction, criterion or tier changes. The baselines and the
+calibration checks share how a derived file is stamped and written (`CheckStamp`, `DerivedFiles`),
+byte for byte as before. Tests: `CalibrationCheckTests`, `CheckSummaryTests`,
+`CalibrationCheckFilesTests`, `CalibrationCheckCommandTests`, `CommittedCalibrationChecksTests`,
+`DerivedFilesTests`, `CheckStampTests`, `CoresToleranceTests`, `CoresCheckTests`,
+`P95ToleranceTests`, `ExperimentRunTests` and `CalibrationCheckBlockTests`.
+
 **/accuracy states the held-out runs against plain arithmetic (2026-11-25).** `accuracy.json`
 carries what the README and `docs/validation.md` gave by hand (`summary.againstEstimatesHeldOut`,
 `AgainstEstimatesHeldOut`, ADR-0101 proposed): over the 15 counted held-out runs, the median and

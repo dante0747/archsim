@@ -2,7 +2,6 @@ package io.archsim.benchmarks;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.Callable;
 
 import org.jspecify.annotations.Nullable;
@@ -13,19 +12,8 @@ import picocli.CommandLine.ParameterException;
 import picocli.CommandLine.Spec;
 
 import io.archsim.benchmarks.campaign.Campaign;
-import io.archsim.benchmarks.campaign.CampaignMachine;
-import io.archsim.benchmarks.campaign.CampaignTools;
-import io.archsim.benchmarks.campaign.Prediction;
-import io.archsim.benchmarks.campaign.Seals;
-import io.archsim.benchmarks.designs.Simulations;
 import io.archsim.benchmarks.experiments.Experiment;
 import io.archsim.benchmarks.experiments.Experiments;
-import io.archsim.benchmarks.history.GitRepository;
-import io.archsim.benchmarks.inputs.ModelInputs;
-import io.archsim.benchmarks.machine.MachineFit;
-import io.archsim.benchmarks.provenance.EngineBuild;
-import io.archsim.benchmarks.provenance.MachineName;
-import io.archsim.benchmarks.provenance.Provenance;
 
 /**
  * A stack's command ({@code postgres}, {@code cache}, ...) or {@code all}: each of its
@@ -95,29 +83,11 @@ final class StackCommand implements Callable<Integer>, HarnessRules.JavaEngineOn
 			throw new ParameterException(this.spec.commandLine(),
 					"--only: no experiment '" + this.only + "' (one of " + String.join(", ", names) + ")");
 		}
-		Campaign campaign = campaign();
+		Campaign campaign = DockerCampaign.of(this.setup);
 		Map<String, List<String>> plan = (this.stack != null) ? campaign.plan(List.of(this.stack), this.only)
 				: campaign.planAll(this.only);
 		campaign.run(plan, new Campaign.Options(this.archive, this.runs, this.keep));
 		return 0;
-	}
-
-	private Campaign campaign() {
-		RepositoryLayout layout = this.setup.layout();
-		GitRepository git = new GitRepository(layout.root());
-		Provenance provenance = new Provenance(git, MachineName.of(this.setup.environment()),
-				EngineBuild.current().orElse(null));
-		Simulations simulations = Simulations.onTheEngine();
-		// one host machine for the predictions and the seal that checks it
-		Optional<MachineFit> machine = this.setup.machine();
-		CampaignTools tools = new CampaignTools(new ModelInputs(simulations, machine.orElse(null)),
-				new Prediction(simulations, layout.kneeRange(), provenance::of, this.setup.log()), layout.k6Summaries(),
-				this.setup.log());
-		Seals seals = Seals.of(layout.engines(), git, machine.map(MachineFit::digest).orElse(null));
-		// each check reads the provenance afresh, as run.py did:
-		// a campaign runs for hours
-		return new Campaign(this.setup.instruments(), tools, (experiment) -> seals.of(experiment, provenance.of()),
-				new CampaignMachine(layout, this.setup.environment(), this.setup.processes(), this.setup.log()));
 	}
 
 }

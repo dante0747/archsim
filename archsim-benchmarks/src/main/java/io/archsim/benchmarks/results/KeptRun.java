@@ -42,6 +42,12 @@ public record KeptRun(String experiment, Path directory) {
 	public static final String BASELINES = "baselines";
 
 	/**
+	 * The model of the run's predictions simulated again at each rate of its calibration
+	 * staircase, against what the passes measured: {@code calibration-check.json}.
+	 */
+	public static final String CALIBRATION_CHECK = "calibration-check";
+
+	/**
 	 * Whether a folder holds a run: its {@code measured.json}.
 	 * @param folder the folder
 	 * @return whether it is a run

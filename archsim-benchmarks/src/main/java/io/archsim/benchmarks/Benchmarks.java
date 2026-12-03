@@ -23,7 +23,8 @@ import io.archsim.engine.version.EngineVersions;
  * {@code resimulate} checks today's model against every kept run, {@code range-fit} fits
  * the predicted range of the knee, and {@code smoke} checks an experiment's stack on
  * Docker. {@code baselines}, which {@code run.py} never had, estimates every kept run's
- * knee from its calibration alone (ADR-0087).
+ * knee from its calibration alone (ADR-0087), and {@code calibration-check} sets every
+ * kept run's model beside its own calibration (ADR-0125).
  */
 @Command(name = "archsim-benchmarks",
 		description = "ArchSim's accuracy benchmarks: calibrate, predict, measure, "

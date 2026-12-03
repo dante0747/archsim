@@ -1,14 +1,16 @@
 package io.archsim.benchmarks.campaign;
 
+import java.util.Optional;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import io.archsim.benchmarks.experiments.Experiment;
 
 /**
- * What an experiment's run does on its stack and the engine: calibrate, predict, measure
- * a step, predict one more step, and read PostgreSQL's log. A test plays them without
- * Docker.
+ * What an experiment's run does on its stack and the engine: calibrate, predict, check
+ * the model against its calibration, measure a step, predict one more step, and read
+ * PostgreSQL's log. A test plays them without Docker.
  */
 interface ExperimentSteps {
 
@@ -26,6 +28,15 @@ interface ExperimentSteps {
 	 * @return its {@code predictions.json}
 	 */
 	ObjectNode predict(Experiment experiment, JsonNode calibration);
+
+	/**
+	 * Checks the model against the calibration its inputs were derived from (ADR-0125).
+	 * @param experiment the experiment
+	 * @param calibration its calibration
+	 * @return its {@code calibration-check.json}; empty for a calibration without a
+	 * staircase
+	 */
+	Optional<ObjectNode> checkCalibration(Experiment experiment, JsonNode calibration);
 
 	/**
 	 * Measures a step of the ladder.

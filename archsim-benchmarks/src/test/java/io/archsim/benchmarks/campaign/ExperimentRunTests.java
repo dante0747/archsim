@@ -45,6 +45,32 @@ class ExperimentRunTests {
 		assertThat(this.calls).isEmpty();
 	}
 
+	// the model against the passes it was derived from, before any step is measured
+	@Test
+	void run_aCalibration_isCheckedAgainstItsModelBeforeTheFirstStep(@TempDir Path results) {
+		run(results, PlayedSteps.Script.TOP_MEETS);
+
+		assertThat(this.calls).containsSubsequence("check pg-mixed", "measure " + PlayedSteps.lowest());
+	}
+
+	@Test
+	void run_aCalibrationCheck_isSavedBesideThePredictions(@TempDir Path results) {
+		run(results, PlayedSteps.Script.TOP_MEETS);
+
+		assertThat(read(results, "calibration-check.json").at("/checks/consistent").booleanValue()).isFalse();
+	}
+
+	@Test
+	void run_aModelThatContradictsItsCalibration_logsWhatItContradicts(@TempDir Path results) {
+		Logs logs = new Logs();
+		PlayedSteps steps = new PlayedSteps(results, PlayedSteps.Script.TOP_MEETS, this.calls);
+
+		new ExperimentRun(steps, results, (experiment) -> Optional.empty(), logs.log()).run(PG_MIXED);
+
+		assertThat(logs.text()).contains(
+				"pg-mixed: not consistent with its calibration: leaves no room for the client network at 743 req/s");
+	}
+
 	@Test
 	void run_aLadderMeetingTheObjectiveAtItsTop_measuresAStepAbove(@TempDir Path results) {
 		PlayedSteps steps = run(results, PlayedSteps.Script.TOP_MEETS);
@@ -230,6 +256,17 @@ class ExperimentRunTests {
 		run(results, PlayedSteps.Script.TOP_MEETS);
 
 		assertThat(results.resolve("pg-mixed/baselines.json")).doesNotExist();
+	}
+
+	@Test
+	void run_aCalibrationNoCheckCanBeMadeOf_deletesTheCheckOfTheResultsItReplaces(@TempDir Path results)
+			throws IOException {
+		Files.createDirectories(results.resolve("pg-mixed"));
+		Files.writeString(results.resolve("pg-mixed/calibration-check.json"), "{}");
+
+		run(results, PlayedSteps.Script.UNCHECKABLE);
+
+		assertThat(results.resolve("pg-mixed/calibration-check.json")).doesNotExist();
 	}
 
 	private PlayedSteps run(Path results, PlayedSteps.Script script) {

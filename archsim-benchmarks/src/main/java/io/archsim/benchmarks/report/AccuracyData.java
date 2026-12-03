@@ -15,6 +15,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
+import io.archsim.benchmarks.comparison.P95Tolerance;
 import io.archsim.benchmarks.experiments.Experiment;
 import io.archsim.benchmarks.values.PythonValues;
 import io.archsim.model.text.PythonJson;
@@ -68,8 +69,8 @@ final class AccuracyData {
 		data.set("objective", experiments.getFirst().get("objective"));
 		data.putObject("thresholds")
 			.put("kneeError", Tiers.KNEE_TOLERANCE)
-			.put("p95Factor", Tiers.P95_FACTOR)
-			.put("p95Ms", Tiers.P95_TOLERANCE_MS)
+			.put("p95Factor", P95Tolerance.FACTOR)
+			.put("p95Ms", P95Tolerance.TOLERANCE_MS)
 			.put("lowLoadFraction", SummaryBlocks.LOW_LOAD_FRACTION);
 		data.set("summary", summary(experiments, history, sources.results()));
 		data.putArray("experiments").addAll(experiments);
