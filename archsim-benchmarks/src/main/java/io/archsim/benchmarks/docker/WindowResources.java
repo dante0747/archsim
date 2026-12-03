@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 
+import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -13,12 +15,14 @@ import io.archsim.engine.numeric.PythonRound;
 /**
  * One container's CPU and memory over a measured window, from its readings: the busy
  * cores (its CPU time over the wall time between the first and the last reading), the
- * busiest interval between two readings, and its highest working set and anonymous
- * memory.
+ * busiest interval between two readings, its highest working set and anonymous memory,
+ * and how much of the window its tasks waited for a CPU.
  */
 public final class WindowResources {
 
 	private static final int CORES_DECIMALS = 4;
+
+	private static final int SHARE_DECIMALS = 4;
 
 	private static final double MICROSECONDS = 1e6;
 
@@ -30,8 +34,11 @@ public final class WindowResources {
 	/**
 	 * A container's CPU and memory from its readings.
 	 * @param readings its readings, in time order
-	 * @return {@code cores}, {@code maxCores}, {@code workingSetMiB} and {@code anonMiB},
-	 * each when the readings give it; empty when they give none
+	 * @return {@code cores}, {@code maxCores}, {@code workingSetMiB}, {@code anonMiB},
+	 * {@code cpuWaitShare}, the share of the window in which at least one of its tasks
+	 * waited for a CPU, and {@code cpuStallShare}, the share in which all of its non-idle
+	 * tasks did ({@code cpu.pressure}), each when the readings give it; empty when they
+	 * give none
 	 */
 	public static Optional<ObjectNode> of(List<CgroupReading> readings) {
 		ObjectNode resources = JsonNodeFactory.instance.objectNode();
@@ -51,7 +58,22 @@ public final class WindowResources {
 			.ifPresent((bytes) -> resources.put("workingSetMiB", PythonRound.round(bytes / MIB, 1)));
 		highest(readings.stream().map(CgroupReading::anon).filter(Objects::nonNull).toList())
 			.ifPresent((bytes) -> resources.put("anonMiB", PythonRound.round(bytes / MIB, 1)));
+		share(readings, CgroupReading::cpuWaitUsec).ifPresent((share) -> resources.put("cpuWaitShare", share));
+		share(readings, CgroupReading::cpuStallUsec).ifPresent((share) -> resources.put("cpuStallShare", share));
 		return resources.isEmpty() ? Optional.empty() : Optional.of(resources);
+	}
+
+	// the share of the time between the first and the last readings with a pressure total
+	// that tasks spent waiting: 0.2 for 2 s of waiting over 10 s
+	private static Optional<Double> share(List<CgroupReading> readings, Function<CgroupReading, @Nullable Long> total) {
+		List<CgroupReading> counted = readings.stream().filter((reading) -> total.apply(reading) != null).toList();
+		if (counted.size() < 2 || counted.getLast().seconds() <= counted.getFirst().seconds()) {
+			return Optional.empty();
+		}
+		long waited = Objects.requireNonNull(total.apply(counted.getLast()))
+				- Objects.requireNonNull(total.apply(counted.getFirst()));
+		double seconds = counted.getLast().seconds() - counted.getFirst().seconds();
+		return Optional.of(PythonRound.round(waited / MICROSECONDS / seconds, SHARE_DECIMALS));
 	}
 
 	// CPU seconds over wall seconds between two readings

@@ -48,6 +48,13 @@ class HarnessSetupTests {
 	}
 
 	@Test
+	void provenance_aMachineTheEnvironmentNames_isNamedSo() {
+		HarnessSetup setup = Setups.onThisMachine(LAYOUT, new Logs().log(), Map.of("BENCH_MACHINE", "test-rig"));
+
+		assertThat(setup.provenance().of().get("machineId").stringValue()).isEqualTo("test-rig");
+	}
+
+	@Test
 	void machine_hostSwitchedOff_saysNothing() {
 		Logs logs = new Logs();
 

@@ -58,6 +58,21 @@ class ServiceInputsTests {
 		assertThat(inputs.has("gcPauseMs")).isFalse();
 	}
 
+	// k6's breakdown of the top pass's time is the calibration's record, not a model
+	// input: the low-load reference keeps the figures it always had, in their order
+	@Test
+	void of_aTopPassWithK6sBreakdown_keepsItOutOfTheLowLoadReference() {
+		ObjectNode passes = (ObjectNode) passes("{\"requests\": 50000, \"cpuMs\": 10000.0}");
+		((ObjectNode) passes.at("/high/k6")).put("waitingP95", 1.2)
+			.put("waitingP99", 2.0)
+			.put("blockedP95", 0.0)
+			.put("connectingP95", 0.0);
+
+		ObjectNode inputs = ServiceInputs.of(Experiments.standard().get("pg-mixed"), passes, CurveForm.LAW, null);
+
+		assertThat(inputs.get("measuredLowLoad").propertyNames()).containsExactly("rateRps", "p50", "p95");
+	}
+
 	// a top pass at 1,666 req/s, as both passes, whose service stats are these with the
 	// timings the inputs need, and an idle pass at no CPU
 	private static JsonNode passes(String service) {

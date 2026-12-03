@@ -12,8 +12,6 @@ import io.archsim.benchmarks.designs.Simulations;
 import io.archsim.benchmarks.history.GitRepository;
 import io.archsim.benchmarks.inputs.ModelInputs;
 import io.archsim.benchmarks.machine.MachineFit;
-import io.archsim.benchmarks.provenance.EngineBuild;
-import io.archsim.benchmarks.provenance.MachineName;
 import io.archsim.benchmarks.provenance.Provenance;
 import io.archsim.benchmarks.resimulation.CheckStamp;
 import io.archsim.engine.version.EngineVersions;
@@ -36,8 +34,7 @@ final class DockerCampaign {
 	static Campaign of(HarnessSetup setup) {
 		RepositoryLayout layout = setup.layout();
 		GitRepository git = new GitRepository(layout.root());
-		Provenance provenance = new Provenance(git, MachineName.of(setup.environment()),
-				EngineBuild.current().orElse(null));
+		Provenance provenance = setup.provenance();
 		Simulations simulations = Simulations.onTheEngine();
 		// one host machine for the predictions and the seal that checks it
 		Optional<MachineFit> machine = setup.machine();

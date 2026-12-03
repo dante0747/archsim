@@ -355,7 +355,7 @@ calibration](#the-model-against-its-own-calibration)). Results depend
 on the machine: rerun on yours before quoting numbers. `--archive` first moves each
 experiment's latest results into its next `run-N/` folder, so the history below keeps them.
 
-Four commands check the model and the machine rather than measure accuracy:
+Five commands check the model and the machine rather than measure accuracy:
 
 - `resimulate` derives every kept run's inputs again from its calibration passes, with
   today's code, and simulates its measured steps with today's engine (no Docker, about 10
@@ -375,6 +375,19 @@ Four commands check the model and the machine rather than measure accuracy:
   `judge --calibration`, then `calibration-check --rewrite`. On the committed labels it finds
   the host machine's refit (`1.6.0-law` to `1.6.0-law-host-refit`) a regression: 15 runs' busy
   cores left the tolerance and 1 came into it, while 24 knees improved and 26 worsened.
+- `tail-check <experiment>` measures what sets an experiment's tail near its knee (about 15
+  minutes of Docker): its stack at shares of its latest measured knee as a campaign measures a
+  step, with where each request's time went in k6 (waiting, or blocked before sending) and how
+  long k6's own tasks waited for a CPU, each container's CPU pressure (the share of time its tasks
+  waited for a CPU) and the service's own timings and garbage-collection pauses; then the echo
+  ladder, k6 against the service's health endpoint, which does no work, at the same loads: the
+  latency the testbed and the service's HTTP stack add without any handler work. It writes
+  `results/investigations/<time>-<experiment>-tail.json`, and refuses, before Docker starts, a
+  held-out experiment, one whose latest comparison has no measured knee, and shares that give no
+  load. Since 3 Dec 2026 every campaign's repeat records the same instruments in `measured.json`,
+  and every calibration pass k6's breakdown and its containers' CPU pressure in
+  `calibration.json`; the model inputs keep their shape
+  ([ADR-0127](adr/0127-record-where-a-requests-time-goes-in-every-measured-repeat.md)).
 - `envcheck` characterises the machine (about 8 minutes of Docker): which CPUs share a
   physical core inside Docker's VM, how much CPU the VM loses to steal, and the service's and
   PostgreSQL's CPU per request and p95 across 50 to 1,600 req/s, with k6 on the CPUs the runner
@@ -600,7 +613,13 @@ like ArchSim's clients). Every container is pinned to its own CPUs.
    11,800 req/s). The step records them (`generator`: the users and the seconds of arrivals
    they hold), the repeats in which k6 still dropped requests (`droppedRepeats`), and in each
    repeat k6's own busy cores through the window (`k6Cores`), since a load generator short of
-   CPU measures its own queue. The kept runs started each step with virtual users for 50 ms of
+   CPU measures its own queue. Since 3 Dec 2026 each repeat also records the share of that time
+   k6's tasks waited for a CPU (`k6CpuWaitShare`), where each request's time went in k6
+   (`waitingP95`, `waitingP99`, `blockedP95`, `connectingP95`), each container's CPU pressure
+   (`cpuWaitShare`, `cpuStallShare` in `resources`) and the service's own timings and
+   garbage-collection pauses (`server`), so that a run can show what set its tail
+   ([ADR-0127](adr/0127-record-where-a-requests-time-goes-in-every-measured-repeat.md)). The
+   kept runs started each step with virtual users for 50 ms of
    arrivals and fifty more, and k6 added others one at a time, up to 3,000, while dropping
    requests: past the knee their latencies were held down by how fast it added them, and their
    success rate falls by the share k6 never sent. The ladders below show that share for every

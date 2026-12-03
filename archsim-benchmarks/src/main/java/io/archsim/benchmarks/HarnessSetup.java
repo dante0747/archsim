@@ -16,10 +16,14 @@ import io.archsim.benchmarks.docker.ServiceHttp;
 import io.archsim.benchmarks.docker.StackLifecycle;
 import io.archsim.benchmarks.docker.SystemProcesses;
 import io.archsim.benchmarks.docker.Ticker;
+import io.archsim.benchmarks.history.GitRepository;
 import io.archsim.benchmarks.inputs.ModelInputs;
 import io.archsim.benchmarks.machine.CheckTools;
 import io.archsim.benchmarks.machine.HostSwitch;
 import io.archsim.benchmarks.machine.MachineFit;
+import io.archsim.benchmarks.provenance.EngineBuild;
+import io.archsim.benchmarks.provenance.MachineName;
+import io.archsim.benchmarks.provenance.Provenance;
 import io.archsim.benchmarks.range.RangeFit;
 import io.archsim.engine.version.EngineVersions;
 
@@ -84,6 +88,16 @@ public record HarnessSetup(RepositoryLayout layout, HarnessLog log, Path rangeFi
 					+ HostSwitch.VARIABLE + "_FIT points): the designs have none");
 		}
 		return machine;
+	}
+
+	/**
+	 * What produces the harness's predictions and checks: the repository's commit and
+	 * trees, the engine's build and the machine ({@link MachineName}).
+	 * @return the provenance
+	 */
+	public Provenance provenance() {
+		return new Provenance(new GitRepository(this.layout.root()), MachineName.of(this.environment),
+				EngineBuild.current().orElse(null));
 	}
 
 	/**

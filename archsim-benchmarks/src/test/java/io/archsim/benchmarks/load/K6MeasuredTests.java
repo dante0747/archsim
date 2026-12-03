@@ -59,6 +59,69 @@ class K6MeasuredTests {
 		assertThat(StepAggregation.failedRepeat(measured)).isFalse();
 	}
 
+	// the time the server and the network took (waiting), and the client spent before
+	// sending (blocked, connecting): where a request's latency went
+	@Test
+	void of_aSummaryWithTheTimingBreakdown_isWhereTheLatencyWent() {
+		ObjectNode summary = (ObjectNode) summary(990, 995, 5, 5);
+		summary.set("http_req_waiting{scenario:measure,expected_response:true}",
+				JsonText.read("{\"values\": {\"med\": 1.0, \"p(95)\": 3.1, \"p(99)\": 5.2}}"));
+		summary.set("http_req_blocked{scenario:measure}", JsonText.read("{\"values\": {\"p(95)\": 0.01}}"));
+		summary.set("http_req_connecting{scenario:measure}", JsonText.read("{\"values\": {\"p(95)\": 0.0}}"));
+
+		ObjectNode measured = K6Measured.of(summary, 20);
+
+		assertThat(measured.get("waitingP95").doubleValue()).isEqualTo(3.1);
+		assertThat(measured.get("waitingP99").doubleValue()).isEqualTo(5.2);
+		assertThat(measured.get("blockedP95").doubleValue()).isEqualTo(0.01);
+		assertThat(measured.get("connectingP95").doubleValue()).isEqualTo(0.0);
+	}
+
+	// k6 reports the trend of requests that succeeded as zeros when none did: no time at
+	// all, not a wait of none
+	@Test
+	void of_noRequestSucceeded_hasNoWaitingTail() {
+		ObjectNode summary = (ObjectNode) summary(0, 18409, 18409, 4114);
+		summary.set("http_req_waiting{scenario:measure,expected_response:true}",
+				JsonText.read("{\"values\": {\"med\": 0, \"p(95)\": 0, \"p(99)\": 0}}"));
+
+		ObjectNode measured = K6Measured.of(summary, 20);
+
+		assertThat(measured.has("waitingP95")).isFalse();
+	}
+
+	// a repeat in which k6 sent nothing, which the step discards
+	@Test
+	void of_nothingSent_hasNoTimeBeforeSending() {
+		ObjectNode summary = (ObjectNode) summary(0, 0, 0, 0);
+		summary.set("http_req_blocked{scenario:measure}", JsonText.read("{\"values\": {\"p(95)\": 0}}"));
+		summary.set("http_req_connecting{scenario:measure}", JsonText.read("{\"values\": {\"p(95)\": 0}}"));
+
+		ObjectNode measured = K6Measured.of(summary, 20);
+
+		assertThat(measured.propertyNames()).doesNotContain("blockedP95", "connectingP95");
+	}
+
+	// the summaries k6 wrote before the breakdown was asked for
+	@Test
+	void of_aSummaryWithoutTheTimingBreakdown_hasNone() {
+		ObjectNode measured = K6Measured.of(summary(990, 995, 5, 5), 20);
+
+		assertThat(measured.propertyNames()).doesNotContain("waitingP95", "waitingP99", "blockedP95", "connectingP95");
+	}
+
+	@Test
+	void withoutBreakdown_aWindowWithIt_keepsTheRestInItsOrder() {
+		ObjectNode window = JsonText.object("""
+				{"p50": 1.0, "p95": 3.0, "waitingP95": 2.9, "waitingP99": 4.0, "blockedP95": 0.01,
+				 "connectingP95": 0.0, "throughputRps": 49.5}""");
+
+		ObjectNode kept = K6Measured.withoutBreakdown(window);
+
+		assertThat(kept.propertyNames()).containsExactly("p50", "p95", "throughputRps");
+		assertThat(window.has("waitingP95")).isTrue();
+	}
+
 	// a k6 end-of-run summary (data.metrics) for the measured scenario
 	static JsonNode summary(int count, int sent, int failed, int dropped) {
 		String trend = (count > 0)

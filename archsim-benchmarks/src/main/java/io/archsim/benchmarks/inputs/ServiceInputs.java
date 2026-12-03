@@ -8,6 +8,7 @@ import tools.jackson.databind.node.ObjectNode;
 import io.archsim.benchmarks.experiments.Experiment;
 import io.archsim.benchmarks.experiments.Experiments;
 import io.archsim.benchmarks.experiments.Protocol;
+import io.archsim.benchmarks.load.K6Measured;
 import io.archsim.benchmarks.machine.MachineFit;
 import io.archsim.benchmarks.values.PythonValues;
 import io.archsim.engine.numeric.PythonRound;
@@ -50,8 +51,10 @@ final class ServiceInputs {
 		ObjectNode inputs = NODES.objectNode();
 		inputs.set("serviceTimeMs", serviceTime(demand(experiment, passes), gc, PassReadings.timing(service, "own")));
 		inputs.set("clientLinkLatencyMs", clientLatency(high.get("k6"), PassReadings.timing(service, "handler")));
+		// k6's breakdown of the top pass's time stays the calibration's record: the
+		// low-load reference keeps the figures it always had
 		ObjectNode lowLoad = inputs.putObject("measuredLowLoad").set("rateRps", high.get("rateRps"));
-		lowLoad.setAll((ObjectNode) high.get("k6"));
+		lowLoad.setAll(K6Measured.withoutBreakdown((ObjectNode) high.get("k6")));
 		LoadCurveInput.of(passes, Experiments.standard().runtime(experiment).cpuCores(), curve, machine)
 			.ifPresent((byLoad) -> inputs.set("serviceTimeByLoad", byLoad));
 		inputs.setAll(experiment.runsOnNode() ? gc.inputs() : GcInputs.runtime(experiment, service));

@@ -126,7 +126,7 @@ final class FakeStack {
 			int reads = this.procStatReads.incrementAndGet();
 			return FakeDocker.printing("cpu  " + (reads * 99) + " 0 0 0 0 0 0 " + reads + " 0 0\n");
 		}
-		if (command.endsWith("cat /sys/fs/cgroup/cpu.stat")) {
+		if (command.contains("cat /sys/fs/cgroup/cpu.stat")) {
 			return FakeDocker.printing("usage_usec " + (long) (this.ticker.now() * 1000) + "\n");
 		}
 		if (command.startsWith("docker wait ")) {

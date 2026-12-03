@@ -12,10 +12,8 @@ import io.archsim.benchmarks.history.GitRepository;
 import io.archsim.benchmarks.machine.ContentionChecks;
 import io.archsim.benchmarks.machine.HostSwitch;
 import io.archsim.benchmarks.machine.MachineFit;
-import io.archsim.benchmarks.provenance.EngineBuild;
 import io.archsim.benchmarks.provenance.EngineFreeze;
 import io.archsim.benchmarks.provenance.FreezeHost;
-import io.archsim.benchmarks.provenance.MachineName;
 import io.archsim.benchmarks.provenance.Provenance;
 import io.archsim.benchmarks.results.Timestamps;
 import io.archsim.engine.version.EngineVersions;
@@ -41,8 +39,7 @@ final class EngineIdCommand implements Callable<Integer>, HarnessRules.JavaEngin
 	public Integer call() {
 		RepositoryLayout layout = this.setup.layout();
 		GitRepository git = new GitRepository(layout.root());
-		Provenance provenance = new Provenance(git, MachineName.of(this.setup.environment()),
-				EngineBuild.current().orElse(null));
+		Provenance provenance = this.setup.provenance();
 		new EngineFreeze(Engines.read(layout.engines()))
 			.lines(EngineVersions.ENGINE, provenance.of(), Timestamps.now(this.setup.log().clock()), host(git))
 			.forEach(this.setup.log()::line);
