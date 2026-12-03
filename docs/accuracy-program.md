@@ -33,17 +33,26 @@ the figures that judge each step.
 | Criterion 3a (no unstable step at or below the knee) | 2 of 5 | 4 of 9 |
 | Model consistent with its own calibration (P1) | 1 of 5 (go-pool) | 0 of 9 |
 | Model's median above the stack's at the top pass, no client network (P1) | 4 of 5 | 9 of 9 |
+| Busy cores within 25% or 0.1 cores at every step up to both knees (P2) | 3 of 5 | 3 of 9 |
+| p95 within a factor of 2 or 3 ms at 0.5, 0.75 and 0.9 of each side's own knee (P2) | 1 of 5 | 2 of 9 |
+| Bottleneck agreeing at each side's own knee (P2) | 4 of 5 | 4 of 9 |
+| The three P2 checks over all counted runs: busy cores, shape, bottleneck | 8 of 15, 5 of 15, 11 of 15 | 43 of 80, 24 of 82, 36 of 79 |
 
-The checks P2 adds (each step's busy cores, the latency curve's shape, the bottleneck) are
-measured on this same baseline in its pull request, where they are defined. The engine's own speed
-is `./gradlew :archsim-engine:speed`'s, recorded before the first engine change (P4).
+kafka's latest run is disturbed: the rows of the latest runs show its checks as they are (each
+fails), and the counted-run row leaves it out.
+
+The P2 rows were added with P2's checks, on the same results. The simulator's own noise on a
+knee, the spread of the predicted knee across its ten seeds, is 1.4% (median) and 2.0% (90th
+percentile) over the 42 committed runs that record it: ADR-0126's floor for an in-sample change.
+The engine's own speed is `./gradlew :archsim-engine:speed`'s, recorded before the first engine
+change (P4).
 
 ## Recommendations
 
 | # | Recommendation | Depends on | Status | Branch | Pull request | Merged as |
 | --- | --- | --- | --- | --- | --- | --- |
 | P1 | Calibration residuals and consistency checks | - | merged | `feat/calibration-consistency-check` | [#54](https://github.com/dante0747/archsim/pull/54) | `677e6314` |
-| P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | planned | - | - | - |
+| P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | in review | `feat/mechanism-checks` | - | - |
 | P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | planned | - | - | - |
 | H3 | Third held-out set, registered and sealed | P3 | planned | - | - | - |
 | P4 | Host contention model fitted per part | H3, P3 | planned | - | - | - |
@@ -93,7 +102,54 @@ tree identical to the head CI tested. The 95 check files were written before tha
 the pull request that follows it stamps them with it (only `at`, `commit`, `harnessHash` and
 `dirty` change), as `f0e61400` did for the baselines.
 
-## P2 to P10, S1-S5
+## P2: evaluation criteria beyond the knee
+
+**Finding.** The knee error and criterion 2 say where the model's latency bends, not why.
+java-mixed's and go-mixed's predicted knees are within 2% of the measured ones while the model's
+busiest container is at 99-100% of its CPUs at its knee and the stack's at 56-71%. A model change
+that removed the host machine's inflation would read as a regression by every measure the page had.
+
+**Scope.** Three checks of each run's comparison (`MechanismChecks`, package `mechanism`): every
+modelled container's busy cores within 25% or 0.1 cores at every step up to both knees; the p95 at
+0.5, 0.75 and 0.9 of each side's own knee within criterion 2's tolerance; and the bottleneck, the
+busiest container's share of its CPUs at each side's own knee, CPU-bound from 85%. The validation
+page's "How the model reaches its knee" shows each latest run's checks and the counted runs passing
+each; the development page counts them for every engine label. ADR-0126 (proposed) fixes the rules
+a model change is judged by: no knee regression beyond the seed noise (sign test), no mechanism
+regression and a real improvement of what it targets (exact McNemar tests), and the third held-out
+set out of sample. Criterion 2 and the knee error are unchanged.
+
+**Acceptance criteria.**
+
+| Criterion | Status |
+| --- | --- |
+| Per-step CPU of every modelled container compared, not only at the knee | met: the busy-cores check at every step up to both knees |
+| Latency compared at equal shares of each side's own knee | met: the shape check at 0.5, 0.75 and 0.9 |
+| Absolute-load comparisons kept | met: criterion 2, the knee error and their history unchanged (`ReportParityTests`) |
+| Bottleneck identification judged | met: the bottleneck check; it sees only CPU (see risks) |
+| Objective acceptance rules for a model change, fixed before it | met: ADR-0126 rules 1-4, with the noise floor measured from the committed seeds |
+| No prediction, tier or recorded file changes | met: only the two pages' generated text changes |
+
+**Results.** On the latest runs (engine 1.6.0's predictions) five models reach their knee by the
+wrong mechanism (java-mixed, go-mixed, chain, pg-mixed, python-wide: the stack's busiest container
+at 56-84% of its CPUs, the model's at 99-100%); java-mixed's and go-mixed's knees are right in
+place and wrong in mechanism. kafka's latest run, disturbed and not counted, reads the same, and its
+bottleneck agrees in 1 of its 11 counted runs. The model's tail is too thin at nine tenths of each
+knee in 11 of 14 latest runs (0.12 to 0.48 of the measured p95), and its busy cores are too high up
+to both knees in 8 (+28% to +94%). On the development labels, the host machine model
+(`1.6.0-law` to `1.6.0-law-host-refit`) took the busy-cores check from 47 to 33 of 56 counted runs
+and the shape from 13 to 9, and the bottleneck from 24 to 31 of 53. An independent script computed
+every verdict and count from the committed files first; the pages agree with it exactly. The
+simulator is unchanged.
+
+**Risks and limits.** The bottleneck check sees only CPU: a pool and a tail both read as "not
+CPU-bound" and agree. It reads only the cpusets a run recorded (10 of the 109 kept runs recorded
+none, all from before protocol v5) and leaves out the containers behind kafka's queue, as the
+baselines do. 85% is a line, and a stack near it can fall either side between runs; the
+counts over the kept runs show it. The paired rules need a command that reads two labels; it is
+written before the first model change (P4), from ADR-0126's definitions.
+
+## P3 to P10, S1-S5
 
 Each section is written when its pull request opens: the finding revalidated against `main`, its
 scope, its acceptance criteria, then its results. The smaller findings:

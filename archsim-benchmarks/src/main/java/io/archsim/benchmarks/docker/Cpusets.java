@@ -6,20 +6,24 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.JsonNode;
 
 /**
  * The CPUs each container is pinned to: its {@code cpuset} in {@code compose.yaml}, a
- * {@code BENCH_CPUS_*} variable over a default, and k6's from the runner.
+ * {@code BENCH_CPUS_*} variable over a default, and k6's from the runner; and the counts
+ * a run's {@code environment.json} recorded ({@link #recorded}).
  */
 public final class Cpusets {
 
@@ -107,6 +111,23 @@ public final class Cpusets {
 			}
 		}
 		return cpus;
+	}
+
+	/**
+	 * How many CPUs each container of a run was given, as its {@code environment.json}
+	 * recorded them.
+	 * @param environment a run's {@code environment.json}, or None
+	 * @return each container's count of CPUs, by name; empty when the run recorded no
+	 * cpusets
+	 */
+	public static Map<String, Integer> recorded(JsonNode environment) {
+		Map<String, Integer> cpus = new TreeMap<>();
+		environment.path("cpusets")
+			.properties()
+			.stream()
+			.filter((container) -> container.getValue().isString())
+			.forEach((container) -> cpus.put(container.getKey(), count(container.getValue().stringValue())));
+		return Collections.unmodifiableMap(cpus);
 	}
 
 	/**

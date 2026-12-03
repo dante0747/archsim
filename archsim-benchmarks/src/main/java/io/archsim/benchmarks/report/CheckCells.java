@@ -7,9 +7,9 @@ import io.archsim.benchmarks.comparison.P95Tolerance;
 import io.archsim.model.text.PythonFormat;
 
 /**
- * The calibration-check block's cells and words ({@link CalibrationCheckBlock}): a
- * verdict, a busy-cores check with the part furthest outside the tolerance, and the two
- * tolerances in words.
+ * The cells and words the page's check blocks share ({@link CalibrationCheckBlock},
+ * {@link MechanismBlock}): a verdict, a busy-cores check with the part furthest outside
+ * the tolerance, a model's p95 against the measured one, and the two tolerances in words.
  */
 final class CheckCells {
 
@@ -50,6 +50,21 @@ final class CheckCells {
 	 */
 	static String verdict(JsonNode check) {
 		return check.isObject() ? verdict(check.get("pass").booleanValue()) : Figures.NONE;
+	}
+
+	/**
+	 * A model's p95 against the measured one, as a ratio: {@code 0.23 of the measured},
+	 * or {@code 4.50 times the measured}; two decimals, so that a ratio just outside the
+	 * factor of 2 never reads as 2.0.
+	 * @param ratio the model's p95 over the measured one, or None
+	 * @return the words; {@code no p95 in the model} without a ratio
+	 */
+	static String againstTheMeasured(JsonNode ratio) {
+		if (!ratio.isNumber()) {
+			return "no p95 in the model";
+		}
+		return (ratio.doubleValue() > 1.0) ? Figures.format(ratio, ".2f") + " times the measured"
+				: Figures.format(ratio, ".2f") + " of the measured";
 	}
 
 	/**

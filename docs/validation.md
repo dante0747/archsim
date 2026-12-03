@@ -1870,6 +1870,58 @@ What it shows on the latest runs (written 3 Dec 2026, engine 1.6.0's predictions
   cores against 0.39), the host machine's penalty at work where the inputs were derived.
 - **go-pool's model is the one consistent with its calibration.**
 
+## How the model reaches its knee
+
+A knee in the right place can come from the wrong mechanism: a model whose CPUs fill at its knee
+where the stack's latency grew for another reason. Three checks of each run's comparison judge how
+the model gets to its knee, beside the knee's error and criterion 2, which judge where
+([ADR-0126](adr/0126-judge-a-model-by-how-it-reaches-its-knee.md)): every modelled container's busy
+cores at each step up to both knees; the p95 at equal shares of each side's own knee, the curve's
+shape apart from where it bends; and what bounds each knee, the busiest container's share of its
+CPUs there. A model change is judged by them too, by rules fixed before the change (ADR-0126). The
+checks change no prediction and no tier.
+
+<!-- BEGIN GENERATED: mechanism -->
+| Experiment | Sample | Busy cores within 25% or 0.1 cores at every step up to both knees | p95 within a factor of 2 or 3 ms at 0.5, 0.75 and 0.9 of each knee | Same container CPU-bound at both knees, or none: the busiest container's share of its CPUs, stack / model | Counted runs passing: cores, shape, bottleneck |
+| --- | --- | --- | --- | --- | --- |
+| [python-cores](#python-cores) | held out | yes | no: at 0.9 of each knee, 0.23 of the measured | yes: Flask service (gunicorn) at 94% / 99% | 2 of 3, 1 of 3, 2 of 3 |
+| [python-wide](#python-wide) | held out | no: PostgreSQL at 1,862 req/s, 0.71 against 0.36 (+94%) | no: at 0.9 of each knee, 0.48 of the measured | no: Flask service (gunicorn) at 78% / 99% | 0 of 3, 1 of 3, 0 of 3 |
+| [java-hot-row](#java-hot-row) | held out | yes | no: at 0.9 of each knee, 0.21 of the measured | yes: Spring Boot service at 17% / 16% | 3 of 3, 0 of 3, 3 of 3 |
+| [go-pool](#go-pool) | held out | yes | yes (3 shares) | yes: Go service at 25% / 31% | 3 of 3, 3 of 3, 3 of 3 |
+| [cache-miss](#cache-miss) | held out | no: PostgreSQL at 3,800 req/s, 0.76 against 0.58 (+31%) | no: at 0.9 of each knee, 0.22 of the measured | yes: Node.js service at 94% / 98% | 0 of 3, 0 of 3, 3 of 3 |
+| [java-mixed](#java-mixed) | tuned on | no: PostgreSQL at 5,100 req/s, 1.29 against 0.80 (+62%) | no: at 0.9 of each knee, 0.31 of the measured | no: Spring Boot service at 71% / 100% | 3 of 6, 1 of 6, 0 of 6 |
+| [go-mixed](#go-mixed) | tuned on | no: Go service at 5,535 req/s, 1.57 against 1.06 (+49%) | no: at 0.9 of each knee, 0.25 of the measured | no: Go service at 56% / 99% | 3 of 6, 2 of 6, 0 of 6 |
+| [python-mixed](#python-mixed) | tuned on | yes | yes (3 shares) | yes: Flask service (gunicorn) at 86% / 99% | 5 of 6, 5 of 6, 3 of 6 |
+| [chain](#chain) | tuned on | yes | no: at 0.9 of each knee, 0.13 of the measured | no: Node.js gateway at 75% / 99% | 4 of 6, 0 of 6, 0 of 6 |
+| [cache-ttl](#cache-ttl) | tuned on | no: PostgreSQL at 5,200 req/s, 0.40 against 0.28 (+43%) | no: at 0.9 of each knee, 0.24 of the measured | yes: Node.js service at 89% / 98% | 2 of 6, 2 of 6, 3 of 6 |
+| [pg-mixed](#pg-mixed) | tuned on | no: Node.js service at 3,400 req/s, 1.00 against 0.63 (+58%) | yes (3 shares) | no: Node.js service at 84% / 100% | 7 of 14, 1 of 15, 4 of 13 |
+| [pg-hot-row](#pg-hot-row) | tuned on | yes | no: at 0.9 of each knee, 0.37 of the measured | yes: Node.js service at 24% / 19% | 7 of 12, 6 of 13, 12 of 12 |
+| [cache-aside](#cache-aside) | tuned on | no: Redis at 5,450 req/s, 0.28 against 0.18 (+57%) | no: at 0.9 of each knee, 0.40 of the measured | yes: Node.js service at 91% / 94% | 8 of 13, 7 of 13, 13 of 13 |
+| [kafka](#kafka) | tuned on | no: Node.js producer at 2,362 req/s, 0.99 against 0.78 (+28%) | no: at 0.9 of each knee, 0.12 of the measured | no: Node.js producer at 82% / 99% | 4 of 11, 0 of 11, 1 of 11; the latest run is disturbed and not counted |
+
+Each experiment's latest run, and how many of its counted runs (those not disturbed) pass each check, of the runs that could make it. Busy cores: every modelled container's, at every step at or below both knees, within 25% or 0.1 cores of the measured, whichever is wider. Shape: the p95 at 0.5, 0.75 and 0.9 of each side's own knee, the measured curve at the measured knee's shares and the model's at the predicted knee's (between two steps the logarithm of the p95 is interpolated in the load), within criterion 2's tolerance: the curve's shape apart from where it bends; the share furthest outside it is named. Bottleneck: the container with the largest share of the CPUs its cpuset gives it at each side's own knee (its busy cores interpolated between the steps around the knee, a container behind a queue left out); a knee is CPU-bound from 85%, the engine's own line for a hot resource, and the check passes when the same container binds both knees or none binds either. It sees only CPU: a knee set by a pool, a lock or the tail reads as not CPU-bound. A dash is a check the run cannot make: a knee beyond the ladder, or no resources or cpusets recorded. The checks are computed from the committed comparisons (ADR-0126); none was sealed before the runs.
+<!-- END GENERATED: mechanism -->
+
+What it shows on the latest runs (written 3 Dec 2026, engine 1.6.0's predictions):
+
+- **Five models reach their knee by the wrong mechanism.** In java-mixed, go-mixed, chain,
+  pg-mixed and python-wide the stack's knee comes with its busiest container at 56% to 84% of its
+  CPUs, the model's at 99% to 100%: the model's knee is CPU saturation, the stack's is not.
+  java-mixed's and go-mixed's predicted knees are within 2% of the measured ones all the same:
+  right in place, wrong in mechanism. kafka's latest run, disturbed and not counted, reads the same
+  (82% against 99%), and its bottleneck agrees in 1 of its 11 counted runs. python-mixed's stack
+  reaches 86% at its knee, just past the line, and agrees.
+- **The tail is too thin near the knee.** At nine tenths of each knee the model's p95 is 0.12 to
+  0.48 of the stack's in the latest runs of 11 of the 14 experiments (kafka's, disturbed, among
+  them; none of its counted runs keeps the shape); only go-pool, python-mixed and pg-mixed keep the
+  curve's shape at all three shares.
+- **The model's busy cores are too high at or below both knees** in the latest runs of eight
+  experiments (kafka's among them), by 28% to 94% for the container furthest off, PostgreSQL in
+  four of them.
+- **Where CPU does not set the knee, both sides agree:** in go-pool (its pool of two connections)
+  and the two hot-row experiments (their row locks) every container is below a third of its CPUs
+  at both knees.
+
 ## Where the model is wrong, and why
 
 **What the v6 campaign changed** (run 8: protocol v6, engine 0.16.0, three counted runs of each,
