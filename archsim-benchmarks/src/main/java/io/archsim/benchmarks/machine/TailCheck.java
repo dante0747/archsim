@@ -10,6 +10,7 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
 import io.archsim.benchmarks.calibration.Settling;
+import io.archsim.benchmarks.campaign.MachineEnvironment;
 import io.archsim.benchmarks.campaign.Measurement;
 import io.archsim.benchmarks.docker.Instruments;
 import io.archsim.benchmarks.docker.StackLifecycle;
@@ -120,12 +121,22 @@ public final class TailCheck {
 		ArrayNode shares = file.putObject("knee").put("measuredRps", plan.kneeRps()).putArray("fractions");
 		plan.fractions().forEach(shares::add);
 		file.set("provenance", provenance);
-		file.set("environment", this.tools.machine().get());
+		file.set("environment", recorded(experiment));
 		file.setAll(measured);
 		Path path = results.resolve("investigations")
 			.resolve(started.replace(':', '-') + "-" + experiment.id() + "-tail.json");
 		ResultFiles.write(path, file);
 		return path;
+	}
+
+	// the machine's environment with the experiment's own image and the cpusets its
+	// stack was started with, as a campaign's environment.json records them
+	private ObjectNode recorded(Experiment experiment) {
+		ObjectNode environment = this.tools.machine().get().deepCopy();
+		environment.withObjectProperty("images").put("service", MachineEnvironment.image(experiment));
+		ObjectNode pinned = environment.putObject("cpusets");
+		this.tools.cpusets().of(experiment.stack(), this.tools.environment()).forEach(pinned::put);
+		return environment;
 	}
 
 	private ObjectNode measure(Steps steps, K6 k6, Plan plan) {

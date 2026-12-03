@@ -90,7 +90,7 @@ public final class MachineEnvironment {
 	 * @param experiment the experiment
 	 * @return its image; chain's names its gateway and API
 	 */
-	static String image(Experiment experiment) {
+	public static String image(Experiment experiment) {
 		String image = Experiments.standard().runtime(experiment).image();
 		return "chain".equals(experiment.stack()) ? image + " (gateway and API)" : image;
 	}

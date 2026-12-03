@@ -23,7 +23,7 @@ import io.archsim.benchmarks.machine.TailCheck;
 @Command(name = "tail-check",
 		description = "measure an experiment's stack at shares of its latest measured knee with every instrument, "
 				+ "then the echo ladder on its health endpoint (writes results/investigations/; Docker, about "
-				+ "15 minutes for five shares)",
+				+ "12 minutes for five shares)",
 		mixinStandardHelpOptions = true, version = Benchmarks.VERSION)
 final class TailCheckCommand implements Callable<Integer>, HarnessRules.JavaEngineOnly {
 

@@ -375,7 +375,7 @@ Five commands check the model and the machine rather than measure accuracy:
   `judge --calibration`, then `calibration-check --rewrite`. On the committed labels it finds
   the host machine's refit (`1.6.0-law` to `1.6.0-law-host-refit`) a regression: 15 runs' busy
   cores left the tolerance and 1 came into it, while 24 knees improved and 26 worsened.
-- `tail-check <experiment>` measures what sets an experiment's tail near its knee (about 15 minutes
+- `tail-check <experiment>` measures what sets an experiment's tail near its knee (about 12 minutes
   of Docker): its stack at shares of its latest measured knee as a campaign measures a step, with
   where each request's time went in k6 (waiting, or blocked before sending) and how long k6's own
   tasks waited for a CPU, each container's CPU pressure (the share of time its tasks waited for a
