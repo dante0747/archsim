@@ -147,6 +147,28 @@ class TailCheckTests {
 		assertThat(check.get("provenance")).isEqualTo(PROVENANCE);
 	}
 
+	// the machine's environment names the Node.js service's image; the check names its
+	// experiment's, as a campaign's environment.json does
+	@Test
+	void run_aJavaExperiment_recordsItsServicesImage(@TempDir Path results) throws IOException {
+		knee(results, "java-mixed", "5000.0");
+		TailCheck.Plan plan = TailCheck.plan(results, Experiments.standard().get("java-mixed"), List.of(0.5));
+
+		Path written = check(new FakeStack(results), new ArrayList<>()).run(results, plan, PROVENANCE);
+
+		assertThat(ResultFiles.read(written).orElseThrow().at("/environment/images/service").stringValue())
+			.startsWith("eclipse-temurin:21-jre-alpine + Spring Boot");
+	}
+
+	// the CPUs k6 and each container had, as the stack was started with them
+	@Test
+	void run_aPlan_recordsTheCpusItsStackRanOn(@TempDir Path results) throws IOException {
+		JsonNode check = checked(new FakeStack(results), results, new ArrayList<>());
+
+		assertThat(check.at("/environment/cpusets/k6").stringValue()).isEqualTo("0,1,3,6,7");
+		assertThat(check.at("/environment/cpusets/api").stringValue()).isEqualTo("2");
+	}
+
 	@Test
 	void run_aPlan_writesAFileNamedAfterItsStartAndTheExperiment(@TempDir Path results) throws IOException {
 		TailCheck.Plan plan = plan(results);
