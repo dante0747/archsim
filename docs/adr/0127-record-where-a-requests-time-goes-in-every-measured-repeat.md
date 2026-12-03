@@ -76,8 +76,9 @@ model inputs keep their shape: the low-load reference copies k6's figures withou
 
 `tail-check <experiment>` measures an experiment's stack at shares of its latest measured knee
 as a campaign measures a step, then the echo ladder: k6 against `/health`, which does no work, at
-the same loads. It writes `results/investigations/` and refuses a held-out experiment before
-Docker starts.
+the same loads. It writes `results/investigations/` and refuses, before Docker starts, a held-out
+experiment with no comparison: it stays sealed until its campaign, on a frozen engine, has
+measured it.
 
 ### Consequences
 

@@ -73,7 +73,7 @@ class TailCheckCommandTests {
 		assertThat(out.toString().replaceAll("\\s+", " ")).contains("(default: [0.5, 0.75, 0.9, 1.0, 1.1])");
 	}
 
-	// what a held-out experiment measures stays unseen until a frozen engine predicts it
+	// what a held-out experiment measures stays unseen until its campaign measures it
 	@Test
 	void execute_aHeldOutExperiment_isRefusedBeforeDockerStarts(@TempDir Path root) throws IOException {
 		FakeMachine machine = FakeMachine.checking(root, Map.of());
@@ -82,7 +82,7 @@ class TailCheckCommandTests {
 		int exitCode = machine.commandLine(root, new StringWriter(), err).execute("tail-check", "go-pool");
 
 		assertThat(exitCode).isEqualTo(2);
-		assertThat(err.toString()).contains("go-pool is held out: only its campaign measures its stack");
+		assertThat(err.toString()).contains("go-pool is held out and has no comparison");
 		assertThat(machine.docker().commands()).isEmpty();
 	}
 

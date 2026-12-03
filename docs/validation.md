@@ -375,19 +375,19 @@ Five commands check the model and the machine rather than measure accuracy:
   `judge --calibration`, then `calibration-check --rewrite`. On the committed labels it finds
   the host machine's refit (`1.6.0-law` to `1.6.0-law-host-refit`) a regression: 15 runs' busy
   cores left the tolerance and 1 came into it, while 24 knees improved and 26 worsened.
-- `tail-check <experiment>` measures what sets an experiment's tail near its knee (about 15
-  minutes of Docker): its stack at shares of its latest measured knee as a campaign measures a
-  step, with where each request's time went in k6 (waiting, or blocked before sending) and how
-  long k6's own tasks waited for a CPU, each container's CPU pressure (the share of time its tasks
-  waited for a CPU) and the service's own timings and garbage-collection pauses; then the echo
-  ladder, k6 against the service's health endpoint, which does no work, at the same loads: the
-  latency the testbed and the service's HTTP stack add without any handler work. It writes
+- `tail-check <experiment>` measures what sets an experiment's tail near its knee (about 15 minutes
+  of Docker): its stack at shares of its latest measured knee as a campaign measures a step, with
+  where each request's time went in k6 (waiting, or blocked before sending) and how long k6's own
+  tasks waited for a CPU, each container's CPU pressure (the share of time its tasks waited for a
+  CPU) and the service's own timings and garbage-collection pauses; then the echo ladder, k6 against
+  the service's health endpoint, which does no work, at the same loads: the latency the testbed and
+  the service's HTTP stack add without any handler work. It writes
   `results/investigations/<time>-<experiment>-tail.json`, and refuses, before Docker starts, a
-  held-out experiment, one whose latest comparison has no measured knee, and shares that give no
-  load. Since 3 Dec 2026 every campaign's repeat records the same instruments in `measured.json`,
-  and every calibration pass k6's breakdown and its containers' CPU pressure in
-  `calibration.json`; the model inputs keep their shape
-  ([ADR-0127](adr/0127-record-where-a-requests-time-goes-in-every-measured-repeat.md)).
+  held-out experiment with no comparison (sealed until its campaign has measured it), one whose
+  latest comparison has no measured knee, and shares that give no load. Since 3 Dec 2026 every
+  campaign's repeat records the same instruments in `measured.json`, and every calibration pass k6's
+  breakdown and its containers' CPU pressure in `calibration.json`; the model inputs keep their
+  shape ([ADR-0127](adr/0127-record-where-a-requests-time-goes-in-every-measured-repeat.md)).
 - `envcheck` characterises the machine (about 8 minutes of Docker): which CPUs share a
   physical core inside Docker's VM, how much CPU the VM loses to steal, and the service's and
   PostgreSQL's CPU per request and p95 across 50 to 1,600 req/s, with k6 on the CPUs the runner
