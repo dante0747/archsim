@@ -21,6 +21,16 @@ listed under "Implemented" is a stub or a mock.
 
 ## Implemented and covered by automated tests
 
+**A model change judged by its rules (2026-12-03).** The harness's `judge` (package `judgement`)
+applies ADR-0126's paired rules to two engine labels' development checks: the knee by an exact
+one-sided sign test beyond the seed noise of 0.02 and the median, each mechanism check and the
+calibration's consistency by McNemar's exact one-sided test (only on the labels' own builds), and
+the targets the change named; it exits with 3 when the change regresses. The development checks
+are read by `DevCheckFiles`, moved out of the development page, and `FairCoin` gives the exact
+tail both this and the held-out comparison test with. Tests: `FairCoinTests`, `PairedRunsTests`,
+`KneeJudgementTests`, `CheckJudgementTests`, `JudgementTests`, `JudgeTests`, `JudgeCommandTests`
+and `DevCheckFilesTests`.
+
 **How the model reaches its knee (2026-12-03).** Package `mechanism` (ADR-0126, proposed) checks
 each run's comparison three ways beside the knee and criterion 2: busy cores at every step up to
 both knees, the p95 at 0.5, 0.75 and 0.9 of each side's own knee, and the busiest container's share

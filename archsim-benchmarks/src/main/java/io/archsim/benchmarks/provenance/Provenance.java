@@ -24,6 +24,9 @@ import io.archsim.benchmarks.history.GitRepository;
  */
 public final class Provenance {
 
+	/** The key of the engine's build in a provenance ({@link EngineBuild}). */
+	public static final String BUILD = "javaBuild";
+
 	/**
 	 * The Java engine's source trees: the command line's too, though the harness runs the
 	 * engine in its own process, so that {@code engineSources} stays comparable with the
@@ -72,7 +75,7 @@ public final class Provenance {
 		ObjectNode provenance = NODES.objectNode();
 		provenance.put("commit", this.git.revision("HEAD").orElse(null));
 		provenance.put(Engines.SOURCES_KEY, treesHash(this.git, "HEAD", ENGINE_SOURCES));
-		provenance.put("javaBuild", this.javaBuild);
+		provenance.put(BUILD, this.javaBuild);
 		provenance.put("harnessHash", treesHash(this.git, "HEAD", HARNESS));
 		provenance.put("dirty", this.git.hasChanges(paths).orElse(null));
 		provenance.put("machineId", this.machineId);

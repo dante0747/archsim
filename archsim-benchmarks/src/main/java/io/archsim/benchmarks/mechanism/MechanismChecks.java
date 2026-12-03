@@ -58,10 +58,25 @@ public final class MechanismChecks {
 	 */
 	public static ObjectNode of(JsonNode comparison, JsonNode environment) {
 		ObjectNode checks = NODES.objectNode();
-		checks.set(CORES, StepCores.of(comparison));
-		checks.set(SHAPE, LatencyShape.of(comparison));
-		checks.set(BOTTLENECK, Bottleneck.of(comparison, bounding(comparison, environment)));
+		NAMES.forEach((name) -> checks.set(name, check(name, comparison, environment)));
 		return checks;
+	}
+
+	/**
+	 * One of a run's checks.
+	 * @param name the check's name ({@link #NAMES})
+	 * @param comparison the run's comparison, as for {@link #of}
+	 * @param environment its {@code environment.json}, as for {@link #of}
+	 * @return the check, None where the run cannot make it
+	 * @throws IllegalArgumentException for a name that is no check
+	 */
+	public static JsonNode check(String name, JsonNode comparison, JsonNode environment) {
+		return switch (name) {
+			case CORES -> StepCores.of(comparison);
+			case SHAPE -> LatencyShape.of(comparison);
+			case BOTTLENECK -> Bottleneck.of(comparison, bounding(comparison, environment));
+			default -> throw new IllegalArgumentException("no check '" + name + "' (one of " + NAMES + ")");
+		};
 	}
 
 	/**

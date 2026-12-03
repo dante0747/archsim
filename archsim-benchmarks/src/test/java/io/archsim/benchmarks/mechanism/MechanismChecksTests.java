@@ -6,6 +6,7 @@ import tools.jackson.databind.JsonNode;
 import io.archsim.benchmarks.JsonText;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.within;
 
 /**
@@ -63,6 +64,21 @@ class MechanismChecksTests {
 
 		assertThat(checks.get("bottleneck").isNull()).isTrue();
 		assertThat(checks.at("/cores/pass").isBoolean()).isTrue();
+	}
+
+	@Test
+	void check_oneByName_isThatCheckAlone() {
+		JsonNode comparison = JsonText.read(Comparisons.JAVA_MIXED_LIKE);
+
+		assertThat(MechanismChecks.check("shape", comparison, ENVIRONMENT))
+			.isEqualTo(MechanismChecks.of(comparison, ENVIRONMENT).get("shape"));
+	}
+
+	@Test
+	void check_aNameThatIsNoCheck_isRefused() {
+		assertThatIllegalArgumentException()
+			.isThrownBy(() -> MechanismChecks.check("latency", JsonText.read(Comparisons.JAVA_MIXED_LIKE), ENVIRONMENT))
+			.withMessageContaining("no check 'latency'");
 	}
 
 	@Test

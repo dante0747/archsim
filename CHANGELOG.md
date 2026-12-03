@@ -10,6 +10,16 @@ for when that version changes.
 
 ### Added
 
+- **`judge` applies the rules a model change is judged by
+  ([ADR-0126](docs/adr/0126-judge-a-model-by-how-it-reaches-its-knee.md), proposed).** The
+  harness's new command pairs the kept runs two engine labels re-simulated and judges the change:
+  each run's knee better or worse beyond the simulator's seed noise (an exact one-sided sign
+  test, and the median), each check of how the model reaches its knee and, with `--calibration`,
+  each run's consistency with its calibration (McNemar's exact one-sided test), and whether every
+  target the change named improves. It exits with 3 when the change regresses. Its worked example
+  is the host machine's refit (ADR-0095): a regression, 15 runs' busy cores out of the tolerance
+  against 1 back in, for no knee gained.
+
 - **The validation page judges how each model reaches its knee, not only where
   ([ADR-0126](docs/adr/0126-judge-a-model-by-how-it-reaches-its-knee.md), proposed).** Three
   checks of each run's comparison sit beside the knee's error and criterion 2: every modelled
