@@ -30,10 +30,13 @@ measured in the prototype: the waits it holds a connection across are a plain qu
 short below the knee, so the pool never fills before the CPU does.
 
 What would tell the two kinds apart is how long the threads wait for a CPU, not how often. A
-container's `cpuWaitShare` is the share of time at least one of its tasks waited, and a run queue
-with that share can hold a few long waits or many short ones. The services cannot report their
-own run queues without changing their images, and ADR-0129 keeps the images as registered until
-the third held-out set is measured. What can be read without changing a service?
+container's `cpuWaitShare` is cpu.pressure's "some", which the kernel tracks on each CPU and
+averages over the container's CPUs, so on c busy CPUs one waiting task counts 1/c. (Corrected on
+5 Dec 2026: this ADR first called it the share of time at least one task waited.) Either way, a
+run queue with a given share can hold a few long waits or many short ones. The services cannot
+report their own run queues without changing their images, and ADR-0129 keeps the images as
+registered until the third held-out set is measured. What can be read without changing a
+service?
 
 ## Decision Drivers
 

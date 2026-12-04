@@ -773,7 +773,8 @@ Qp 0.0356, 0.0443, 0.0453, 0.0153 and 0.0142.
   its load a. Its share of time with more tasks ready than CPUs is Erlang's C times a / c. A
   request whose CPU there is one burst of s waits past t with chance C·e^(−(c−a)t/s). A
   container's `cpuWaitShare` is the share of the window at least one of its tasks waited for a CPU;
-  the plain queue gives it as the chance that more tasks are ready than CPUs. The figures below are
+  the plain queue gives it as the chance that more tasks are ready than CPUs. (Corrected below: on
+  several CPUs the kernel averages each CPU's share, and the ratios change.) The figures below are
   the medians of the repeats, at 0.9 of the knee and at the knee.
   - **java-mixed's service** waited 0.691 and 0.684 of the window, 1.14 and 1.15 times the plain
     queue's share. That queue's p95 wait is 2.64 and 2.32 ms, against reads' p95s (D) of 90.7 and
@@ -876,6 +877,44 @@ Qp 0.0356, 0.0443, 0.0453, 0.0153 and 0.0142.
 - **Repeats differ.** Near a knee a step's p95 varies several-fold between repeats, some with
   every container's CPU per request higher and some without. The model's change is judged on the
   kept runs, paired within a campaign (ADR-0126), as P3 concluded. A controlled testbed is P9's.
+
+**Correction (5 Dec 2026): what `cpuWaitShare` measures.** The description used since P3 is
+loose, and P5b's comparison with a plain queue used the wrong share.
+- **What it is.** A container's `cpuWaitShare` is cpu.pressure's "some" over the window. The kernel
+  tracks "some" on each CPU, true while a task waits on that CPU, and averages it over the cpuset,
+  weighted by each CPU's non-idle time (`kernel/sched/psi.c`, whose header documents it).
+  - So on c busy CPUs one waiting task counts 1/c. It is not the share of the window in which at
+    least one task waited, as P3's H2, P5b's H8 and ADR-0132 described it.
+  - On one CPU (the Node.js services: pg-mixed's and chain's two) the two are the same.
+  - P5d's review checked it in the VM that runs Docker Desktop's 6.18 kernel. It pinned CPU-bound
+    tasks to CPUs and read `/proc/pressure/cpu`, which the kernel averages the same way. With one
+    task waiting throughout, by schedstat, the share read 0.99 for 2 tasks on 1 CPU, 0.50 for 3
+    on 2, and 0.25 for 5 on 4.
+- **The verdicts stand.** P3's H2 and P5b's H8 set thresholds on the figure as measured. Read as
+  the share of the window in which at least one task waited, their figures understate it on
+  several CPUs. So their supported verdicts are, if anything, conservative, and neither refuted
+  anything on a container with several CPUs.
+- **P5b's comparison with a plain queue changes.** It held the share against C·a/c, a plain
+  queue's chance that more tasks are ready than CPUs. A plain queue whose waiting tasks are spread
+  one per CPU reads (1/c)·Σ_{k≥1} min(k, c)·C(1 − ρ)ρ^k instead, with ρ = a/c. Against that, at
+  0.9 of the knee and at the knee (`p5b_figures.py`, which now prints both):
+  - java-mixed's service: 1.25 and 1.27 (P5b gave 1.14 and 1.15);
+  - go-mixed's: 1.41 and 1.35 (1.09 and 1.07);
+  - python-wide's: 2.41 and 1.87 (1.38 and 1.21);
+  - PostgreSQL: 0.967 to 3.79 (0.68 to 2.27).
+
+  The plain queue's share assumes the waiting tasks spread over the CPUs. Where the kernel crowds
+  them onto fewer, only the measured share reads lower, so these ratios are, if anything, low.
+- **What changes in P5b's reading.** P5b read its ratios as the queues near a plain queue's. With
+  the averaged share they are higher:
+  - java-mixed's and go-mixed's services' share was 1.25 to 1.41 times a plain queue's;
+  - python-wide's about twice;
+  - PostgreSQL's up to 3.8 times.
+
+  They waited more often than a plain queue, or more of them at once. The plain queue's waits
+  themselves (its mean and p95 waits above) do not change, nor does P5b's point that they are
+  short beside the reads' p95. P5d's rules (#73) judge the total wait, and report the share only
+  as a hint.
 
 **P5c: a prototype, then a second instrument.**
 - **The prototype**

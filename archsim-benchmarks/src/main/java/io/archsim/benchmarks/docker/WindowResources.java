@@ -35,10 +35,12 @@ public final class WindowResources {
 	 * A container's CPU and memory from its readings.
 	 * @param readings its readings, in time order
 	 * @return {@code cores}, {@code maxCores}, {@code workingSetMiB}, {@code anonMiB},
-	 * {@code cpuWaitShare}, the share of the window in which at least one of its tasks
-	 * waited for a CPU, and {@code cpuStallShare}, the share in which all of its non-idle
-	 * tasks did ({@code cpu.pressure}), each when the readings give it; empty when they
-	 * give none
+	 * {@code cpuWaitShare} and {@code cpuStallShare}, its {@code cpu.pressure} "some" and
+	 * "full" over the window, each when the readings give it; empty when they give none.
+	 * The kernel tracks those states on each CPU (some: a task waits there; full: tasks
+	 * wait there and none of its tasks runs there) and averages them over the container's
+	 * CPUs, weighted by each CPU's non-idle time, so on c busy CPUs one waiting task
+	 * counts 1/c
 	 */
 	public static Optional<ObjectNode> of(List<CgroupReading> readings) {
 		ObjectNode resources = JsonNodeFactory.instance.objectNode();
