@@ -44,8 +44,8 @@ are registered now?
 
 ## Decision Outcome
 
-Chosen option: (a), registered on 4 Dec 2026 and sealed like the first two sets: only `smoke`
-runs them until a frozen engine has predicted them.
+Chosen option: (a), registered on 4 Dec 2026 in commit `1410bcab` and sealed like the first two
+sets: only `smoke` runs them until a frozen engine has predicted them.
 
 | Experiment | Stack | What differs | What it tests |
 | --- | --- | --- | --- |
