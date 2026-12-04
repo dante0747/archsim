@@ -76,6 +76,34 @@ class SimulationsTests {
 	}
 
 	@Test
+	void simulate_simulationsThatAskForCpuQueues_carryEachSizedPartsCpuQueue() {
+		ObjectNode simulated = SIMULATIONS.withCpuQueues()
+			.simulate(Designs.design(PG_MIXED, latestInputs(), JsonText.read("500"), SHORT));
+
+		assertThat(simulated.path("cpuQueues").propertyNames()).containsExactlyInAnyOrder("api", "db");
+	}
+
+	@Test
+	void simulate_askingForCpuQueues_changesNothingElseInTheStep() {
+		ObjectNode design = Designs.design(PG_MIXED, latestInputs(), JsonText.read("500"), SHORT);
+		ObjectNode unasked = SIMULATIONS.simulate(design);
+
+		ObjectNode asked = SIMULATIONS.withCpuQueues().simulate(design);
+
+		ObjectNode withoutQueues = asked.deepCopy();
+		withoutQueues.remove("cpuQueues");
+		assertThat(withoutQueues).isEqualTo(unasked);
+	}
+
+	@Test
+	void simulate_byDefault_carriesNoCpuQueues() {
+		ObjectNode simulated = SIMULATIONS
+			.simulate(Designs.design(PG_MIXED, latestInputs(), JsonText.read("500"), SHORT));
+
+		assertThat(simulated.has("cpuQueues")).isFalse();
+	}
+
+	@Test
 	void simulate_aDesignWithPostgresql_reportsWhatTheDatabaseDid() {
 		ObjectNode simulated = SIMULATIONS
 			.simulate(Designs.design(PG_MIXED, latestInputs(), JsonText.read("500"), SHORT));
