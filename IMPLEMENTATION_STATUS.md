@@ -21,6 +21,13 @@ listed under "Implemented" is a stub or a mock.
 
 ## Implemented and covered by automated tests
 
+**Bursty arrivals (2026-12-04, ADR-0128).** An experiment may name a `burst` (`Burst`): its measured
+steps' traffic (`Traffic.measured`) sends a square wave at the step's mean rate (`load.js`'s
+`BURST`, `ramping-arrival-rate`), k6's virtual users cover its peak, and its design at a measured
+step's window (`Designs.Window.STEP`) simulates the same wave as a trace pattern (`Burst.trace`).
+Calibration passes and every other window stay constant. Tests: `BurstTests`, `ExperimentsTests`,
+`TrafficTests`, `K6Tests`, `DesignsTests`, `SmokeTests` and `MeasurementTests`.
+
 **Where the tail comes from, measured (2026-12-03, ADR-0127).** Each measured repeat keeps k6's own
 CPU pressure (`K6Cpu`: `k6CpuWaitShare`), each container's CPU pressure (`CgroupReading`,
 `WindowResources`: `cpuWaitShare`, `cpuStallShare`) and the service's own timings and

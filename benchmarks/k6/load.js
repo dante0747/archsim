@@ -5,7 +5,9 @@
 // Environment: TARGET (base URL), MIX ("read:0.9,write:0.1"; endpoints read, write, cached,
 // event, hot, health), RATE (req/s), WARMUP_S, DURATION_S, KEYS, SKEW, TIMEOUT_MS, VUS (virtual users,
 // all of them ready before the first request), OUT (file name), BREAKDOWN ("1": also where each
-// request's time went, at some cost to k6's own CPU; investigations ask for it, campaigns do not).
+// request's time went, at some cost to k6's own CPU; investigations ask for it, campaigns do not),
+// BURST ("5:1.5": a measured step's arrivals in a square wave at RATE on average, its period in
+// seconds and its first half's rate over the mean).
 import exec from "k6/execution";
 import http from "k6/http";
 
@@ -26,6 +28,13 @@ const TIMEOUT_MS = Number(__ENV.TIMEOUT_MS || 2000);
 if (!__ENV.VUS) throw new Error("VUS: how many virtual users k6 holds ready (the harness's Traffic)");
 const VUS = Number(__ENV.VUS);
 const BREAKDOWN = __ENV.BREAKDOWN === "1";
+const BURST = __ENV.BURST ? __ENV.BURST.split(":").map(Number) : null;
+// how long each edge of a burst's wave takes; the harness's Burst draws the same wave for the
+// design
+const EDGE_MS = 10;
+// the arrival-rate executors count whole arrivals per time unit: per 100 s, a burst's rates
+// keep two decimals
+const BURST_UNIT_S = 100;
 const MIX = (__ENV.MIX || "read:1").split(",").map((p) => {
   const [name, share] = p.split(":");
   return { name, share: Number(share) };
@@ -75,16 +84,45 @@ function pick() {
 // to the measured window, which starts in the same instant: k6 plans the users of scenarios that
 // overlap side by side, so a warm-up left to finish its requests would double them. The requests
 // the warm-up still had in flight are cut off and counted to it, not to the window.
-const arrival = (startTime, duration, gracefulStop) => ({
-  executor: "constant-arrival-rate",
-  rate: RATE,
-  timeUnit: "1s",
-  duration: `${duration}s`,
-  startTime: `${startTime}s`,
-  preAllocatedVUs: VUS,
-  maxVUs: VUS,
-  gracefulStop: `${gracefulStop}s`,
-});
+// a burst's wave over a scenario's seconds, from its first half: each half held to EDGE_MS before
+// its end, then ramped to the next half's rate (the warm-up and the window hold whole periods,
+// so both start on a first half)
+function wave(seconds) {
+  const [periodS, factor] = BURST;
+  const halfMs = (periodS * 1000) / 2;
+  const rates = [factor * RATE, (2 - factor) * RATE].map((rate) => Math.round(rate * BURST_UNIT_S));
+  const stages = [];
+  for (let startMs = 0, half = 0; startMs < seconds * 1000; startMs += halfMs, half++) {
+    const lengthMs = Math.min(halfMs, seconds * 1000 - startMs);
+    stages.push({ target: rates[half % 2], duration: `${lengthMs - EDGE_MS}ms` });
+    stages.push({ target: rates[(half + 1) % 2], duration: `${EDGE_MS}ms` });
+  }
+  return { startRate: rates[0], stages };
+}
+
+const arrival = (startTime, duration, gracefulStop) => {
+  const common = {
+    startTime: `${startTime}s`,
+    preAllocatedVUs: VUS,
+    maxVUs: VUS,
+    gracefulStop: `${gracefulStop}s`,
+  };
+  if (BURST) {
+    const { startRate, stages } = wave(duration);
+    return Object.assign(common, {
+      executor: "ramping-arrival-rate",
+      timeUnit: `${BURST_UNIT_S}s`,
+      startRate,
+      stages,
+    });
+  }
+  return Object.assign(common, {
+    executor: "constant-arrival-rate",
+    rate: RATE,
+    timeUnit: "1s",
+    duration: `${duration}s`,
+  });
+};
 const MEASURED_STOP_S = Math.ceil(TIMEOUT_MS / 1000) + 1;
 
 // thresholds that always pass, only to get per-scenario sub-metrics in the summary

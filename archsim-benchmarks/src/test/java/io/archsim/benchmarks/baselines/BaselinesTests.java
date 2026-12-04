@@ -17,6 +17,7 @@ import io.archsim.benchmarks.JsonText;
 import io.archsim.benchmarks.RepositoryLayout;
 import io.archsim.benchmarks.designs.Estimates;
 import io.archsim.benchmarks.docker.Cpusets;
+import io.archsim.benchmarks.experiments.BurstyExperiments;
 import io.archsim.benchmarks.resimulation.CheckStamp;
 import io.archsim.benchmarks.results.KeptRun;
 import io.archsim.benchmarks.results.ResultFiles;
@@ -214,6 +215,28 @@ class BaselinesTests {
 
 	private static ObjectNode baselines(String experiment, String run) {
 		return BASELINES.of(new KeptRun(experiment, LAYOUT.results().resolve(experiment).resolve(run))).orElseThrow();
+	}
+
+	// a simple estimate of a step in bursts provisions for their peak: the step meets the
+	// objective when its first half, held, would
+	@Test
+	void atPeak_anEstimate_isItsConstantKneeOverTheBurstsFactor() {
+		ObjectNode estimate = JsonText.object("{\"how\": \"Each limit.\", \"kneeRps\": 3000, \"limitedBy\": \"api\"}");
+
+		Baselines.atPeak(estimate, BurstyExperiments.WAVE);
+
+		assertThat(estimate).isEqualTo(JsonText.read("""
+				{"how": "Each limit. Held at a burst's peak: the knee at a constant rate over its factor of 1.5.",
+				 "kneeRps": 2000.0, "limitedBy": "api", "constantKneeRps": 3000}"""));
+	}
+
+	@Test
+	void atPeak_anEstimateWithoutAKnee_keepsNone() {
+		ObjectNode estimate = JsonText.object("{\"how\": \"h\", \"kneeRps\": null, \"why\": \"no load\"}");
+
+		Baselines.atPeak(estimate, BurstyExperiments.WAVE);
+
+		assertThat(estimate.get("kneeRps").isNull()).isTrue();
 	}
 
 }

@@ -27,10 +27,12 @@ import tools.jackson.databind.JsonNode;
  * @param pool the connections its service's pool holds when they are not
  * {@value #DEFAULT_POOL} (go-pool's two); {@code null} for {@value #DEFAULT_POOL}
  * ({@link #connections})
+ * @param burst the wave its measured steps arrive in; {@code null} for a constant rate.
+ * Its calibration measures at constant rates either way
  */
 public record Experiment(String id, String stack, String title, String mix, double readRatio, int keys, double skew,
 		List<String> calibration, String runtime, int ttlS, @Nullable HeldOut heldOut, @Nullable Integer serviceCpus,
-		@Nullable Integer pool) {
+		@Nullable Integer pool, @Nullable Burst burst) {
 
 	/** The connections a service's pool holds unless its experiment says otherwise. */
 	public static final int DEFAULT_POOL = 10;

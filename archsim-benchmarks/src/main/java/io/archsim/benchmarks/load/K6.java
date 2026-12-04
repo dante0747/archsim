@@ -69,6 +69,10 @@ public final class K6 {
 						"WARMUP_S=" + window.warmup(), "-e", "DURATION_S=" + window.duration(), "-e",
 						"KEYS=" + traffic.keys(), "-e", "SKEW=" + PythonFormat.format(traffic.skew(), "g"), "-e",
 						"TIMEOUT_MS=" + Protocol.TIMEOUT_MS, "-e", "VUS=" + traffic.virtualUsers()));
+		if (traffic.burst() != null) {
+			command.addAll(List.of("-e",
+					"BURST=" + traffic.burst().periodS() + ":" + PythonFormat.format(traffic.burst().factor(), "g")));
+		}
 		if (this.breakdown) {
 			command.addAll(List.of("-e", "BREAKDOWN=1"));
 		}

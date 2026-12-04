@@ -16,6 +16,7 @@ import io.archsim.benchmarks.JsonText;
 import io.archsim.benchmarks.Logs;
 import io.archsim.benchmarks.docker.Compose;
 import io.archsim.benchmarks.docker.FakeDocker;
+import io.archsim.benchmarks.experiments.BurstyExperiments;
 import io.archsim.benchmarks.experiments.Experiment;
 import io.archsim.benchmarks.experiments.Experiments;
 
@@ -55,6 +56,18 @@ class K6Tests {
 		assertThat(docker.commands()).singleElement()
 			.asString()
 			.endsWith(" -e VUS=550 -e BREAKDOWN=1 -e OUT=step-pg-mixed-250-1 k6 run -q /scripts/load.js");
+	}
+
+	@Test
+	void run_aBurstyTraffic_namesItsWave(@TempDir Path folder) {
+		FakeDocker docker = writingSummaries(folder);
+
+		new K6(compose(docker, folder), folder).run(Traffic.measured(BurstyExperiments.pgMixed(), 250.0),
+				new K6.Window(5, 20), "step-pg-mixed-250-1");
+
+		assertThat(docker.commands()).singleElement()
+			.asString()
+			.endsWith(" -e VUS=800 -e BURST=5:1.5 -e OUT=step-pg-mixed-250-1 k6 run -q /scripts/load.js");
 	}
 
 	@Test
