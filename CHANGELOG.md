@@ -10,6 +10,12 @@ for when that version changes.
 
 ### Added
 
+- **`resimulate --cpu-queues` keeps each simulated step's CPU queues.** The harness asks the
+  engine for each sized part's CPU queue (ADR-0133) and keeps it in the step as `cpuQueues`; it
+  changes no other figure of the step. P5e-b of the accuracy programme holds the model's CPU
+  queue against the threads' measured mean number waiting, at the same busy cores, by rules fixed
+  before it runs (`benchmarks/results/investigations/p5e_analysis.py`).
+
 - **A run can ask how much of each part's CPU work waits for a core
   ([ADR-0133](docs/adr/0133-report-how-much-of-each-parts-cpu-work-waits-for-a-core-when-a-run-asks.md),
   proposed).** A whole run asked with `RunRequest.withCpuQueues()` gets a top-level `cpuQueues`:
