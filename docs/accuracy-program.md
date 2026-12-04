@@ -44,8 +44,9 @@ fails), and the counted-run row leaves it out.
 The P2 rows were added with P2's checks, on the same results. The simulator's own noise on a
 knee, the spread of the predicted knee across its ten seeds, is 1.4% (median) and 2.0% (90th
 percentile) over the 42 committed runs that record it: ADR-0126's floor for an in-sample change.
-The engine's own speed is `./gradlew :archsim-engine:speed`'s, recorded before the first engine
-change (P4).
+The engine's own speed, `./gradlew :archsim-engine:speed`'s, was recorded on 4 Dec 2026 before any
+engine change (`benchmarks/perf/engine-1.6.4.json`): 25 templates, a median of 59,067 simulated
+requests per second (26,000 to 300,000).
 
 ## Recommendations
 
@@ -54,8 +55,8 @@ change (P4).
 | P1 | Calibration residuals and consistency checks | - | merged | `feat/calibration-consistency-check` | [#54](https://github.com/dante0747/archsim/pull/54) | `677e6314` |
 | P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | merged | `feat/mechanism-checks`, `feat/judge-model-change` | [#56](https://github.com/dante0747/archsim/pull/56), [#57](https://github.com/dante0747/archsim/pull/57) | `e2f00d8f`, `6e629aa4` |
 | P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | merged | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image`, `docs/tail-evidence`, `feat/breakdown-in-investigations-only` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60), [#61](https://github.com/dante0747/archsim/pull/61), [#62](https://github.com/dante0747/archsim/pull/62), [#63](https://github.com/dante0747/archsim/pull/63) | `dbdf7a58`, `e2d5f567`, `b21b8e65`, `a1793535`, `a779dfd0`, `12edf520` |
-| H3 | Third held-out set, registered and sealed | P3 | merged | `feat/bursty-arrivals`, `feat/register-third-held-out-set`, `chore/record-third-set-commit` | [#64](https://github.com/dante0747/archsim/pull/64), [#65](https://github.com/dante0747/archsim/pull/65), [#67](https://github.com/dante0747/archsim/pull/67) | `a223cb2a`, `1410bcab` |
-| P4 | Host contention model fitted per part | H3, P3 | planned | - | - | - |
+| H3 | Third held-out set, registered and sealed | P3 | merged | `feat/bursty-arrivals`, `feat/register-third-held-out-set`, `chore/record-third-set-commit` | [#64](https://github.com/dante0747/archsim/pull/64), [#65](https://github.com/dante0747/archsim/pull/65), [#67](https://github.com/dante0747/archsim/pull/67) | `a223cb2a`, `1410bcab`, `028cafcb` |
+| P4 | Host contention model fitted per part | H3, P3 | evidence and decision in review (ADR-0130): the switch comes with P5 | `docs/p4-part-contention` | [#68](https://github.com/dante0747/archsim/pull/68) | - |
 | P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | planned | - | - | - |
 | P6 | Critical-path CPU apart from background CPU | H3 | planned | - | - | - |
 | P7 | Mechanistic wake-up overhead in place of the rate-indexed cost curve | H3 | planned | - | - | - |
@@ -410,7 +411,112 @@ which is P10's work.
 | Each experiment's one difference is pinned by a test, since a smoke test sees neither a heap nor a pool | met: java-small-heap's heap (`ComposeHeapTests`), java-narrow's CPU (`CpusetsTests`), go-pool-6's pool (`ComposePoolTests`), pg-read's mix and pg-bursty's burst (`ExperimentsTests`) |
 | The harness builds and simulates their designs, on passes shaped as their calibrations will be | met: `ThirdSetDesignsTests` (each design's CPUs, workers, pool and traffic; a Java or Go service's collections reach its design, java-small-heap's runtime included; pg-read's inputs have no write path; each simulates; pg-bursty's measured step runs its wave) |
 
-## P4 to P10, S1-S5
+## P4: host contention fitted per part
+
+**Finding (the review, high priority), revalidated on the kept runs.** The designs run on
+the laptop's host machine fitted on a V8 probe (ADR-0095): every part's CPU slows as the
+machine's busy threads rise, at a sibling speed of 0.47 and an all-core clock of 0.805, and the
+inputs are scaled up by the same speed at the top calibration pass. The parts' own counters show
+no such slowdown. The latest runs, each part's CPU per request (its container's busy cores over
+the throughput) at the highest measured step below both knees over its value at the step nearest
+a quarter of the knee, against the model's busy cores at the highest ladder step below both knees
+over the measured:
+
+| Experiment | Own CPU per request: service, PostgreSQL | Model's busy cores over measured: service, PostgreSQL |
+| --- | --- | --- |
+| java-mixed | 1.02, 1.03 | 1.43, 1.62 |
+| go-mixed | 0.82, 1.06 | 1.49, 1.33 |
+| python-wide | 1.09, 1.00 | 1.67, 1.94 |
+| python-mixed | 1.16, 0.93 | 1.00, 1.04 |
+| python-cores | 1.07, 0.87 | 1.05, 1.20 |
+| chain | 0.78 (gateway), 0.93 | 1.13 (gateway), 1.20 |
+| pg-mixed | 0.75, 0.85 | 1.58, 1.43 |
+| cache-ttl | 0.67, 0.60 (Redis 0.63) | 1.21, 1.43 (Redis 1.57) |
+| cache-miss | 0.63, 0.80 (Redis 0.55) | 1.14, 1.31 (Redis 1.65) |
+| cache-aside | 0.66, 0.54 (Redis 0.59) | 1.11, 1.28 (Redis 1.57) |
+| kafka | 0.63 (producer), 0.61 (consumer 0.24) | 1.28 (producer), 1.20 |
+| go-pool | 0.79, 0.88 | 1.12, 1.04 |
+| pg-hot-row | 0.89, 1.17 | 0.92, 0.83 |
+| java-hot-row | 0.73, 0.85 | 0.98, 0.72 |
+
+On the busiest stacks the machine's busy threads rise from about 1 to 4 across those steps (to
+0.9-1.0 on the hot rows, 1.6 on go-pool). Only the Python services' own cost rises with them (7%
+to 16%). pg-hot-row's PostgreSQL rises too (1.17), with the machine at 0.9 busy cores, where the
+hot row's lock sets the cost.
+
+**What replaces the penalty.** Every kept run was re-simulated in-sample at #67's head
+`8235cd01`, with nothing uncommitted (`main` has its tree at `028cafcb`; the engine and the
+harness are those of `aa60a0b6`). It ran once on today's model (`resimulate --label 1.6.4-host`)
+and once without the host (`BENCH_HOST=off`, `1.6.4-law`), the designs otherwise the same, and
+was judged by ADR-0126's rules
+(`judge --before 1.6.4-host --after 1.6.4-law --calibration`, 97 runs paired, 10 disturbed left
+out):
+
+| Check | Runs newly passing, newly failing | One-sided p, worse and better | Counted runs passing, with and without the host |
+| --- | --- | --- | --- |
+| Busy cores at every step up to both knees | 34, 1 | 1, 1.05e-9 | 51 of 97, 84 of 97 |
+| p95's shape at shares of each knee | 5, 1 | 0.98, 0.11 | 18 of 97, 22 of 88 |
+| Bottleneck at both knees | 3, 10 | 0.046, 0.99 | 54 of 94, 47 of 85 |
+| Knee (better, worse, ties) | 38, 44, 15 | 0.29, 0.78 | median absolute error 15.1% and 12.9%, over the 88 runs on the ladder |
+
+The verdict is "regresses (bottleneck): it does not merge as it is".
+- **The consistency check** (0 newly passing, 0 newly failing) cannot show anything for this switch.
+  It simulates each calibration's recorded inputs, host included, with the same build on both
+  sides.
+- **Nine runs leave the ladder.** Without the host their predicted knee lies above every measured
+  step: java-mixed's, go-mixed's and python-wide's protocol-v7 runs, +25% to +81% at the knee the
+  simulation searched. They count in the sign test, as worse.
+- **The medians leave those nine out.** That holds for the judge's (over the 88 runs both labels
+  place on the ladder) and for the development page's "13% over 88 counted runs" and "8% over the
+  latest run it checked of each experiment". Counted at their searched knees, the page's 97 counted
+  runs give a median of about 15% with the host and 16% without: on all the runs the knee gets no
+  better.
+
+The latest runs' knees without the host: java-mixed
++57%, go-mixed +81%, chain +45%, python-wide +30%, python-mixed +22%, go-pool +16%, cache-aside
++15%, Kafka +14%, python-cores +9%, cache-miss +7%, cache-ttl and pg-hot-row +5%, java-hot-row
+-2%, pg-mixed -22% (its staircase ended early).
+
+**Decision ([ADR-0130](adr/0130-count-each-parts-cpu-from-its-own-counters-and-drop-the-probes-host-penalty-with-the-tail-model.md), proposed).**
+- **Each part's CPU comes from its own counters.** Its contention is already in its measured
+  cost: the cost law (ADR-0093) for the service, the top pass for the others. No part needs a
+  contention term of its own to pass the busy-cores check. Without the host, at the steps up to
+  each latest run's measured knee, the Python services' model CPU is at 0.95-0.98 of measured and
+  java-mixed's service at 0.91. Residuals remain:
+  - PostgreSQL falls behind as the machine fills on the two busiest stacks: go-mixed's from 0.94
+    of measured at half the knee to 0.83-0.85 just below it, java-mixed's at 0.89-0.94.
+  - Redis runs ahead past the top calibration pass, to 1.34-1.51 just below the cache stacks'
+    knees, since its own cost keeps falling.
+  - pg-mixed's service stays 1.20-1.44 high, since its staircase ended at 743 req/s.
+
+  The top pass sits at 0.69-0.70 of the knee on java-mixed and go-mixed and 0.51-0.58 on the
+  cache stacks, so each part's cost up to the knee is extrapolated. A cost law per part
+  (PostgreSQL's, Redis's), or a contention term for PostgreSQL, is left for after P5.
+- **The switch waits for P5.** Removing the penalty alone removes what brought the knees down: the
+  model then saturates only when a part's CPUs fill. The measured knees come with the busiest
+  container at 56% (go-mixed) to 94% (python-cores, cache-miss) of its CPUs. On the hot rows and
+  go-pool it is at 17% to 25%, where a lock or a pool sets the knee. The default stays on the host
+  until P5 models the tail, and P5's
+  change is judged against `1.6.4-host` with the designs off it.
+- **What P5 takes from it.** Its targets are the bottleneck check and the knee, which without the
+  host comes late wherever the tail sets it. The busy cores must stay where `1.6.4-law` has them,
+  84 of 97 runs.
+
+**Scripts.** The two tables come from the kept runs: each part's own CPU per request from each
+latest run's `measured.json` (container busy cores over throughput), the model's busy cores from
+its `comparison.json`, and the rest from `judge` and `report --dev` on the two labels.
+
+**Acceptance criteria.**
+
+| Criterion | Status |
+| --- | --- |
+| The finding revalidated on the kept runs, part by part | met: the first table |
+| The penalty's replacement fitted per part from its own CPU per request under load | met: each part's own counters already hold its contention, and no part needs a term of its own to pass the busy-cores check. PostgreSQL's shortfall on the busiest stacks and Redis's falling cost are left for a cost law per part (ADR-0130) |
+| Judged by ADR-0126's rules on every kept run | met: busy cores much better (p = 1e-9), knee not distinguishable, bottleneck worse (p = 0.046): regresses |
+| Nothing merged that regresses | met: the default stays on the host, and the switch is P5's, judged with it |
+| Simulator performance | unchanged: no engine or harness change; the speed baseline is recorded |
+
+## P5 to P10, S1-S5
 
 Each section is written when its pull request opens: the finding revalidated against `main`, its
 scope, its acceptance criteria, then its results. The smaller findings:
