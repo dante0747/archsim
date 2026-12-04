@@ -14,6 +14,13 @@
       "workers": 200,
       "image": "eclipse-temurin:21-jre-alpine + Spring Boot 3.5.7 (Tomcat, HikariCP), G1, 1 GiB heap"
     },
+    "java-small-heap": {
+      "technology": "java",
+      "label": "Spring Boot service on a 256 MiB heap",
+      "cpuCores": 2,
+      "workers": 200,
+      "image": "eclipse-temurin:21-jre-alpine + Spring Boot 3.5.7 (Tomcat, HikariCP), G1, 256 MiB heap"
+    },
     "go": {
       "technology": "go",
       "label": "Go service",
@@ -213,10 +220,78 @@
       "runtime": "nodejs",
       "ttlS": 5,
       "heldOut": {"registered": "2026-11-19", "commit": "61ceaa32f27e4bfe601edab6922f3c342c3b9580"}
+    },
+    {
+      "id": "java-small-heap",
+      "stack": "java-small-heap",
+      "title": "Spring Boot (Tomcat, HikariCP) on a 256 MiB heap + PostgreSQL: 90% reads, 10% writes over 100,000 rows",
+      "mix": "read:0.9,write:0.1",
+      "readRatio": 0.9,
+      "keys": 100000,
+      "skew": 0.0,
+      "calibration": ["read:0.9,write:0.1", "write_async:1"],
+      "runtime": "java-small-heap",
+      "ttlS": 30,
+      "heldOut": {"registered": "2026-12-04", "commit": "pending"}
+    },
+    {
+      "id": "java-narrow",
+      "stack": "java-narrow",
+      "title": "Spring Boot (Tomcat, HikariCP) on one CPU + PostgreSQL: 90% reads, 10% writes over 100,000 rows",
+      "mix": "read:0.9,write:0.1",
+      "readRatio": 0.9,
+      "keys": 100000,
+      "skew": 0.0,
+      "calibration": ["read:0.9,write:0.1", "write_async:1"],
+      "runtime": "java",
+      "serviceCpus": 1,
+      "ttlS": 30,
+      "heldOut": {"registered": "2026-12-04", "commit": "pending"}
+    },
+    {
+      "id": "go-pool-6",
+      "stack": "go-pool-6",
+      "title": "Go (net/http, pgx) + PostgreSQL through a pool of 6 connections: 50% reads, 50% writes over 100,000 rows",
+      "mix": "read:0.5,write:0.5",
+      "readRatio": 0.5,
+      "keys": 100000,
+      "skew": 0.0,
+      "calibration": ["read:0.5,write:0.5", "write_async:1"],
+      "runtime": "go",
+      "pool": 6,
+      "ttlS": 30,
+      "heldOut": {"registered": "2026-12-04", "commit": "pending"}
+    },
+    {
+      "id": "pg-read",
+      "stack": "postgres",
+      "title": "Node.js + PostgreSQL: reads only over 100,000 rows",
+      "mix": "read:1",
+      "readRatio": 1.0,
+      "keys": 100000,
+      "skew": 0.0,
+      "calibration": ["read:1", "write_async:1"],
+      "runtime": "nodejs",
+      "ttlS": 30,
+      "heldOut": {"registered": "2026-12-04", "commit": "pending"}
+    },
+    {
+      "id": "pg-bursty",
+      "stack": "postgres",
+      "title": "Node.js + PostgreSQL in 5 s bursts at 1.5 and 0.5 times the mean: 90% reads, 10% writes over 100,000 rows",
+      "mix": "read:0.9,write:0.1",
+      "readRatio": 0.9,
+      "keys": 100000,
+      "skew": 0.0,
+      "calibration": ["read:0.9,write:0.1", "write_async:1"],
+      "runtime": "nodejs",
+      "ttlS": 30,
+      "burst": {"periodS": 5, "factor": 1.5},
+      "heldOut": {"registered": "2026-12-04", "commit": "pending"}
     }
   ],
   "stacks": {
-    "postgres": ["pg-mixed", "pg-hot-row"],
+    "postgres": ["pg-mixed", "pg-hot-row", "pg-read", "pg-bursty"],
     "cache": ["cache-aside"],
     "kafka": ["kafka"],
     "java-mixed": ["java-mixed", "java-hot-row"],
@@ -226,6 +301,9 @@
     "cache-ttl": ["cache-ttl", "cache-miss"],
     "python-cores": ["python-cores"],
     "python-wide": ["python-wide"],
-    "go-pool": ["go-pool"]
+    "go-pool": ["go-pool"],
+    "java-small-heap": ["java-small-heap"],
+    "java-narrow": ["java-narrow"],
+    "go-pool-6": ["go-pool-6"]
   }
 }

@@ -68,6 +68,31 @@ class SealsTests {
 			.contains("`./gradlew :archsim-benchmarks:run --args=\"smoke " + experiment + "\"`");
 	}
 
+	// the third set (ADR-0129): sealed like the others until a frozen engine predicts it
+	@ParameterizedTest
+	@ValueSource(strings = { "java-small-heap", "java-narrow", "go-pool-6", "pg-read", "pg-bursty" })
+	void of_anExperimentOfTheThirdSetOnAnEngineNotFrozen_isSealedAndSaysHowToSmokeIt(String experiment,
+			@TempDir Path folder) throws IOException {
+		Experiment registered = Experiments.standard().get(experiment);
+
+		String why = seals(folder, "[]", SOURCES).of(registered, CLEAN).orElseThrow();
+
+		assertThat(why).startsWith(experiment + " is a held-out experiment (registered 2026-12-04, commit ")
+			.contains("stays sealed", "is not frozen")
+			.contains("`./gradlew :archsim-benchmarks:run --args=\"smoke " + experiment + "\"`");
+	}
+
+	// engines.json freezes no engine on today's sources: the third set stays sealed
+	@ParameterizedTest
+	@ValueSource(strings = { "java-small-heap", "java-narrow", "go-pool-6", "pg-read", "pg-bursty" })
+	void of_theCommittedEnginesOnOtherSources_sealsTheThirdSet(String experiment) {
+		RepositoryLayout layout = RepositoryLayout.current();
+
+		Seals seals = Seals.of(layout.engines(), new GitRepository(layout.root()), null);
+
+		assertThat(seals.of(Experiments.standard().get(experiment), CLEAN)).isPresent();
+	}
+
 	// frozen for them, with nothing uncommitted: the seal opens as for the first set
 	@ParameterizedTest
 	@ValueSource(strings = { "python-cores", "python-wide", "java-hot-row", "go-pool", "cache-miss" })

@@ -1,7 +1,8 @@
 {
   "cacheStacks": ["cache", "cache-ttl"],
   "postgresEveryRequest": [
-    "postgres", "java-mixed", "go-mixed", "python-mixed", "chain", "python-cores", "python-wide", "go-pool"
+    "postgres", "java-mixed", "go-mixed", "python-mixed", "chain", "python-cores", "python-wide", "go-pool",
+    "java-small-heap", "java-narrow", "go-pool-6"
   ],
   "containers": {
     "postgres": ["api", "postgres"],
@@ -14,7 +15,10 @@
     "cache-ttl": ["api-ttl", "postgres", "redis-ttl"],
     "python-cores": ["api-python-cores", "postgres"],
     "python-wide": ["api-python-wide", "postgres"],
-    "go-pool": ["api-go-pool", "postgres"]
+    "go-pool": ["api-go-pool", "postgres"],
+    "java-small-heap": ["api-java-small-heap", "postgres"],
+    "java-narrow": ["api-java-narrow", "postgres"],
+    "go-pool-6": ["api-go-pool-6", "postgres"]
   },
   "behindQueue": {
     "kafka": ["consumer", "postgres"]
@@ -30,6 +34,9 @@
     "cache-ttl": "6,7",
     "python-cores": "6,7",
     "python-wide": "6,7",
-    "go-pool": "0,1,6,7"
+    "go-pool": "0,1,6,7",
+    "java-small-heap": "0,1,6,7",
+    "java-narrow": "0,1,6,7",
+    "go-pool-6": "0,1,6,7"
   }
 }

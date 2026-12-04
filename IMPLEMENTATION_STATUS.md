@@ -21,6 +21,14 @@ listed under "Implemented" is a stub or a mock.
 
 ## Implemented and covered by automated tests
 
+**A third held-out set, registered and sealed (2026-12-04, ADR-0129).** Five experiments in
+`experiments.json` (`heldOut` of 4 Dec 2026): java-small-heap, java-narrow, go-pool-6, pg-read and
+pg-bursty, with the stacks `java-small-heap`, `java-narrow` and `go-pool-6` (their compose services,
+cpusets and model nodes), java-small-heap's runtime and pg-bursty's burst. A campaign refuses them
+until a frozen engine predicts them; only `smoke` runs them. Tests: `ExperimentsTests`,
+`ThirdSetDesignsTests`, `ComposePoolTests`, `ComposeHeapTests`, `CpusetsTests`, `SealsTests`,
+`LatestRunsTests` and `ValidationPageTests`.
+
 **Bursty arrivals (2026-12-04, ADR-0128).** An experiment may name a `burst` (`Burst`): its measured
 steps' traffic (`Traffic.measured`) sends a square wave at the step's mean rate (`load.js`'s
 `BURST`, `ramping-arrival-rate`), k6's virtual users cover its peak, and its design at a measured

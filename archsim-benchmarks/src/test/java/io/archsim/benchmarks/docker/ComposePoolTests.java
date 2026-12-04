@@ -46,8 +46,8 @@ class ComposePoolTests {
 	}
 
 	@Test
-	void compose_goPoolsService_isTheOneThatSetsAPoolOfItsOwn() {
-		assertThat(ownPools()).containsExactly(Map.entry("api-go-pool", 2));
+	void compose_theGoPoolServices_areTheOnesThatSetAPoolOfTheirOwn() {
+		assertThat(ownPools()).containsExactly(Map.entry("api-go-pool", 2), Map.entry("api-go-pool-6", 6));
 	}
 
 	@ParameterizedTest
