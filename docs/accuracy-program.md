@@ -878,7 +878,7 @@ Qp 0.0356, 0.0443, 0.0453, 0.0153 and 0.0142.
   every container's CPU per request higher and some without. The model's change is judged on the
   kept runs, paired within a campaign (ADR-0126), as P3 concluded. A controlled testbed is P9's.
 
-**Correction (5 Dec 2026): what `cpuWaitShare` measures.** The description used since P3 is
+**Correction (4 Dec 2026): what `cpuWaitShare` measures.** The description used since P3 is
 loose, and P5b's comparison with a plain queue used the wrong share.
 - **What it is.** A container's `cpuWaitShare` is cpu.pressure's "some" over the window. The kernel
   tracks "some" on each CPU, true while a task waits on that CPU, and averages it over the cpuset,
