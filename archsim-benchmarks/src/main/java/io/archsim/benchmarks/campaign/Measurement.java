@@ -160,7 +160,7 @@ public final class Measurement {
 	}
 
 	private static Traffic traffic(Experiment experiment, long rps) {
-		return Traffic.of(experiment, experiment.mix(), (double) rps);
+		return Traffic.measured(experiment, (double) rps);
 	}
 
 	// a cache emptied and the statistics reset before a repeat; Kafka's consumer's

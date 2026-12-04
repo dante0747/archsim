@@ -2,6 +2,7 @@ package io.archsim.benchmarks.load;
 
 import org.junit.jupiter.api.Test;
 
+import io.archsim.benchmarks.experiments.BurstyExperiments;
 import io.archsim.benchmarks.experiments.Experiments;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -12,6 +13,23 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 3,000 at most; and how many seconds of arrivals may then wait at once.
  */
 class TrafficTests {
+
+	// a measured step in bursts: its first half sends 375 req/s, whose 2 s timeout is 750
+	@Test
+	void virtualUsers_aBurstyStep_coverItsPeak() {
+		assertThat(Traffic.measured(BurstyExperiments.pgMixed(), 250).virtualUsers()).isEqualTo(800);
+	}
+
+	@Test
+	void measured_aBurstyExperiment_carriesItsWave() {
+		assertThat(Traffic.measured(BurstyExperiments.pgMixed(), 250).burst()).isEqualTo(BurstyExperiments.WAVE);
+	}
+
+	// a calibration's passes measure service time at constant rates
+	@Test
+	void of_aBurstyExperiment_isConstant() {
+		assertThat(Traffic.of(BurstyExperiments.pgMixed(), "read:1", 250).burst()).isNull();
+	}
 
 	// 250 req/s: 500 requests may wait for their 2 s timeout
 	@Test

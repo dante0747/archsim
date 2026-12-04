@@ -640,6 +640,12 @@ like ArchSim's clients). Every container is pinned to its own CPUs.
    which already waits for its backlog to drain), and each repeat reads every container's CPU
    and memory (cgroup v2: CPU time and working set) every 5 s inside the measured window (run 4
    recorded CPU over the whole k6 command, see [Resources](#resources-cpu-and-memory)).
+   An experiment may arrive in bursts (since 4 Dec 2026,
+   [ADR-0128](adr/0128-load-a-step-in-bursts-at-its-mean-rate-and-simulate-the-same-bursts.md)): its
+   measured steps then send a square wave at the step's rate on average, each period's first half at
+   a factor of the mean and its second half at the rest, with 10 ms edges, and its design simulates
+   the same wave as a trace. The step's rate stays the mean, k6's virtual users cover the first
+   half's rate, and the calibration's passes stay at constant rates.
 5. **Compare** step by step (`comparison.json`), the knee, and each part's CPU and memory against
    the model's. A run whose ladder misses the objective at one step and meets it at a higher
    one was **disturbed**: a stable stack does not get faster with more load, and the knee is set

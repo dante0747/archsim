@@ -169,3 +169,4 @@ what the repository shows.
 | [0125](0125-check-the-model-against-its-own-calibration.md) | Check the model against its own calibration | Proposed | 2026-12-03 |
 | [0126](0126-judge-a-model-by-how-it-reaches-its-knee.md) | Judge a model by how it reaches its knee | Proposed | 2026-12-03 |
 | [0127](0127-record-where-a-requests-time-goes-in-every-measured-repeat.md) | Record where a request's time goes in every measured repeat | Proposed | 2026-12-03 |
+| [0128](0128-load-a-step-in-bursts-at-its-mean-rate-and-simulate-the-same-bursts.md) | Load a step in bursts at its mean rate, and simulate the same bursts | Proposed | 2026-12-04 |

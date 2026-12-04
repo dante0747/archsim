@@ -39,7 +39,7 @@ class ExperimentTests {
 	// an experiment that names these CPUs for its service and this pool, or neither
 	private static Experiment experiment(@Nullable Integer serviceCpus, @Nullable Integer pool) {
 		return new Experiment("x", "postgres", "an experiment", "read:1", 1.0, 100_000, 0.0, List.of("read:1"),
-				"nodejs", 30, null, serviceCpus, pool);
+				"nodejs", 30, null, serviceCpus, pool, null);
 	}
 
 }

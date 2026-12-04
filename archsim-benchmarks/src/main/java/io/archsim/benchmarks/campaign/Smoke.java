@@ -79,7 +79,7 @@ public final class Smoke {
 		K6 k6 = new K6(stack.compose(), this.summaries);
 		JsonNode summary;
 		try {
-			summary = k6.run(Traffic.of(experiment, experiment.mix(), RPS), new K6.Window(0, SECONDS), NAME);
+			summary = k6.run(Traffic.measured(experiment, RPS), new K6.Window(0, SECONDS), NAME);
 		}
 		finally {
 			k6.forget(NAME);

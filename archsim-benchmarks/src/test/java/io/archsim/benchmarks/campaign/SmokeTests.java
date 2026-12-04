@@ -26,6 +26,7 @@ import io.archsim.benchmarks.docker.FakeTicker;
 import io.archsim.benchmarks.docker.Instruments;
 import io.archsim.benchmarks.docker.ProcessResult;
 import io.archsim.benchmarks.docker.StackLifecycle;
+import io.archsim.benchmarks.experiments.BurstyExperiments;
 import io.archsim.benchmarks.experiments.Experiment;
 import io.archsim.benchmarks.experiments.Experiments;
 
@@ -74,6 +75,16 @@ class SmokeTests {
 		assertThat(this.events).contains("--profile java-mixed up -d --build --wait",
 				"k6 TARGET=http://api-java:8080 MIX=hot:1 RATE=20 WARMUP_S=0 DURATION_S=10",
 				"--profile java-mixed down -v --remove-orphans");
+	}
+
+	// a sealed experiment's smoke test sends its measured steps' shape, so that the
+	// burst's path runs before its campaign
+	@Test
+	void run_aBurstyExperiment_sendsItsWave(@TempDir Path results) {
+		smoke(results, 200).run(BurstyExperiments.pgMixed());
+
+		assertThat(this.events)
+			.contains("k6 TARGET=http://api:8080 MIX=read:0.9,write:0.1 RATE=20 WARMUP_S=0 DURATION_S=10 BURST=5:1.5");
 	}
 
 	@Test
@@ -162,7 +173,10 @@ class SmokeTests {
 			return event;
 		}
 		write(summaries);
-		return "k6" + event.substring(event.indexOf(" -e TARGET"), event.indexOf(" -e KEYS")).replace(" -e", "");
+		int burstAt = event.indexOf(" -e BURST=") + " -e ".length();
+		String burst = event.contains(" -e BURST=") ? " " + event.substring(burstAt, event.indexOf(' ', burstAt)) : "";
+		return "k6" + event.substring(event.indexOf(" -e TARGET"), event.indexOf(" -e KEYS")).replace(" -e", "")
+				+ burst;
 	}
 
 	// gunicorn's /stats after the smoke test

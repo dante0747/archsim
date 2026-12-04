@@ -10,9 +10,11 @@ import tools.jackson.databind.node.ObjectNode;
 import io.archsim.benchmarks.designs.Designs;
 import io.archsim.benchmarks.designs.Estimates;
 import io.archsim.benchmarks.docker.Cpusets;
+import io.archsim.benchmarks.experiments.Burst;
 import io.archsim.benchmarks.experiments.Experiment;
 import io.archsim.benchmarks.experiments.Experiments;
 import io.archsim.benchmarks.experiments.Objective;
+import io.archsim.benchmarks.experiments.Protocol;
 import io.archsim.benchmarks.resimulation.CheckStamp;
 import io.archsim.benchmarks.results.KeptRun;
 import io.archsim.benchmarks.results.ResultFiles;
@@ -32,9 +34,11 @@ public final class Baselines {
 
 	/**
 	 * The day the estimates' rules were last changed (UTC): it moves with every change to
-	 * a rule, which no test can check. A run calibrated on that day or before it counts
-	 * as measured before the rules were written, since they may have changed later that
-	 * day.
+	 * a rule that applies to a measured run, which no test can check. A run calibrated on
+	 * that day or before it counts as measured before the rules were written, since they
+	 * may have changed later that day. The peak rule of 4 Dec 2026 ({@link #atPeak})
+	 * applies only to experiments in bursts, none of them measured before it, so it moves
+	 * no run's date: a bursty run's {@code how} names it.
 	 */
 	public static final String RULES_FIXED = "2026-11-19";
 
@@ -76,6 +80,14 @@ public final class Baselines {
 	/** The misses a design without a cache passes on to its database: it has none. */
 	private static final double NO_CACHE = 0.0;
 
+	/**
+	 * A measured step's window at a constant rate: a simple estimate of a step in bursts
+	 * provisions for their peak ({@link #atPeak}), so it sees no wave.
+	 */
+	private static final Designs.Window CONSTANT_STEP = new Designs.Window(Protocol.WARMUP_S, Protocol.DURATION_S);
+
+	private static final String PEAK_HOW = " Held at a burst's peak: the knee at a constant rate over its factor of ";
+
 	private static final JsonNodeFactory NODES = JsonNodeFactory.instance;
 
 	private final Estimates estimates;
@@ -116,8 +128,12 @@ public final class Baselines {
 		ObjectNode baselines = file.putObject(FIGURES);
 		baselines.set(ARITHMETIC, arithmetic(experiment, calibration));
 		baselines.set(ESTIMATE, AnalyticEstimate
-			.of((rps) -> this.estimates.estimate(Designs.design(experiment, inputs, rps, Designs.Window.STEP))));
+			.of((rps) -> this.estimates.estimate(Designs.design(experiment, inputs, rps, CONSTANT_STEP))));
 		baselines.set(EXTRAPOLATION, UtilisationExtrapolation.of(calibration, cpus));
+		Burst burst = experiment.burst();
+		if (burst != null) {
+			ESTIMATES.forEach((name) -> atPeak((ObjectNode) baselines.get(name), burst));
+		}
 		return Optional.of(file);
 	}
 
@@ -144,7 +160,7 @@ public final class Baselines {
 	// the design's parts are the same at every load: the arithmetic reads no load
 	private static ObjectNode arithmetic(Experiment experiment, JsonNode calibration) {
 		ObjectNode design = Designs.design(experiment, calibration.get("inputs"), PythonValues.integer(0),
-				Designs.Window.STEP);
+				CONSTANT_STEP);
 		if (!experiment.hasCache()) {
 			return BottleneckArithmetic.of(design, NO_CACHE);
 		}
@@ -152,6 +168,23 @@ public final class Baselines {
 		ObjectNode arithmetic = BottleneckArithmetic.of(design, misses.share());
 		arithmetic.set("cacheMisses", misses.json());
 		return arithmetic;
+	}
+
+	/**
+	 * A simple estimate of a step in bursts, which provisions for their peak: the step
+	 * meets the objective when its first half's rate, held, would, so its knee is the
+	 * knee at a constant rate over the burst's factor. The constant knee is kept beside
+	 * it; the estimate's other rates stay at a constant rate.
+	 * @param estimate the estimate at a constant rate, changed in place
+	 * @param burst the experiment's burst
+	 */
+	static void atPeak(ObjectNode estimate, Burst burst) {
+		JsonNode constant = estimate.get(KNEE);
+		if (constant.isNumber()) {
+			estimate.set(KNEE, PythonValues.number(Units.rate(constant.doubleValue() / burst.factor())));
+		}
+		estimate.put("how", estimate.get("how").stringValue() + PEAK_HOW + burst.factor() + ".");
+		estimate.set("constantKneeRps", constant);
 	}
 
 	private ObjectNode header(KeptRun run, JsonNode calibration) {

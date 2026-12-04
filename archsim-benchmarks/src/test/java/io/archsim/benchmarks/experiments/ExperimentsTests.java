@@ -234,6 +234,18 @@ class ExperimentsTests {
 			.withMessage("x's runtime cobol is not one of []");
 	}
 
+	// an experiment whose measured steps arrive in bursts
+	@Test
+	void read_anExperimentWithABurst_holdsItsWave() {
+		String catalog = """
+				{"runtimes": {"nodejs": {"technology": "nodejs", "label": "l", "cpuCores": 1, "image": "i"}},
+				 "stacks": {"s": ["x"]}, "experiments": [{"id": "x", "stack": "s", "title": "t", "mix": "m",
+				  "readRatio": 0.5, "keys": 1, "skew": 0.0, "calibration": [], "runtime": "nodejs", "ttlS": 30,
+				  "burst": {"periodS": 5, "factor": 1.5}}]}""";
+
+		assertThat(Experiments.read(text(catalog)).get("x").burst()).isEqualTo(new Burst(5, 1.5));
+	}
+
 	@Test
 	void read_aStackNamingNoExperiment_fails() {
 		String catalog = """

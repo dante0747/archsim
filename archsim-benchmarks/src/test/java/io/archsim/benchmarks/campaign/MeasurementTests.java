@@ -24,6 +24,7 @@ import io.archsim.benchmarks.docker.FakeServices;
 import io.archsim.benchmarks.docker.FakeTicker;
 import io.archsim.benchmarks.docker.Instruments;
 import io.archsim.benchmarks.docker.ProcessResult;
+import io.archsim.benchmarks.experiments.BurstyExperiments;
 import io.archsim.benchmarks.experiments.Experiments;
 import io.archsim.benchmarks.load.K6;
 
@@ -88,6 +89,15 @@ class MeasurementTests {
 		ObjectNode step = measured(folder, new Stack(3, "0", "{}"), "pg-mixed");
 
 		assertThat(step.at("/runs/0/k6Cores").doubleValue()).isEqualTo(0.001);
+	}
+
+	// in bursts at 50 req/s on average: k6 holds users for the first half's 75 req/s
+	@Test
+	void step_aBurstyExperiment_holdsUsersForItsPeak(@TempDir Path folder) {
+		ObjectNode step = measurement(folder, new Stack(3, "0", "{}"), new Logs()).step(BurstyExperiments.pgMixed(),
+				50);
+
+		assertThat(step.get("generator")).hasToString("{\"virtualUsers\":200,\"coverS\":2.0}");
 	}
 
 	// k6's tasks waiting for a CPU 50 ms a second, like every container's
