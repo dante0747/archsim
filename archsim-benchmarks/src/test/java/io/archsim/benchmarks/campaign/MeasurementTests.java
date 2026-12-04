@@ -41,6 +41,12 @@ class MeasurementTests {
 
 	private static final String CONSUMER_RESET = "POST http://127.0.0.1:18081/reset";
 
+	/**
+	 * The CPU, in microseconds, the fake's PostgreSQL spends on each reading of its
+	 * statistics.
+	 */
+	private static final long PROBE_USEC = 5_000_000;
+
 	private static final String KAFKA_COUNTERS = "{\"produced:measure\": 500, \"produced:warm\": 100}";
 
 	private final List<String> requests = Collections.synchronizedList(new ArrayList<>());
@@ -71,7 +77,7 @@ class MeasurementTests {
 
 		assertThat(step.at("/runs/0").propertyNames()).containsExactly("offeredRps", "p50", "p95", "p99", "mean",
 				"sent", "dropped", "failed", "succeeded", "successRate", "throughputRps", "serviceCpuMsPerRequest",
-				"server", "containerCpuShare", "k6Cores", "k6CpuWaitShare", "resources", "drain", "at");
+				"server", "postgres", "containerCpuShare", "k6Cores", "k6CpuWaitShare", "resources", "drain", "at");
 	}
 
 	// the service's own view beside k6's: where the time went, and its collector's pauses
@@ -81,6 +87,27 @@ class MeasurementTests {
 
 		assertThat(step.at("/runs/0/server/timings/handler/p95").doubleValue()).isEqualTo(2.4);
 		assertThat(step.at("/runs/0/server/gc/pauseMs").doubleValue()).isEqualTo(1.5);
+	}
+
+	// PostgreSQL's own time beside the service's, over the same requests
+	@Test
+	void step_aRepeat_recordsWhatPostgresqlDidDuringIt(@TempDir Path folder) {
+		ObjectNode step = measured(folder, new Stack(3, "0", "{}"), "pg-mixed");
+
+		assertThat(List.of(step.at("/runs/0/postgres/statements/0/kind").stringValue(),
+				step.at("/runs/0/postgres/statements/0/meanExecMs").doubleValue(),
+				step.at("/runs/0/postgres/wal/records").doubleValue()))
+			.containsExactly("read", 0.04, 120.0);
+	}
+
+	// PostgreSQL's statistics, read after the load, cost its container CPU that is
+	// not the repeat's: the containers' shares are read before them
+	@Test
+	void step_aRepeat_leavesThePostgresqlProbesOwnCpuOutOfTheShares(@TempDir Path folder) {
+		ObjectNode step = measured(folder, new Stack(3, "0", "{}"), "pg-mixed");
+
+		assertThat(step.at("/runs/0/containerCpuShare/postgres").doubleValue())
+			.isEqualTo(step.at("/runs/0/containerCpuShare/api").doubleValue());
 	}
 
 	// k6's container, its counter rising a millisecond a second like the others'
@@ -212,8 +239,8 @@ class MeasurementTests {
 	private Measurement measurement(Path folder, Stack stack, Logs logs) {
 		Path summaries = folder.resolve(".k6");
 		FakeTicker ticker = new FakeTicker(0);
-		FakeDocker docker = new FakeDocker(
-				new Played(stack, ticker, summaries, new AtomicInteger(stack.k6RunsBefore()))::answer);
+		FakeDocker docker = new FakeDocker(new Played(stack, ticker, summaries, new AtomicInteger(stack.k6RunsBefore()),
+				new AtomicInteger())::answer);
 		Compose compose = Compose.of(docker, folder.resolve("compose.yaml"), Map.of(), logs.log());
 		Instruments instruments = new Instruments(compose, new Cgroups(compose, folder, ticker),
 				new FakeServices((request) -> service(request, stack)), ticker);
@@ -235,6 +262,15 @@ class MeasurementTests {
 		return JsonText.read("{\"requests\": 1, \"cpuMsPerRequest\": 0.3, \"gc\": {\"collections\": 2, "
 				+ "\"pauseMs\": 1.5}, \"timings\": {\"handler\": {\"count\": 1, \"median\": 0.9, \"p95\": 2.4, "
 				+ "\"p99\": 6.1}}, \"counters\": " + stack.counters() + "}");
+	}
+
+	// PostgreSQL's statistics: one read statement, and its WAL 120 records on at every
+	// second reading, the one that ends a repeat
+	private static String postgresStatistics(int reading) {
+		long records = (reading % 2 == 0) ? 100 : 220;
+		return "{\"statements\": [{\"query\": \"SELECT v FROM items WHERE id = $1\", \"calls\": 1000, "
+				+ "\"rows\": 1000, \"meanExecMs\": 0.04, \"stddevExecMs\": 0.01, \"minExecMs\": 0.02, "
+				+ "\"maxExecMs\": 0.9}], \"wal\": {\"records\": " + records + "}, \"database\": {\"commits\": 0}}";
 	}
 
 	private long consumerAsked() {
@@ -285,10 +321,11 @@ class MeasurementTests {
 	 * @param summaries where k6 writes its summaries
 	 * @param k6Runs the k6 runs so far
 	 */
-	private record Played(Stack stack, FakeTicker ticker, Path summaries, AtomicInteger k6Runs) {
+	private record Played(Stack stack, FakeTicker ticker, Path summaries, AtomicInteger k6Runs,
+			AtomicInteger postgresReads) {
 
 		// k6's summary, the containers' counters and CPU pressure, PostgreSQL's active
-		// queries
+		// queries and its statistics
 		ProcessResult answer(String command) {
 			if (command.contains(" ps -q ")) {
 				return FakeDocker.printing("id-" + command.substring(command.lastIndexOf(' ') + 1));
@@ -303,13 +340,18 @@ class MeasurementTests {
 			if (command.contains("pg_stat_activity")) {
 				return new ProcessResult(0, this.stack.activeQueries() + "\n", "");
 			}
+			if (command.contains("json_build_object")) {
+				return FakeDocker.printing(postgresStatistics(this.postgresReads.getAndIncrement()));
+			}
 			if (!command.startsWith("docker exec ")) {
 				return FakeDocker.printing("");
 			}
 			String pressure = command.endsWith("/sys/fs/cgroup/cpu.pressure")
 					? "some avg10=0.00 avg60=0.00 avg300=0.00 total=" + (long) (this.ticker.now() * 50_000) + "\n" : "";
-			return FakeDocker
-				.printing("usage_usec " + (long) (this.ticker.now() * 1000) + "\nanon 41943040\n44040192\n" + pressure);
+			// each reading of PostgreSQL's statistics costs its container 5 s of CPU
+			long probes = command.contains(" id-postgres ") ? this.postgresReads.get() * PROBE_USEC : 0;
+			return FakeDocker.printing("usage_usec " + ((long) (this.ticker.now() * 1000) + probes)
+					+ "\nanon 41943040\n44040192\n" + pressure);
 		}
 
 	}

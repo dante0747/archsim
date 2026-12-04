@@ -21,6 +21,11 @@ listed under "Implemented" is a stub or a mock.
 
 ## Implemented and covered by automated tests
 
+**PostgreSQL's own time in every measured repeat (2026-12-04, ADR-0131).** `Measurement` reads
+`PostgresProbe` just before the service's reset and again after k6's run, and keeps the
+`PostgresWindow` as the repeat's `postgres`: statements by kind with their calls and executor
+time, the WAL, the database's counters and each kind of process's CPU. Tests: `MeasurementTests`.
+
 **A third held-out set, registered and sealed (2026-12-04, ADR-0129).** Five experiments in
 `experiments.json` (`heldOut` of 4 Dec 2026): java-small-heap, java-narrow, go-pool-6, pg-read and
 pg-bursty, with the stacks `java-small-heap`, `java-narrow` and `go-pool-6` (their compose services,
