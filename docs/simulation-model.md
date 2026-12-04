@@ -781,6 +781,15 @@ Per-node summary (events counted by the time they happen inside the window):
 | `serviceOnlyCapacityRps` | `slots / meanServiceMs`, capped by the CPU ceiling: the limit if dependencies were instant. |
 | `hitRatio`, `counters` | A cache's hits over its lookups: hits, misses and lookups it refused (`refusedLookups`, ADR-0082); cache hits/misses/refusedLookups/invalidations/populates; database reads/writes; `wasted`. |
 
+**CPU queues, on request.** A whole run asked with `RunRequest.withCpuQueues()` (ADR-0133) has a
+top-level `cpuQueues`: for each part with a CPU size, by its id, the mean number of pieces of its
+CPU work waiting for a free executor in the window, over all its instances. Divided by the rate of
+requests the stack serves, it is the CPU wait each request spent at that part, summed over its
+instances, its operations or commands and a database's replica applies included (Little's law).
+It is outside the parts `resultDigest` covers, so asking changes neither the digest nor any other
+figure. Nothing in ArchSim asks for it yet; the benchmark harness will, for the accuracy
+programme's P5e-b.
+
 **Time series** use fixed buckets chosen so the arrival window has at most 90 buckets (and
 the whole run at most 1,200), from the sizes 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120 s.
 Latency percentiles per bucket are computed from successes completing in that bucket (all

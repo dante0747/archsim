@@ -10,7 +10,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * A part's CPU figures from its busy executors, as the Python engine's
- * {@code core_utilization} and {@code busy_cores_series} give them.
+ * {@code core_utilization} and {@code busy_cores_series} give them, and its CPU queue:
+ * the work waiting for a free executor (ADR-0133).
  */
 class CoresTests {
 
@@ -42,7 +43,7 @@ class CoresTests {
 		Simulation simulation = new Simulation();
 		Gauge part = new Gauge(this.timeline);
 		Gauge instance = new Gauge(this.timeline);
-		Cores cores = new Cores(simulation, 1.0, 1, new Cores.Accounts(part, instance, FullCores.INSTANCE));
+		Cores cores = new Cores(simulation, 1.0, 1, new Cores.Accounts(part, null, instance, FullCores.INSTANCE));
 
 		cores.run(500, () -> {
 		});
@@ -53,6 +54,42 @@ class CoresTests {
 
 		assertThat(instance.windowMean()).isEqualTo(0.5);
 		assertThat(part.windowMean()).isEqualTo(0.5);
+	}
+
+	@Test
+	void run_moreWorkThanExecutors_countsTheWorkWaitingForOne() {
+		Simulation simulation = new Simulation();
+		Gauge queue = new Gauge(this.timeline);
+		Cores cores = new Cores(simulation, 1.0, 2,
+				new Cores.Accounts(new Gauge(this.timeline), queue, null, FullCores.INSTANCE));
+
+		cores.run(500, () -> {
+		});
+		cores.run(500, () -> {
+		});
+		simulation.runUntil(1000, 1000, () -> {
+		});
+		queue.finish(1000);
+
+		assertThat(queue.windowMean()).isEqualTo(0.5);
+	}
+
+	@Test
+	void run_anExecutorFreeForEachPiece_countsNoneInTheQueue() {
+		Simulation simulation = new Simulation();
+		Gauge queue = new Gauge(this.timeline);
+		Cores cores = new Cores(simulation, 2.0, 4,
+				new Cores.Accounts(new Gauge(this.timeline), queue, null, FullCores.INSTANCE));
+
+		cores.run(500, () -> {
+		});
+		cores.run(500, () -> {
+		});
+		simulation.runUntil(1000, 1000, () -> {
+		});
+		queue.finish(1000);
+
+		assertThat(queue.windowPeak()).isZero();
 	}
 
 	// executors busy from the start to the end of the run

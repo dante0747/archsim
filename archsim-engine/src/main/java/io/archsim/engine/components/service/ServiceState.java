@@ -50,6 +50,8 @@ final class ServiceState {
 
 	private final @Nullable Gauge coreBusy;
 
+	private final @Nullable Gauge cpuQueue;
+
 	private final Gauge warming;
 
 	private final double[] pauseMs;
@@ -86,6 +88,7 @@ final class ServiceState {
 		this.curve = LoadCurve.of(config.serviceTimeByLoad());
 		this.memorySlots = config.memorySlots();
 		this.coreBusy = (config.cpuCores() != null) ? new Gauge(context.timeline()) : null;
+		this.cpuQueue = (config.cpuCores() != null) ? new Gauge(context.timeline()) : null;
 		this.warming = new Gauge(context.timeline());
 		this.pauseMs = new double[context.timeline().buckets()];
 		this.factors = this.curve.isEmpty() ? null : new MeanAccumulator(context.timeline());
@@ -130,7 +133,7 @@ final class ServiceState {
 	// a replica's CPU, on its machine: its own hyperthreads, the design's host the
 	// replicas share, or full cores
 	private Cores newCores(SimContext context) {
-		Cores.Accounts accounts = Cores.Accounts.ofPart(this.coreBusy,
+		Cores.Accounts accounts = Cores.Accounts.ofPart(this.coreBusy, this.cpuQueue,
 				context.machineFor(this.config.cpuCores(), this.config.siblingSpeed()));
 		return new Cores(context.simulation(), this.config.cpuCores(), this.perReplica, accounts);
 	}
@@ -173,6 +176,10 @@ final class ServiceState {
 
 	@Nullable Gauge coreBusy() {
 		return this.coreBusy;
+	}
+
+	@Nullable Gauge cpuQueue() {
+		return this.cpuQueue;
 	}
 
 	Gauge warming() {
@@ -258,6 +265,9 @@ final class ServiceState {
 		}
 		if (this.coreBusy != null) {
 			this.coreBusy.finish(end);
+		}
+		if (this.cpuQueue != null) {
+			this.cpuQueue.finish(end);
 		}
 	}
 

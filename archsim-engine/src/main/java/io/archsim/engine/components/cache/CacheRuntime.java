@@ -10,6 +10,7 @@ import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
 import io.archsim.engine.explain.Formula;
+import io.archsim.engine.metrics.Gauge;
 import io.archsim.engine.random.PythonRandom;
 import io.archsim.engine.random.Sampler;
 import io.archsim.engine.report.FailureReason;
@@ -121,6 +122,11 @@ public final class CacheRuntime extends RuntimeComponent {
 	@Override
 	public SequencedMap<String, @Nullable Number> extraSummary() {
 		return CacheReport.extraSummary(this.shards);
+	}
+
+	@Override
+	public Optional<Gauge> cpuQueue() {
+		return Optional.ofNullable(this.shards.cpuQueue());
 	}
 
 	@Override

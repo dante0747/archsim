@@ -130,6 +130,11 @@ public final class ServiceRuntime extends RuntimeComponent {
 	}
 
 	@Override
+	public Optional<Gauge> cpuQueue() {
+		return Optional.ofNullable(this.state.cpuQueue());
+	}
+
+	@Override
 	public SequencedMap<String, String> extraSummaryTexts() {
 		SequencedMap<String, String> texts = new LinkedHashMap<>();
 		this.state.pods().ifPresent((pods) -> texts.put("cluster", pods.clusterId()));

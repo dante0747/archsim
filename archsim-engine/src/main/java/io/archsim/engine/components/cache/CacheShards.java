@@ -28,6 +28,8 @@ final class CacheShards {
 
 	private final @Nullable Gauge coreBusy;
 
+	private final @Nullable Gauge cpuQueue;
+
 	private final OptionalLong capacityPerShard;
 
 	/**
@@ -39,14 +41,16 @@ final class CacheShards {
 	CacheShards(SimContext context, CacheConfig config, NodeMetrics metrics) {
 		this.executors = config.executors();
 		this.coreBusy = (config.cpuCores() != null) ? new Gauge(context.timeline()) : null;
+		this.cpuQueue = (config.cpuCores() != null) ? new Gauge(context.timeline()) : null;
 		this.capacityPerShard = config.keysExpire() ? config.capacityKeys() : OptionalLong.empty();
 		EvictionPolicy policy = config.evictionInEffect();
 		WorkerPool.Queue queue = new WorkerPool.Queue(config.queueCapacity(), config.queueTimeoutMs());
 		List<CacheShard> built = new ArrayList<>(config.shards());
 		for (int shard = 0; shard < config.shards(); shard++) {
 			WorkerPool pool = new WorkerPool(context.simulation(), this.executors, queue, metrics);
-			Cores cores = new Cores(context.simulation(), config.cpuCores(), this.executors,
-					Cores.Accounts.ofPart(this.coreBusy, context.machineFor(config.cpuCores(), config.siblingSpeed())));
+			Cores.Accounts accounts = Cores.Accounts.ofPart(this.coreBusy, this.cpuQueue,
+					context.machineFor(config.cpuCores(), config.siblingSpeed()));
+			Cores cores = new Cores(context.simulation(), config.cpuCores(), this.executors, accounts);
 			built.add(new CacheShard(pool, cores, new ShardKeys(this.capacityPerShard, policy, metrics)));
 		}
 		this.shards = List.copyOf(built);
@@ -85,6 +89,15 @@ final class CacheShards {
 	}
 
 	/**
+	 * The shards' CPU queue: their CPU work waiting for a free executor, when the cache
+	 * has a CPU size.
+	 * @return the gauge, or {@code null} without a CPU size
+	 */
+	@Nullable Gauge cpuQueue() {
+		return this.cpuQueue;
+	}
+
+	/**
 	 * The keys the shards' memory holds, with the TTL model and a memory size.
 	 * @return the keys, over every shard; empty otherwise
 	 */
@@ -102,12 +115,15 @@ final class CacheShards {
 	}
 
 	/**
-	 * Ends the busy executors' series at the end of the run.
+	 * Ends the busy executors' and the CPU queue's series at the end of the run.
 	 * @param end when the run stopped
 	 */
 	void finish(double end) {
 		if (this.coreBusy != null) {
 			this.coreBusy.finish(end);
+		}
+		if (this.cpuQueue != null) {
+			this.cpuQueue.finish(end);
 		}
 	}
 
