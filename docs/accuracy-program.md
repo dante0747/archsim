@@ -57,7 +57,7 @@ requests per second (26,000 to 300,000).
 | P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | merged | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image`, `docs/tail-evidence`, `feat/breakdown-in-investigations-only` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60), [#61](https://github.com/dante0747/archsim/pull/61), [#62](https://github.com/dante0747/archsim/pull/62), [#63](https://github.com/dante0747/archsim/pull/63) | `dbdf7a58`, `e2d5f567`, `b21b8e65`, `a1793535`, `a779dfd0`, `12edf520` |
 | H3 | Third held-out set, registered and sealed | P3 | merged | `feat/bursty-arrivals`, `feat/register-third-held-out-set`, `chore/record-third-set-commit` | [#64](https://github.com/dante0747/archsim/pull/64), [#65](https://github.com/dante0747/archsim/pull/65), [#67](https://github.com/dante0747/archsim/pull/67) | `a223cb2a`, `1410bcab`, `028cafcb` |
 | P4 | Host contention model fitted per part | H3, P3 | merged: evidence and decision (ADR-0130); the switch comes with P5 | `docs/p4-part-contention` | [#68](https://github.com/dante0747/archsim/pull/68) | `a1650542` |
-| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | the first instrument in review (ADR-0131): PostgreSQL's own time per repeat | `feat/postgres-time-per-repeat` | [#69](https://github.com/dante0747/archsim/pull/69) | - |
+| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | the first instrument merged (ADR-0131); P5b's decision rules in review | `feat/postgres-time-per-repeat`, `docs/p5b-rules` | [#69](https://github.com/dante0747/archsim/pull/69), [#70](https://github.com/dante0747/archsim/pull/70) | `2421a2ac` |
 | P6 | Critical-path CPU apart from background CPU | H3 | planned | - | - | - |
 | P7 | Mechanistic wake-up overhead in place of the rate-indexed cost curve | H3 | planned | - | - | - |
 | P8 | Client connection pools per caller replica, CPU in segments around calls | H3 | planned | - | - | - |
@@ -541,9 +541,80 @@ and the wait for it, and no service reports its pool.
 
 | Criterion | Status |
 | --- | --- |
-| PostgreSQL's own time recorded per repeat, with no service changed and nothing read inside the measured window | in review (P5a) |
-| The tail's waits attributed per stack, by rules fixed before the checks | planned (P5b) |
+| PostgreSQL's own time recorded per repeat, with no service changed and nothing read inside the measured window | met: merged (#69, `2421a2ac`) |
+| The tail's waits attributed per stack, by rules fixed before the checks | the rules in review (P5b) |
 | The model judged better on the bottleneck check and the knee, with the busy cores kept, against `1.6.4-host` and with the designs off the host | planned (P5c) |
+
+**P5b's decision rules, fixed before its checks run.** This part was merged before the first of
+P5b's `tail-check`s ran: every file they write is dated after the merge, and its provenance names
+a commit that contains these rules.
+
+- **What runs.** One `tail-check` of each of P3's five experiments (pg-mixed, java-mixed,
+  go-mixed, chain, python-wide), at the default shares of each one's latest measured knee, on
+  `main`'s harness with ADR-0131's instrument, and with `--no-breakdown`. Its steps are then
+  measured as a campaign measures them, since the breakdown cost k6 CPU in P3. These are
+  investigations: nothing is tuned on them, and no model change is judged by them.
+- **Each step's figures.** The median of its three repeats, with their spread (lowest to highest)
+  beside it.
+- **Where the rules are judged.** At 0.9 of the knee and at the knee, as P3's were. A hypothesis is
+  supported or refuted for an experiment when both points agree. When they disagree it reads as
+  load-dependent, and each point's verdict is reported.
+- **Repeats without PostgreSQL's window.** A step is judged on the repeats that have it (`postgres`).
+  With fewer than two, it is not judged.
+
+With, at a step:
+- P: k6's p95;
+- D and Dmed: the p95 and the median of the service's reads from PostgreSQL (`server.timings`'s
+  `db_read`), each timed around the pool's checkout, the query and its result;
+- X, σ and Xmax: PostgreSQL's executor time on reads (`postgres.statements`, the `read` kind).
+  X is the mean and σ the standard deviation. Where several entries are reads (python-wide's
+  driver sends the key as a 2- or a 4-byte integer, which `pg_stat_statements` keeps apart), X is
+  their mean weighted by calls, σ comes from their pooled second moments, and Xmax is the largest
+  of their longest runs;
+- Qp: the share of the window PostgreSQL's tasks waited for a CPU (its container's
+  `cpuWaitShare`).
+
+On chain the service k6 calls is the gateway, whose timings hold its call to the API but not the
+API's to PostgreSQL. There, H6 is not judged.
+
+| | Hypothesis | Supported when | Refuted when |
+| --- | --- | --- | --- |
+| H6 | A read's tail is outside PostgreSQL's executor: waiting for a connection, the network, a run queue, or PostgreSQL's own parsing and planning | Xmax ≤ D / 2 (no executor run took longer than half the p95 read), or 4(σ² + X²) ≤ 0.01 D² (at most 1% of reads had a run that long, by Markov's inequality on its square) | never: see below |
+| H7 | PostgreSQL's executor slows as the load rises | X ≥ 1.5 times X at half the knee | X ≤ 1.2 times X at half the knee |
+| H8 | PostgreSQL's tasks wait for a CPU | Qp ≥ 0.10, and higher than at half the knee | Qp < 0.02 |
+
+Anything else is inconclusive, and the page says so.
+
+- **H6 within each repeat.** Each executor run lies inside its read's timed call, so where H6's
+  condition holds every read at or above the p95 spends at least half its time outside the
+  executor (under the second condition, at least four in five of the slowest 5%). That argument
+  holds within one repeat, its own executor figures against its own reads. So H6 is judged in each
+  repeat, and the step takes the verdict of most of its repeats: two of three, or both of two.
+- **H6 cannot be refuted from these figures.** A mean, a spread and a longest run bound the
+  executor's long runs from above. Nothing in them can show that the tail is inside the executor:
+  only each statement's duration could, which ADR-0131 leaves out (its option d). Where H6 is not
+  supported it is inconclusive. X / Dmed, the executor's share of a typical read, is reported
+  beside it.
+- **H7 and H8 together.** X is wall time in the executor, so a backend that loses its CPU in the
+  middle of a statement adds the wait to X. With H8 supported at the same point, H7's rise there is
+  not read as PostgreSQL's own contention, and P5c counts it once.
+- **H8's thresholds are P3's H2's,** carried over unchanged from the service's tasks to
+  PostgreSQL's.
+- **The executor's time leaves out parsing and planning.** With Node.js's driver (pg-mixed,
+  chain), PostgreSQL parses and plans every read: the driver sends each as an unnamed statement,
+  where the other three drivers prepare theirs. So the time outside the executor holds
+  PostgreSQL's own parse and plan as well as the waits.
+- **The reads' part of the tail.** D / P, how much of k6's p95 a read's p95 is, is reported beside
+  the verdicts, as are the writes' (`db_write`, the `write` kind), which the rules leave out: a
+  tenth of the mix.
+- **The same requests.** The service's timings and PostgreSQL's window count the same requests,
+  k6's warm-up and its window.
+- **What P5c models.** The mechanisms supported in at least one experiment, with their figures:
+  - for H6, D − Xmax where Xmax ≤ D / 2. Where only the second condition holds, the figure is "at
+    least half of D outside the executor in four in five of the slowest 5%". Dmed − X is a
+    magnitude beside it;
+  - the rise for H7;
+  - Qp for H8.
 
 ## P6 to P10, S1-S5
 
