@@ -36,6 +36,8 @@ public final class Cores {
 
 	private final @Nullable Gauge instanceBusy;
 
+	private final @Nullable Gauge cpuQueue;
+
 	private final CpuMachine machine;
 
 	private final int executors;
@@ -49,13 +51,15 @@ public final class Cores {
 	 * @param simulation the run
 	 * @param cores its vCPU; {@code null} when its CPU is not modelled
 	 * @param concurrency the handlers that could run work at once
-	 * @param accounts where its work is counted: the part's busy executors, the
-	 * instance's own, and the machine whose threads it runs on
+	 * @param accounts where its work is counted: the part's busy executors and its work
+	 * waiting for one, the instance's busy executors, and the machine whose threads it
+	 * runs on
 	 */
 	public Cores(Simulation simulation, @Nullable Double cores, int concurrency, Accounts accounts) {
 		this.simulation = simulation;
 		this.busy = accounts.busy();
 		this.instanceBusy = accounts.instanceBusy();
+		this.cpuQueue = accounts.cpuQueue();
 		this.machine = accounts.machine();
 		if (cores == null) {
 			this.executors = concurrency;
@@ -135,7 +139,7 @@ public final class Cores {
 			return;
 		}
 		Resource.Request executor = executorPool.request();
-		executor.then(() -> {
+		executor.then(countWhileQueued(executor, () -> {
 			count(1);
 			this.simulation.after(this.machine.start(workMs / this.speed), () -> {
 				this.machine.stop();
@@ -143,7 +147,21 @@ public final class Cores {
 				executorPool.release(executor);
 				done.run();
 			});
-		});
+		}));
+	}
+
+	// work that gets an executor at once starts now; other work is counted in the
+	// part's CPU queue until it gets one
+	private Runnable countWhileQueued(Resource.Request executor, Runnable work) {
+		Gauge queue = this.cpuQueue;
+		if (queue == null || executor.triggered()) {
+			return work;
+		}
+		queue.add(this.simulation.now(), 1);
+		return () -> {
+			queue.add(this.simulation.now(), -1);
+			work.run();
+		};
 	}
 
 	private void count(long delta) {
@@ -161,21 +179,26 @@ public final class Cores {
 	 *
 	 * @param busy the part's gauge of busy executors, over all its instances;
 	 * {@code null} when it counts none
+	 * @param cpuQueue the part's gauge of its CPU work waiting for a free executor, over
+	 * all its instances; {@code null} when it counts none
 	 * @param instanceBusy the instance's own gauge of busy executors, for a part that
 	 * tells its instances apart (ADR-0083); {@code null} when it does not
 	 * @param machine the machine whose threads the work runs on
 	 */
-	public record Accounts(@Nullable Gauge busy, @Nullable Gauge instanceBusy, CpuMachine machine) {
+	public record Accounts(@Nullable Gauge busy, @Nullable Gauge cpuQueue, @Nullable Gauge instanceBusy,
+			CpuMachine machine) {
 
 		/**
 		 * Work counted over the part's instances alone.
 		 * @param busy the part's gauge of busy executors; {@code null} when it counts
 		 * none
+		 * @param cpuQueue the part's gauge of its CPU work waiting for a free executor;
+		 * {@code null} when it counts none
 		 * @param machine the machine whose threads the work runs on
 		 * @return the accounts
 		 */
-		public static Accounts ofPart(@Nullable Gauge busy, CpuMachine machine) {
-			return new Accounts(busy, null, machine);
+		public static Accounts ofPart(@Nullable Gauge busy, @Nullable Gauge cpuQueue, CpuMachine machine) {
+			return new Accounts(busy, cpuQueue, null, machine);
 		}
 
 	}

@@ -12,9 +12,12 @@ import io.archsim.engine.simulation.SimulationLimits;
  * seed group's runs do; {@code null} for the workload's own
  * @param mode whether the run is simulated whole or may be answered from a sample
  * @param limits the most requests and wall-clock time the run may take
+ * @param reportsCpuQueues whether a whole run's report gives each part with a CPU size
+ * its CPU queue, how much of its CPU work waits for a free executor ({@code cpuQueues},
+ * ADR-0133)
  */
-public record RunRequest(@Nullable String scenarioId, @Nullable Long seed, SimulationMode mode,
-		SimulationLimits limits) {
+public record RunRequest(@Nullable String scenarioId, @Nullable Long seed, SimulationMode mode, SimulationLimits limits,
+		boolean reportsCpuQueues) {
 
 	/**
 	 * The whole run of a design or one of its scenarios, with the workload's seed, within
@@ -23,7 +26,7 @@ public record RunRequest(@Nullable String scenarioId, @Nullable Long seed, Simul
 	 * @return the request
 	 */
 	public static RunRequest of(@Nullable String scenarioId) {
-		return new RunRequest(scenarioId, null, SimulationMode.FULL, SimulationLimits.DEFAULT);
+		return new RunRequest(scenarioId, null, SimulationMode.FULL, SimulationLimits.DEFAULT, false);
 	}
 
 	/**
@@ -32,7 +35,7 @@ public record RunRequest(@Nullable String scenarioId, @Nullable Long seed, Simul
 	 * @return the request
 	 */
 	public RunRequest withSeed(long replacement) {
-		return new RunRequest(this.scenarioId, replacement, this.mode, this.limits);
+		return new RunRequest(this.scenarioId, replacement, this.mode, this.limits, this.reportsCpuQueues);
 	}
 
 	/**
@@ -41,7 +44,7 @@ public record RunRequest(@Nullable String scenarioId, @Nullable Long seed, Simul
 	 * @return the request
 	 */
 	public RunRequest withMode(SimulationMode simulation) {
-		return new RunRequest(this.scenarioId, this.seed, simulation, this.limits);
+		return new RunRequest(this.scenarioId, this.seed, simulation, this.limits, this.reportsCpuQueues);
 	}
 
 	/**
@@ -50,7 +53,16 @@ public record RunRequest(@Nullable String scenarioId, @Nullable Long seed, Simul
 	 * @return the request
 	 */
 	public RunRequest withLimits(SimulationLimits bounds) {
-		return new RunRequest(this.scenarioId, this.seed, this.mode, bounds);
+		return new RunRequest(this.scenarioId, this.seed, this.mode, bounds, this.reportsCpuQueues);
+	}
+
+	/**
+	 * This run with its parts' CPU queues in its report, as the benchmarks' comparison of
+	 * the model's CPU wait with the measured one asks (ADR-0133).
+	 * @return the request
+	 */
+	public RunRequest withCpuQueues() {
+		return new RunRequest(this.scenarioId, this.seed, this.mode, this.limits, true);
 	}
 
 }

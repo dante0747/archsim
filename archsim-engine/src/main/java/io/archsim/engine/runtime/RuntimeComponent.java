@@ -226,6 +226,16 @@ public abstract class RuntimeComponent {
 	}
 
 	/**
+	 * The part's CPU queue: its CPU work waiting for a free executor, over all its
+	 * instances, when it has a CPU size (ADR-0133).
+	 * @return the gauge; empty without a CPU size, or for a part that runs no work on
+	 * cores
+	 */
+	public Optional<Gauge> cpuQueue() {
+		return Optional.empty();
+	}
+
+	/**
 	 * The part's own time series, one value per bucket of the whole timeline, which the
 	 * report rounds and cuts where the run stopped.
 	 * @return the series by name, in order; none by default

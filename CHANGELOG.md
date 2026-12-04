@@ -10,6 +10,16 @@ for when that version changes.
 
 ### Added
 
+- **A run can ask how much of each part's CPU work waits for a core
+  ([ADR-0133](docs/adr/0133-report-how-much-of-each-parts-cpu-work-waits-for-a-core-when-a-run-asks.md),
+  proposed).** A whole run asked with `RunRequest.withCpuQueues()` gets a top-level `cpuQueues`:
+  for each service, database or cache with a CPU size, the mean number of pieces of its CPU work
+  waiting for a free executor over the window, 0 where none waits. Divided by the rate of requests
+  the stack serves, it is the CPU wait each request spent at that part (Little's law). The section
+  is outside the parts the result digest covers, so a run's digest and figures stay as they were,
+  and a run that does not ask, as every user's run, is unchanged. The accuracy programme's P5e-b
+  will ask for it, to hold the model's CPU wait against the measured one.
+
 - **Every measured repeat records how long each container's threads waited for a CPU
   ([ADR-0132](docs/adr/0132-record-how-long-each-containers-threads-wait-for-a-cpu-in-every-measured-repeat.md),
   proposed).** A repeat in `measured.json` now keeps, for each modelled container, its threads'

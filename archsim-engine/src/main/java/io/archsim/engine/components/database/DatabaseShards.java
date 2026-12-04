@@ -43,6 +43,8 @@ final class DatabaseShards {
 
 	private final @Nullable Gauge coreBusy;
 
+	private final @Nullable Gauge cpuQueue;
+
 	private final Timeline timeline;
 
 	/** What each instance did, for a database of several with a CPU size; else none. */
@@ -61,6 +63,7 @@ final class DatabaseShards {
 		this.readFrom = settings.readFrom();
 		this.turns = new int[settings.partitions()];
 		this.coreBusy = (this.config.cpuCores() != null) ? new Gauge(context.timeline()) : null;
+		this.cpuQueue = (this.config.cpuCores() != null) ? new Gauge(context.timeline()) : null;
 		boolean several = settings.partitions() * (1 + this.config.readReplicas()) > 1;
 		InstanceParts parts = new InstanceParts(context, settings, metrics,
 				new WorkerPool.Queue(this.config.queueCapacity(), this.config.queueTimeoutMs()),
@@ -181,12 +184,24 @@ final class DatabaseShards {
 	}
 
 	/**
-	 * Ends the busy executors' series at the end of the run.
+	 * The instances' CPU queue: their CPU work waiting for a free executor, when the
+	 * database has a CPU size.
+	 * @return the gauge, or {@code null} without a CPU size
+	 */
+	@Nullable Gauge cpuQueue() {
+		return this.cpuQueue;
+	}
+
+	/**
+	 * Ends the busy executors' and the CPU queue's series at the end of the run.
 	 * @param end when the run stopped
 	 */
 	void finish(double end) {
 		if (this.coreBusy != null) {
 			this.coreBusy.finish(end);
+		}
+		if (this.cpuQueue != null) {
+			this.cpuQueue.finish(end);
 		}
 		this.loads.forEach((load) -> load.busy().finish(end));
 	}
@@ -217,7 +232,7 @@ final class DatabaseShards {
 				parts.metrics());
 		InstanceLoad load = parts.watched() ? new InstanceLoad(context.timeline()) : null;
 		Cores cores = new Cores(context.simulation(), this.config.cpuCores(), this.config.maxConnections(),
-				new Cores.Accounts(this.coreBusy, (load != null) ? load.busy() : null,
+				new Cores.Accounts(this.coreBusy, this.cpuQueue, (load != null) ? load.busy() : null,
 						context.machineFor(this.config.cpuCores(), this.config.siblingSpeed())));
 		return new DatabaseInstance(index, pool, cores, tickets(context, parts.settings().readTickets()),
 				tickets(context, parts.settings().writeTickets()), log, load);

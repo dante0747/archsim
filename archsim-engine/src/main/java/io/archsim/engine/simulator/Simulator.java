@@ -8,6 +8,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 import io.archsim.engine.host.SiblingSpeeds;
 import io.archsim.engine.report.RunReport;
+import io.archsim.engine.reporting.CpuQueues;
 import io.archsim.engine.reporting.ReportWriter;
 import io.archsim.engine.reporting.SimulatedRun;
 import io.archsim.engine.run.PreparedRun;
@@ -68,7 +69,8 @@ public final class Simulator {
 	 * event budget (ADR-0120), and the report's {@code provenance.wallSeconds} counts
 	 * from the request's start.
 	 * @param document the design
-	 * @param request the scenario, seed, mode and limits
+	 * @param request the scenario, seed, mode and limits, and whether to report the
+	 * parts' CPU queues
 	 * @return the run's report ({@link ReportWriter})
 	 * @throws io.archsim.model.issue.DocumentInvalidException when the design is invalid,
 	 * asks for an unknown scenario, or the seed is out of range
@@ -85,7 +87,8 @@ public final class Simulator {
 	 * stopping when it asks ({@link RunObserver}); else as
 	 * {@link #run(JsonNode, RunRequest)}.
 	 * @param document the design
-	 * @param request the scenario, seed, mode and limits
+	 * @param request the scenario, seed, mode and limits, and whether to report the
+	 * parts' CPU queues
 	 * @param observer whoever waits for the run
 	 * @return the run's report ({@link ReportWriter})
 	 * @throws io.archsim.model.issue.DocumentInvalidException when the design is invalid,
@@ -107,6 +110,9 @@ public final class Simulator {
 		PreparedRun prepared = this.preparer.prepare(document, request.scenarioId(), request.limits(), request.seed());
 		SimulatedRun run = new RunSimulation(this.registry, prepared, budget, observer).simulate();
 		ObjectNode report = this.writer.write(run, budget.elapsedS());
+		if (request.reportsCpuQueues()) {
+			CpuQueues.write(report, run);
+		}
 		observer.progress(1.0);
 		return report;
 	}

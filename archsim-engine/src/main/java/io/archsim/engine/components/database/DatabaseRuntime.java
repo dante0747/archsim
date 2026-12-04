@@ -1,6 +1,7 @@
 package io.archsim.engine.components.database;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 import java.util.SequencedMap;
@@ -9,6 +10,7 @@ import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
 import io.archsim.engine.explain.Formula;
+import io.archsim.engine.metrics.Gauge;
 import io.archsim.engine.report.NodeSummary;
 import io.archsim.engine.runtime.Outcome;
 import io.archsim.engine.runtime.Request;
@@ -90,6 +92,11 @@ public final class DatabaseRuntime extends RuntimeComponent {
 	@Override
 	public SequencedMap<String, @Nullable Number> extraSummary() {
 		return DatabaseReport.extraSummary(this.state);
+	}
+
+	@Override
+	public Optional<Gauge> cpuQueue() {
+		return Optional.ofNullable(this.state.shards().cpuQueue());
 	}
 
 	@Override

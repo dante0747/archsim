@@ -57,7 +57,7 @@ requests per second (26,000 to 300,000).
 | P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | merged | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image`, `docs/tail-evidence`, `feat/breakdown-in-investigations-only` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60), [#61](https://github.com/dante0747/archsim/pull/61), [#62](https://github.com/dante0747/archsim/pull/62), [#63](https://github.com/dante0747/archsim/pull/63) | `dbdf7a58`, `e2d5f567`, `b21b8e65`, `a1793535`, `a779dfd0`, `12edf520` |
 | H3 | Third held-out set, registered and sealed | P3 | merged | `feat/bursty-arrivals`, `feat/register-third-held-out-set`, `chore/record-third-set-commit` | [#64](https://github.com/dante0747/archsim/pull/64), [#65](https://github.com/dante0747/archsim/pull/65), [#67](https://github.com/dante0747/archsim/pull/67) | `a223cb2a`, `1410bcab`, `028cafcb` |
 | P4 | Host contention model fitted per part | H3, P3 | merged: evidence and decision (ADR-0130); the switch comes with P5 | `docs/p4-part-contention` | [#68](https://github.com/dante0747/archsim/pull/68) | `a1650542` |
-| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | P5a's instrument (ADR-0131) and P5b's rules and evidence merged; P5c's prototype of P8's mechanism brought no stack's median knee error closer by more than a point; its second instrument (ADR-0132), P5d's rules and the `cpuWaitShare` correction merged; P5d's evidence in review: no step refuted that the threads wait for a CPU more than a plain queue; chain's PostgreSQL supported it at both points, java-mixed's at 0.75 only, python-wide's at 0.9 only and python-wide's service at 0.75; in the judged repeats the wait per request was at most 5.9% of the p95, and above a fortieth of it at four steps at 0.75 | `feat/postgres-time-per-repeat`, `docs/p5b-rules`, `docs/p5b-evidence`, `feat/thread-waits-per-repeat`, `docs/p5d-rules`, `docs/cpu-pressure-share`, `docs/p5d-evidence` | [#69](https://github.com/dante0747/archsim/pull/69), [#70](https://github.com/dante0747/archsim/pull/70), [#71](https://github.com/dante0747/archsim/pull/71), [#72](https://github.com/dante0747/archsim/pull/72), [#73](https://github.com/dante0747/archsim/pull/73), [#74](https://github.com/dante0747/archsim/pull/74), [#75](https://github.com/dante0747/archsim/pull/75) | `2421a2ac`, `6e89b4f1`, `5ac6d0fc`, `c5e16b4b`, `650bd617`, `1254e62e` |
+| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | P5a's instrument (ADR-0131) and P5b's rules and evidence merged; P5c's prototype of P8's mechanism brought no stack's median knee error closer by more than a point; its second instrument (ADR-0132), P5d's rules, the `cpuWaitShare` correction and P5d's evidence merged: no step refuted that the threads wait for a CPU more than a plain queue, and in the judged repeats the wait per request was at most 5.9% of the p95; P5e's first step, the model's own CPU queue (ADR-0133), in review | `feat/postgres-time-per-repeat`, `docs/p5b-rules`, `docs/p5b-evidence`, `feat/thread-waits-per-repeat`, `docs/p5d-rules`, `docs/cpu-pressure-share`, `docs/p5d-evidence`, `feat/model-cpu-queue` | [#69](https://github.com/dante0747/archsim/pull/69), [#70](https://github.com/dante0747/archsim/pull/70), [#71](https://github.com/dante0747/archsim/pull/71), [#72](https://github.com/dante0747/archsim/pull/72), [#73](https://github.com/dante0747/archsim/pull/73), [#74](https://github.com/dante0747/archsim/pull/74), [#75](https://github.com/dante0747/archsim/pull/75), [#76](https://github.com/dante0747/archsim/pull/76) | `2421a2ac`, `6e89b4f1`, `5ac6d0fc`, `c5e16b4b`, `650bd617`, `1254e62e`, `4a9f3d74` |
 | P6 | Critical-path CPU apart from background CPU | H3 | planned | - | - | - |
 | P7 | Mechanistic wake-up overhead in place of the rate-indexed cost curve | H3 | planned | - | - | - |
 | P8 | Client connection pools per caller replica, CPU in segments around calls | H3 | planned | - | - | - |
@@ -543,7 +543,15 @@ and the wait for it, and no service reports its pool.
    the checks run.
 5. **P5e, the model.** What the evidence names, with the designs off the host. It is judged by
    ADR-0126's rules against `1.6.4-host`, with P4's targets: the bottleneck check and the knee,
-   and the busy cores kept where `1.6.4-law` has them (84 of 97 runs).
+   and the busy cores kept where `1.6.4-law` has them (84 of 97 runs). In three steps:
+   - **P5e-a, an instrument in the model
+     ([ADR-0133](adr/0133-report-how-much-of-each-parts-cpu-work-waits-for-a-core-when-a-run-asks.md)).**
+     A run that asks gets, for each part with a CPU size, how much of its CPU work waits for a
+     core, so the model's CPU wait per request can be held against P5d's.
+   - **P5e-b, the comparison,** by rules fixed before it runs: the five experiments' kept runs
+     resimulated with the designs off the host, and the model's CPU wait per request held
+     against P5d's at the same busy cores.
+   - **P5e-c, the model change** the evidence names, judged as above.
 
 P5b's rules and results below were written before this plan: where they say P5c, the model, they
 mean what is now P5e.
@@ -555,7 +563,8 @@ mean what is now P5e.
 | PostgreSQL's own time recorded per repeat, with no service changed and nothing read inside the measured window | met: merged (#69, `2421a2ac`) |
 | The tail's waits attributed per stack, by rules fixed before the checks | met: the rules merged at 12:19:11 UTC (#70), and the first check's file is dated 12:19:37; the verdicts below (#71, `5ac6d0fc`) |
 | How long each container's threads wait for a CPU recorded per repeat, with no service changed and nothing read inside the measured window | met: merged (#72, `c5e16b4b`) |
-| Whether the threads wait for a CPU more, in total, than a plain queue at the same busy cores, judged per container by rules fixed before the checks | met: the rules merged at 16:29:26 UTC (#73, `650bd617`), and the first check's file is dated 16:30:14; the verdicts below (#75) |
+| Whether the threads wait for a CPU more, in total, than a plain queue at the same busy cores, judged per container by rules fixed before the checks | met: the rules merged at 16:29:26 UTC (#73, `650bd617`), and the first check's file is dated 16:30:14; the verdicts below (#75, `4a9f3d74`) |
+| The model's own CPU wait per request given for every part with a CPU size, with no other figure changed | in review (P5e-a, #76) |
 | The model judged better on the bottleneck check and the knee, with the busy cores kept, against `1.6.4-host` and with the designs off the host | planned (P5e) |
 
 **P5b's decision rules, fixed before its checks run.** This part was merged before the first of
@@ -1208,6 +1217,27 @@ the largest R.
   without a verdict. In those repeats W was higher: java-mixed's service waited 2.33 and 1.18 ms
   per request, against 0.39 in the repeat that kept up. These figures cannot tell whether those
   waits led to the fall or followed it.
+
+**P5e-a: the model's own CPU queue.** By P5d's rules, P5e first holds W against the model's own
+CPU wait per request at the same busy cores. The engine queued a part's CPU work for a free
+executor, first come, first served, where its handlers outnumber its whole cores (`Cores`), but
+recorded no wait. Now it counts the work that finds no executor free, and a run that asks gets it
+([ADR-0133](adr/0133-report-how-much-of-each-parts-cpu-work-waits-for-a-core-when-a-run-asks.md)):
+- A whole run asked with `RunRequest.withCpuQueues()` gets a top-level `cpuQueues`: for each part
+  with a CPU size, the mean number of pieces of its CPU work waiting for a free executor over the
+  window, 0 where none waits.
+- Divided by the rate of requests the stack serves, a part's CPU queue is the CPU wait each request
+  spent at that part, summed over its instances, its operations or commands and a database's
+  replica applies (Little's law). That is W's counterpart: a container's threads' total wait over
+  the requests the service served.
+- The section is outside the parts the result digest covers. A run that asks keeps its own digest,
+  which is the one a run that does not ask gets, and every other figure. The engine stays 1.6.4.
+- A service on one core, 80% busy with constant 10 ms bursts arriving at random, holds M/D/1's 1.6
+  waiting, within four standard deviations of ten-minute runs across twelve seeds; a database on
+  one core, half busy, holds M/D/1's 0.25 the same way (`CpuQueueTests`).
+
+P5e-b's rules, fixed before any run asks for the section, come next, with the harness's reading of
+it.
 
 ## P6 to P10, S1-S5
 
