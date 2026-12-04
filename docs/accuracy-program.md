@@ -57,7 +57,7 @@ requests per second (26,000 to 300,000).
 | P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | merged | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image`, `docs/tail-evidence`, `feat/breakdown-in-investigations-only` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60), [#61](https://github.com/dante0747/archsim/pull/61), [#62](https://github.com/dante0747/archsim/pull/62), [#63](https://github.com/dante0747/archsim/pull/63) | `dbdf7a58`, `e2d5f567`, `b21b8e65`, `a1793535`, `a779dfd0`, `12edf520` |
 | H3 | Third held-out set, registered and sealed | P3 | merged | `feat/bursty-arrivals`, `feat/register-third-held-out-set`, `chore/record-third-set-commit` | [#64](https://github.com/dante0747/archsim/pull/64), [#65](https://github.com/dante0747/archsim/pull/65), [#67](https://github.com/dante0747/archsim/pull/67) | `a223cb2a`, `1410bcab`, `028cafcb` |
 | P4 | Host contention model fitted per part | H3, P3 | merged: evidence and decision (ADR-0130); the switch comes with P5 | `docs/p4-part-contention` | [#68](https://github.com/dante0747/archsim/pull/68) | `a1650542` |
-| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | P5a's instrument (ADR-0131) and P5b's rules and evidence merged; P5c's prototype of P8's mechanism brought no stack's median knee error closer by more than a point; its second instrument (ADR-0132) in review | `feat/postgres-time-per-repeat`, `docs/p5b-rules`, `docs/p5b-evidence`, `feat/thread-waits-per-repeat` | [#69](https://github.com/dante0747/archsim/pull/69), [#70](https://github.com/dante0747/archsim/pull/70), [#71](https://github.com/dante0747/archsim/pull/71), [#72](https://github.com/dante0747/archsim/pull/72) | `2421a2ac`, `6e89b4f1`, `5ac6d0fc` |
+| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | P5a's instrument (ADR-0131) and P5b's rules and evidence merged; P5c's prototype of P8's mechanism brought no stack's median knee error closer by more than a point; its second instrument (ADR-0132) merged; P5d's rules in review | `feat/postgres-time-per-repeat`, `docs/p5b-rules`, `docs/p5b-evidence`, `feat/thread-waits-per-repeat`, `docs/p5d-rules` | [#69](https://github.com/dante0747/archsim/pull/69), [#70](https://github.com/dante0747/archsim/pull/70), [#71](https://github.com/dante0747/archsim/pull/71), [#72](https://github.com/dante0747/archsim/pull/72), [#73](https://github.com/dante0747/archsim/pull/73) | `2421a2ac`, `6e89b4f1`, `5ac6d0fc`, `c5e16b4b` |
 | P6 | Critical-path CPU apart from background CPU | H3 | planned | - | - | - |
 | P7 | Mechanistic wake-up overhead in place of the rate-indexed cost curve | H3 | planned | - | - | - |
 | P8 | Client connection pools per caller replica, CPU in segments around calls | H3 | planned | - | - | - |
@@ -554,7 +554,8 @@ mean what is now P5e.
 | --- | --- |
 | PostgreSQL's own time recorded per repeat, with no service changed and nothing read inside the measured window | met: merged (#69, `2421a2ac`) |
 | The tail's waits attributed per stack, by rules fixed before the checks | met: the rules merged at 12:19:11 UTC (#70), and the first check's file is dated 12:19:37; the verdicts below (#71, `5ac6d0fc`) |
-| How long each container's threads wait for a CPU recorded per repeat, with no service changed and nothing read inside the measured window | in review (#72) |
+| How long each container's threads wait for a CPU recorded per repeat, with no service changed and nothing read inside the measured window | met: merged (#72, `c5e16b4b`) |
+| Whether the threads wait for a CPU more, in total, than a plain queue at the same busy cores, judged per container by rules fixed before the checks | the rules in review (P5d, #73) |
 | The model judged better on the bottleneck check and the knee, with the busy cores kept, against `1.6.4-host` and with the designs off the host | planned (P5e) |
 
 **P5b's decision rules, fixed before its checks run.** This part was merged before the first of
@@ -907,6 +908,109 @@ Qp 0.0356, 0.0443, 0.0453, 0.0153 and 0.0142.
     M/M/c a request waits C·s/(c − a) however its CPU s is split.
   - **What it cannot see.** A runtime's own queue: Node.js's event loop, Go's goroutines. So it
     speaks for java-mixed's and python-wide's services and for PostgreSQL.
+
+**P5d's decision rules, fixed before its checks run.** This part, with
+`benchmarks/results/investigations/p5d_analysis.py` which applies it, was merged before the first
+of P5d's `tail-check`s ran. Every file they write is dated after the merge, and its provenance
+names a commit that contains these rules.
+
+- **What runs.** One `tail-check` of each of P3's five experiments (pg-mixed, java-mixed,
+  go-mixed, chain, python-wide), at the default shares of each one's latest measured knee:
+  - on `main`'s harness, with ADR-0131's and ADR-0132's instruments;
+  - with `--no-breakdown`.
+
+  These are investigations: nothing is tuned on them, and no model change is judged by them.
+- **Where the rules are judged.** At 0.75 and 0.9 of the knee, on the repeats that kept up: k6
+  dropped no request and none failed. A plain queue's mean describes a steady state. In P5b's
+  checks 13 of the 30 repeats at 0.9 and the knee dropped requests (6 of 15 at 0.9, 7 of 15 at the
+  knee), all six of java-mixed's and none of chain's or python-wide's.
+- **A repeat is judged for a container only where its readings and its window agree.**
+  - The container's CPU per request over the readings (`runMs` over the requests served) is within
+    10% of its busy cores over k6's throughput in the window.
+  - The service's handler p95, which spans k6's warm-up too, is not above k6's p95.
+
+  Otherwise the warm-up, or the readings' extra seconds, weigh in W and not in M.
+- **A step's verdict** is that of most of its judged repeats: two of three, or both of two. With
+  fewer than two judged repeats it is not judged.
+- **The experiment's verdict.** Where both points are judged and agree, they give the verdict.
+  Where they disagree, it reads as load-dependent. A verdict from one point alone holds for that
+  load only, and is marked as that point's.
+- **What is judged where.** The containers whose threads' waits the kernel sees: java-mixed's
+  service (Java's threads), python-wide's (gunicorn's processes), and PostgreSQL on all five
+  stacks. Node.js's services (pg-mixed's, chain's two) and Go's (go-mixed's) wait in their
+  runtimes, out of the kernel's sight: their figures are reported, not judged.
+
+With, for a container in a repeat:
+- W: its threads' wait for a CPU per request, `threads.<container>.waitMs` over the requests the
+  service served between the readings (`server.timings.handler.count`, which counts k6's warm-up
+  as well as its window);
+- M: a plain queue's mean wait per request at the same busy cores, C·s/(c − a). Here c is the
+  container's cpuset CPUs (the file's `environment.cpusets`), a its busy cores in the window
+  (`resources.containers.<container>.cores`), s = a over k6's throughput, and C Erlang's C
+  formula at c and a. Where a ≥ c it is not defined, and the repeat is not judged for that
+  container;
+- R = W / M: how many times a plain queue's wait its threads waited, in total.
+
+| | Hypothesis | Supported when | Refuted when |
+| --- | --- | --- | --- |
+| H9 | The container's threads wait for a CPU more, in total, than a plain queue at the same busy cores | R ≥ 3 | R ≤ 1.5 |
+
+Anything else is inconclusive, and the page says so.
+
+- **Why these lines.** A plain queue gives R = 1 on average. R ≤ 1.5 is a queue that waits at most
+  half as much again as that, in total; R ≥ 3 one that waits far more, whether more often or for
+  longer.
+- **The model's own CPU queue is not the plain one.** The designs send evenly spaced arrivals, as
+  k6 does (`arrivalProcess: deterministic`, `Designs`). The engine runs a request's CPU as one
+  burst before its calls (`Serving`), and queues it first come, first served, on whole cores
+  (`Cores`). Evenly spaced arrivals and one burst each make it wait less than a plain queue at
+  the same busy cores. So the verdicts place the threads against a plain queue, not against the
+  model, and P5e compares W with the model's own CPU wait per request at the same busy cores,
+  whatever the verdict.
+- **Why the wait per request.** In M/M/c a request waits C·s/(c − a) on average however its CPU
+  is split into bursts (ADR-0132), so R needs no count of the bursts. The waits include the
+  threads that serve no request (a collector's, a compiler's), as the busy cores do.
+- **What a refutation says.** It is a bound at the loads judged, in the repeats that kept up: there
+  the threads waited at most 1.5 times a plain queue's in total. It is a bound against a plain
+  queue, not against the model's, which waits less. It says nothing of how the waits were spread
+  (a mean, not a distribution; ADR-0132), nor of the repeats that fell behind.
+- **Reported beside the verdicts,** in every repeat, those not judged included and marked:
+  - W, M and R;
+  - W against k6's p95 P, and on PostgreSQL against the reads' p95 D where the service times its
+    reads;
+  - each container's runs per request, wait per run, and threads started and ended;
+  - S, a hint at whether the threads waited more often or for longer, not judged: the
+    container's `cpuWaitShare` over a plain queue's with its waiting tasks spread one per CPU,
+    (1/c)·Σ_{k≥1} min(k, c)·C(1 − ρ)ρ^k with ρ = a/c. The kernel computes cpu.pressure's "some"
+    per CPU and averages it over the cpuset, so one waiting task among c busy CPUs counts 1/c.
+    Where it crowds waiting tasks onto fewer CPUs, the share reads lower for the same waits;
+  - the Node.js and Go services' figures, without a verdict.
+- **W against the p95.** Where W ≤ P/40 (D/40 on PostgreSQL where the service times its reads),
+  the threads' waits are too small in total to make the p95. If each request carried its own
+  threads' waits, Markov's inequality would leave fewer than 5% of requests waiting half the p95
+  on them. A thread whose wait delays many requests escapes that bound (Tomcat's poller hands
+  every request to a worker), and these figures cannot see it. At a step, W is above P/40 when it
+  is in most of its judged repeats, two of three or both of two, and not above it otherwise.
+- **What P5e takes from it.** Whatever the verdict, P5e first holds W against the model's own CPU
+  wait per request at the same busy cores. W is the figure to match, and S a hint at its kind.
+  - **H9 supported, with W above P/40 (D/40) at the step:** the threads wait far more even than a
+    plain queue's, enough that they could make the p95. Before modelling it, P5e rules out the
+    testbed's own mechanisms, which a model of the design should not carry:
+    - imbalance between the cpuset's CPUs, each of which has its own run queue;
+    - the host taking the VM's CPUs (Windows schedules them, and ADR-0130 takes the host off the
+      designs).
+  - **H9 supported, with W at most P/40:** the waits are more than a plain queue's but too small,
+    in total, to move the p95 or the knee. P5e leaves them out, unless a thread whose wait delays
+    many requests is shown to carry them.
+  - **H9 refuted:** a bound against a plain queue, as above. Where the model's queue waits less
+    than W, and W is above P/40 (D/40), that gap comes first. Where it waits about as much, and
+    the stack's p95 at those loads still holds tens of milliseconds, P5e looks elsewhere:
+    - for waits that hold no CPU (a connection, a lock, the network);
+    - for a thread whose wait delays many requests;
+    - on PostgreSQL, for the service's own CPU queue, which these rules do not judge on Go's and
+      Node.js's runtimes.
+  - **Load-dependent:** each point's verdict is read for its own load.
+  - **Inconclusive, or not judged:** no verdict for P5e; W is still held against the model's queue.
 
 ## P6 to P10, S1-S5
 
