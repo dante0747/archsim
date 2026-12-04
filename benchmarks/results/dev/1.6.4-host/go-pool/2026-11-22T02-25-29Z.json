@@ -1,0 +1,1222 @@
+{
+  "experiment": "go-pool",
+  "results": "go-pool/run-2",
+  "calibratedAt": "2026-11-22T02:25:29Z",
+  "calibrationMethod": "staircase up and down, CPU per request net of idle at the top rate, median of 3 replicates, anchored at the top rate, settled first (v7)",
+  "kind": "in-sample re-simulation",
+  "designedAfterMeasurements": true,
+  "how": "Inputs derived again from this run's calibration passes with today's harness, and its measured load steps simulated with today's engine. It is designed after the measurements were seen, so it checks a model change against data the change may have been tuned on: it is never a prediction and never shown as one.",
+  "at": "2026-12-04T10:51:00Z",
+  "engineVersion": "1.6.4-host",
+  "provenance": {
+    "commit": "8235cd0147113f6b145ab978391fee098f1ab4c2",
+    "engineSources": "5bf6153030b958b61eb45b90ee6d93a6f60fa518ad6740e5234e488db3e4c918",
+    "javaBuild": "7402cc4f1b8f25bde7fa4430dae5fb87a4f2c397b89e1ba4027b663505a4adc6",
+    "harnessHash": "1fbe41526eff6d2d4bad4c45c5580262dbed7b38b1ab5218ce7695d77232c2e3",
+    "dirty": false,
+    "machineId": "i7-1165g7"
+  },
+  "inputsAsCalibrated": true,
+  "sameLatencyAsPredictions": {
+    "steps": 11,
+    "of": 11,
+    "predictedWith": "1.6.0"
+  },
+  "inputs": {
+    "serviceTimeMs": {
+      "value": {
+        "kind": "lognormal",
+        "median": 0.2543,
+        "p95": 0.4781
+      },
+      "how": "the median of 3 replicates (first): mean = the Go service's CPU per request at 891 req/s net of idle: (7428 - 1 ms at rest) / 26731 requests = 0.2779 ms; shape (p95/median 0.0064/0.0018 ms) from the handler's own time; x 0.9852, the machine's thread speed at the pass (1.53 busy threads: the containers 0.33, k6 0.30, at rest 0.90); spread anchored: p95/median 1.88 instead of 3.50, so that the model's p95 - p50 at 891 req/s is k6's: 1.164 against 1.121 ms"
+    },
+    "clientLinkLatencyMs": {
+      "value": 0.1083,
+      "how": "the median of 3 replicates (first): anchored: (measured median 1.000 ms - the model's median without it 0.783 ms at 891 req/s) / 2, one way, at least 0"
+    },
+    "measuredLowLoad": {
+      "rateRps": 891.0,
+      "p50": 0.9977,
+      "p95": 2.0232,
+      "p99": 3.7432,
+      "mean": 0.955,
+      "sent": 26731,
+      "dropped": 0,
+      "failed": 0,
+      "succeeded": 26731,
+      "successRate": 1.0,
+      "throughputRps": 891.0333
+    },
+    "serviceTimeByLoad": {
+      "value": [
+        {
+          "rps": 50.0,
+          "factor": 2.9336
+        },
+        {
+          "rps": 61.2,
+          "factor": 2.6202
+        },
+        {
+          "rps": 76.5,
+          "factor": 2.3271
+        },
+        {
+          "rps": 95.7,
+          "factor": 2.0803
+        },
+        {
+          "rps": 119.6,
+          "factor": 1.8725
+        },
+        {
+          "rps": 149.5,
+          "factor": 1.6975
+        },
+        {
+          "rps": 186.9,
+          "factor": 1.5501
+        },
+        {
+          "rps": 233.6,
+          "factor": 1.426
+        },
+        {
+          "rps": 292.0,
+          "factor": 1.3214
+        },
+        {
+          "rps": 365.0,
+          "factor": 1.2334
+        },
+        {
+          "rps": 456.2,
+          "factor": 1.1593
+        },
+        {
+          "rps": 570.2,
+          "factor": 1.0968
+        },
+        {
+          "rps": 712.8,
+          "factor": 1.0443
+        },
+        {
+          "rps": 891.0,
+          "factor": 1.0
+        },
+        {
+          "rps": 1113.8,
+          "factor": 0.9627
+        },
+        {
+          "rps": 1392.2,
+          "factor": 0.9313
+        },
+        {
+          "rps": 1782.0,
+          "factor": 0.9023
+        }
+      ],
+      "how": "the median of 3 replicates (first): the staircase's work per request, its CPU per request net of idle times the machine's thread speed during the pass (0.7884 ms at 50, 0.3213 ms at 407, 0.2687 ms at 891 req/s), fitted as a law of the rate, 0.2053 + 11.86 \u00d7 rate^-0.77 ms, over the top rate's (0.2687 ms); carried to 1,782 req/s, 2 times the top rate, then flat"
+    },
+    "gcPauseMs": {
+      "value": 0.0628,
+      "how": "the median of 3 replicates (second): the runtime's stop-the-world pauses in the pass: 0.73 ms over 10 collections, a mean of 0.0733 ms (the model's median: mean / 1.17)"
+    },
+    "gcEveryRequests": {
+      "value": 2673,
+      "how": "the median of 3 replicates (first): 26731 requests / 10 collections in the pass"
+    },
+    "writeServiceTimeMs": {
+      "value": {
+        "kind": "lognormal",
+        "median": 0.141,
+        "p95": 0.3199
+      },
+      "how": "the median of 3 replicates (third): PostgreSQL's CPU per UPDATE with synchronous_commit off (0.1596 ms), shaped like its round trip (median 0.184, p95 0.418 ms)",
+      "postgres": {
+        "executorMs": 0.0402
+      }
+    },
+    "readServiceTimeMs": {
+      "value": {
+        "kind": "lognormal",
+        "median": 0.1448,
+        "p95": 0.3611
+      },
+      "how": "the median of 3 replicates (third): PostgreSQL's CPU per SELECT (0.1689 ms, the pass's less its UPDATEs'), shaped like its round trip (median 0.165, p95 0.412 ms)",
+      "postgres": {
+        "executorMs": 0.0291
+      }
+    },
+    "dbLinkLatencyMs": {
+      "value": {
+        "kind": "lognormal",
+        "median": 0.0034,
+        "p95": 0.0458
+      },
+      "how": "the median of 3 replicates (third): each way: the round trip the service measured less PostgreSQL's time, in two legs that keep its mean and variance (median 0.0034, p95 0.0458 ms)"
+    },
+    "dbCpuShare": {
+      "value": 0.9853,
+      "how": "the median of 3 replicates (third): PostgreSQL CPU per query at the top pass net of idle (0.1643 ms) / the model's mean time per query (13392 reads at 0.169 ms and 13339 writes without their flush at 0.160 ms: 0.164 ms); x 0.9854, the machine's thread speed at the pass (1.52 busy threads: the containers 0.33, k6 0.30, at rest 0.90)"
+    },
+    "commitFlushMs": {
+      "value": {
+        "kind": "lognormal",
+        "median": 0.7436,
+        "p95": 1.4771
+      },
+      "how": "the median of 3 replicates (third): PostgreSQL's own WAL flushes at 891 req/s (pg_stat_wal): 13362 flushes of 0.811 ms on average, 1.00 commits per flush (the model: 1.00); shaped like the commit wait the service measured (p95/median 1.99, mean 0.818 ms)",
+      "model": {
+        "meanLockWaitMs": 0.0,
+        "meanCommitWaitMs": 0.8437,
+        "commitsPerFlush": 1.0
+      },
+      "postgres": {
+        "syncs": 13362,
+        "flushMs": 0.8112,
+        "syncMs": 0.8,
+        "commitsPerFlush": 0.9983
+      }
+    },
+    "serviceMemoryBaselineMb": {
+      "value": 19.109,
+      "how": "the median of 3 replicates (first): at idle: the api-go-pool container's working set (the highest reading in each pass) against req/s over 8 points (at rest and 7 passes, 50 to 891 req/s), by non-negative least squares: 19.1 MiB + 0.0320 MiB per req/s, largest error at and above the median rate 16%"
+    },
+    "serviceMemoryPerRpsMb": {
+      "value": 0.032039,
+      "how": "the median of 3 replicates (first): per req/s: the api-go-pool container's working set (the highest reading in each pass) against req/s over 8 points (at rest and 7 passes, 50 to 891 req/s), by non-negative least squares: 19.1 MiB + 0.0320 MiB per req/s, largest error at and above the median rate 16%"
+    },
+    "serviceMemoryPerRequestMb": {
+      "value": 0.01,
+      "how": "the median of 3 replicates (first): per request held: the floor, since the fit against req/s explains the whole working set (held requests' memory would count twice otherwise)"
+    },
+    "host": {
+      "value": {
+        "physicalCores": 4,
+        "threadsPerCore": 2,
+        "siblingSpeed": 0.47,
+        "allCoreClock": 0.805,
+        "otherBusyThreads": 0.9,
+        "clientCpuMs": 0.3326
+      },
+      "how": "the median of 3 replicates (first): contention check 2026-11-20T17:00:31Z: 4 physical cores of 8 threads (the VM's topology); clock 4,053 MHz with 1 busy thread, 3,263 with 8 (a line through 24 probe conditions) = 0.805; a thread sharing its core at 0.47 of its speed alone (the probe's CPU per unit of work against the busy threads, 22 conditions, rms 10.4% in log); 0.90 threads busy at rest; k6 0.3326 ms of CPU per request (median of 5 steps); other load: the background, k6"
+    },
+    "anchor": {
+      "rateRps": 891.0,
+      "measuredP50": 0.9977,
+      "modelP50WithoutClientLatency": 0.7834,
+      "residualMs": 0.0
+    }
+  },
+  "knee": {
+    "kneeRps": 2362,
+    "tried": [
+      {
+        "offeredRps": 100.0,
+        "p95": 2.3745,
+        "successRate": 1.0
+      },
+      {
+        "offeredRps": 200.0,
+        "p95": 2.1506,
+        "successRate": 1.0
+      },
+      {
+        "offeredRps": 400.0,
+        "p95": 2.0671,
+        "successRate": 1.0
+      },
+      {
+        "offeredRps": 800.0,
+        "p95": 2.0266,
+        "successRate": 1.0
+      },
+      {
+        "offeredRps": 1600.0,
+        "p95": 2.8377,
+        "successRate": 1.0
+      },
+      {
+        "offeredRps": 3200.0,
+        "p95": 1993.544,
+        "successRate": 0.0521
+      },
+      {
+        "offeredRps": 2400,
+        "p95": 181.5537,
+        "successRate": 1.0
+      },
+      {
+        "offeredRps": 2000,
+        "p95": 4.5643,
+        "successRate": 1.0
+      },
+      {
+        "offeredRps": 2200,
+        "p95": 8.4329,
+        "successRate": 1.0
+      },
+      {
+        "offeredRps": 2300,
+        "p95": 16.5342,
+        "successRate": 1.0
+      },
+      {
+        "offeredRps": 2350,
+        "p95": 36.5083,
+        "successRate": 1.0
+      },
+      {
+        "offeredRps": 2375,
+        "p95": 80.6117,
+        "successRate": 1.0
+      },
+      {
+        "offeredRps": 2362,
+        "p95": 48.1719,
+        "successRate": 1.0
+      }
+    ]
+  },
+  "steps": [
+    {
+      "offeredRps": 590,
+      "p50": 1.0134,
+      "p95": 2.0266,
+      "p99": 2.5702,
+      "mean": 1.12,
+      "successRate": 1.0,
+      "throughputRps": 590.0,
+      "resultDigest": "f03ea60ef015208e4f65aa666d1de3adc3b01b9d0951b2ce3c2f923bff21b588",
+      "resources": {
+        "api": {
+          "cores": 0.1818,
+          "memoryMiB": 37.9
+        },
+        "db": {
+          "cores": 0.0986
+        }
+      },
+      "database": {
+        "commitsPerFlush": 1.0,
+        "meanLockWaitMs": 0.0,
+        "meanCommitWaitMs": 0.8142
+      }
+    },
+    {
+      "offeredRps": 1181,
+      "p50": 1.0134,
+      "p95": 2.1936,
+      "p99": 2.8945,
+      "mean": 1.1499,
+      "successRate": 1.0,
+      "throughputRps": 1181.05,
+      "resultDigest": "534fb85dba3a24a13eb52280f74f33f0b8fb45ce2dc9273dc90e464897bec3b6",
+      "resources": {
+        "api": {
+          "cores": 0.3206,
+          "memoryMiB": 57.3
+        },
+        "db": {
+          "cores": 0.1982
+        }
+      },
+      "database": {
+        "commitsPerFlush": 1.0,
+        "meanLockWaitMs": 0.0,
+        "meanCommitWaitMs": 0.9141
+      }
+    },
+    {
+      "offeredRps": 1772,
+      "p50": 1.2852,
+      "p95": 3.3248,
+      "p99": 4.7487,
+      "mean": 1.5002,
+      "successRate": 1.0,
+      "throughputRps": 1771.9,
+      "resultDigest": "6f3e48d036f1b3d790b134d6c5a98206fe9e6f564d96a432c6834277f075f124",
+      "resources": {
+        "api": {
+          "cores": 0.4598,
+          "memoryMiB": 76.8
+        },
+        "db": {
+          "cores": 0.3002
+        }
+      },
+      "database": {
+        "commitsPerFlush": 1.0,
+        "meanLockWaitMs": 0.0,
+        "meanCommitWaitMs": 1.1172
+      }
+    },
+    {
+      "offeredRps": 2126,
+      "p50": 2.0671,
+      "p95": 6.3911,
+      "p99": 8.4329,
+      "mean": 2.5593,
+      "successRate": 1.0,
+      "throughputRps": 2125.9,
+      "resultDigest": "1f153983dab7ba5066ce5a9eb0007b45914ae20c147959eb21ed6b350fafde04",
+      "resources": {
+        "api": {
+          "cores": 0.558,
+          "memoryMiB": 88.1
+        },
+        "db": {
+          "cores": 0.3664
+        }
+      },
+      "database": {
+        "commitsPerFlush": 1.0,
+        "meanLockWaitMs": 0.0,
+        "meanCommitWaitMs": 1.2306
+      }
+    },
+    {
+      "offeredRps": 2362,
+      "p50": 13.5638,
+      "p95": 48.1719,
+      "p99": 56.441,
+      "mean": 18.4205,
+      "successRate": 1.0,
+      "throughputRps": 2359.3,
+      "resultDigest": "155f02d82e67fc4dda5dae42039222aa58c0323185526e5a5d47a2f5dc411731",
+      "resources": {
+        "api": {
+          "cores": 0.628,
+          "memoryMiB": 99.3
+        },
+        "db": {
+          "cores": 0.4158
+        }
+      },
+      "database": {
+        "commitsPerFlush": 1.0,
+        "meanLockWaitMs": 0.0,
+        "meanCommitWaitMs": 1.3054
+      }
+    },
+    {
+      "offeredRps": 2598,
+      "p50": 1100.5776,
+      "p95": 1916.1322,
+      "p99": 1993.544,
+      "mean": 1126.7082,
+      "successRate": 0.8954,
+      "throughputRps": 2373.6,
+      "resultDigest": "a5eb7f982dfe7f4b19125f79541dbd4a338d845908a797f040506cefa37bb1cf",
+      "resources": {
+        "api": {
+          "cores": 0.7064,
+          "memoryMiB": 152.6
+        },
+        "db": {
+          "cores": 0.4312
+        }
+      },
+      "database": {
+        "commitsPerFlush": 1.0,
+        "meanLockWaitMs": 0.0,
+        "meanCommitWaitMs": 1.3106
+      }
+    },
+    {
+      "offeredRps": 2952,
+      "p50": 1541.0743,
+      "p95": 1954.4549,
+      "p99": 1993.544,
+      "mean": 1552.3593,
+      "successRate": 0.1907,
+      "throughputRps": 699.6,
+      "resultDigest": "51bdcb4d335e52bcc2cf61e4ff7ab3d38b59399df7e7ef7749bf4a873e052774",
+      "resources": {
+        "api": {
+          "cores": 0.7532,
+          "memoryMiB": 244.7
+        },
+        "db": {
+          "cores": 0.4488
+        }
+      },
+      "database": {
+        "commitsPerFlush": 1.0,
+        "meanLockWaitMs": 0.0,
+        "meanCommitWaitMs": 1.305
+      }
+    },
+    {
+      "offeredRps": 3543,
+      "p50": null,
+      "p95": null,
+      "p99": null,
+      "mean": null,
+      "successRate": 0.0,
+      "throughputRps": 130.1,
+      "resultDigest": "048c9099ec533d0f513be5997ff5399533389075e36b5d88fba87c29cb5e46f0",
+      "resources": {
+        "api": {
+          "cores": 0.7764,
+          "memoryMiB": 394.2
+        },
+        "db": {
+          "cores": 0.4634
+        }
+      },
+      "database": {
+        "commitsPerFlush": 1.0,
+        "meanLockWaitMs": 0.0,
+        "meanCommitWaitMs": 1.2993
+      }
+    },
+    {
+      "offeredRps": 1949,
+      "p50": 1.5359,
+      "p95": 4.2167,
+      "p99": 5.9044,
+      "mean": 1.8093,
+      "successRate": 1.0,
+      "throughputRps": 1949.2,
+      "resultDigest": "48923cd634be12b70a4becd73ef3e6c9c83e5bbb4030726d13ac758c513dfd81",
+      "resources": {
+        "api": {
+          "cores": 0.508,
+          "memoryMiB": 81.9
+        },
+        "db": {
+          "cores": 0.3328
+        }
+      },
+      "database": {
+        "commitsPerFlush": 1.0,
+        "meanLockWaitMs": 0.0,
+        "meanCommitWaitMs": 1.175
+      }
+    },
+    {
+      "offeredRps": 2038,
+      "p50": 1.7297,
+      "p95": 5.0393,
+      "p99": 7.0563,
+      "mean": 2.1049,
+      "successRate": 1.0,
+      "throughputRps": 2038.15,
+      "resultDigest": "569536a922140411a742f80fa62d9694f4eca6b6287b23de16dc57547e63309d",
+      "resources": {
+        "api": {
+          "cores": 0.533,
+          "memoryMiB": 85.0
+        },
+        "db": {
+          "cores": 0.3494
+        }
+      },
+      "database": {
+        "commitsPerFlush": 1.0,
+        "meanLockWaitMs": 0.0,
+        "meanCommitWaitMs": 1.2064
+      }
+    },
+    {
+      "offeredRps": 1994,
+      "p50": 1.598,
+      "p95": 4.5643,
+      "p99": 6.3911,
+      "mean": 1.9344,
+      "successRate": 1.0,
+      "throughputRps": 1994.15,
+      "resultDigest": "c0692a37146dae44ad4a214b7a077b1e483cb769417244538956329b7a222485",
+      "resources": {
+        "api": {
+          "cores": 0.5204,
+          "memoryMiB": 84.0
+        },
+        "db": {
+          "cores": 0.3412
+        }
+      },
+      "database": {
+        "commitsPerFlush": 1.0,
+        "meanLockWaitMs": 0.0,
+        "meanCommitWaitMs": 1.191
+      }
+    }
+  ],
+  "comparison": {
+    "experiment": "go-pool",
+    "title": "Go (net/http, pgx) + PostgreSQL through a pool of 2 connections: 50% reads, 50% writes over 100,000 rows",
+    "objective": {
+      "p95Ms": 50.0,
+      "minSuccess": 0.99
+    },
+    "measuredKnee": {
+      "kneeRps": 1964.3,
+      "bound": "interpolated",
+      "between": [
+        1949,
+        1994
+      ]
+    },
+    "predictedKnee": {
+      "kneeRps": 2362.2,
+      "bound": "interpolated",
+      "between": [
+        2362,
+        2598
+      ]
+    },
+    "predictedKneeFine": 2362,
+    "kneeError": 0.20256579952145795,
+    "belowKnee": {
+      "steps": 3,
+      "medianAbsP95Error": 0.0556478409641994,
+      "maxAbsP95Error": 0.34560919674158724
+    },
+    "rows": [
+      {
+        "offeredRps": 590,
+        "measured": {
+          "p50": 1.01026,
+          "p95": 1.919769,
+          "p99": 2.602047,
+          "successRate": 1.0,
+          "throughputRps": 590.05
+        },
+        "predicted": {
+          "p50": 1.0134,
+          "p95": 2.0266,
+          "p99": 2.5702,
+          "successRate": 1.0,
+          "throughputRps": 590.0
+        },
+        "error": {
+          "p50": 0.00310811078336284,
+          "p95": 0.0556478409641994,
+          "p99": -0.012239210129563532,
+          "throughputRps": -8.473858147606902e-05
+        },
+        "unstable": false,
+        "repeats": 3,
+        "failedRepeats": 0,
+        "resources": {
+          "api-go-pool": {
+            "measured": {
+              "cores": 0.1764,
+              "memoryMiB": 45.9
+            },
+            "predicted": {
+              "cores": 0.1818,
+              "memoryMiB": 37.9
+            },
+            "error": {
+              "cores": 0.030612244897959117,
+              "memory": -0.17429193899782136
+            }
+          },
+          "postgres": {
+            "measured": {
+              "cores": 0.1119,
+              "memoryMiB": 90.0
+            },
+            "predicted": {
+              "cores": 0.0986,
+              "memoryMiB": null
+            },
+            "error": {
+              "cores": -0.11885612153708675,
+              "memory": null
+            }
+          }
+        }
+      },
+      {
+        "offeredRps": 1181,
+        "measured": {
+          "p50": 1.012057,
+          "p95": 2.192298,
+          "p99": 3.720667999999993,
+          "successRate": 1.0,
+          "throughputRps": 1181.05
+        },
+        "predicted": {
+          "p50": 1.0134,
+          "p95": 2.1936,
+          "p99": 2.8945,
+          "successRate": 1.0,
+          "throughputRps": 1181.05
+        },
+        "error": {
+          "p50": 0.0013270003566993697,
+          "p95": 0.0005938973624935635,
+          "p99": -0.22204829885386035,
+          "throughputRps": 0.0
+        },
+        "unstable": false,
+        "repeats": 3,
+        "failedRepeats": 0,
+        "resources": {
+          "api-go-pool": {
+            "measured": {
+              "cores": 0.3074,
+              "memoryMiB": 46.0
+            },
+            "predicted": {
+              "cores": 0.3206,
+              "memoryMiB": 57.3
+            },
+            "error": {
+              "cores": 0.04294079375406633,
+              "memory": 0.24565217391304342
+            }
+          },
+          "postgres": {
+            "measured": {
+              "cores": 0.2062,
+              "memoryMiB": 90.1
+            },
+            "predicted": {
+              "cores": 0.1982,
+              "memoryMiB": null
+            },
+            "error": {
+              "cores": -0.03879728419010673,
+              "memory": null
+            }
+          }
+        }
+      },
+      {
+        "offeredRps": 1772,
+        "measured": {
+          "p50": 1.220157,
+          "p95": 5.080756,
+          "p99": 14.731460230000003,
+          "successRate": 1.0,
+          "throughputRps": 1772.05
+        },
+        "predicted": {
+          "p50": 1.2852,
+          "p95": 3.3248,
+          "p99": 4.7487,
+          "successRate": 1.0,
+          "throughputRps": 1771.9
+        },
+        "error": {
+          "p50": 0.053307074417472476,
+          "p95": -0.34560919674158724,
+          "p99": -0.6776490635782684,
+          "throughputRps": -8.464772438693241e-05
+        },
+        "unstable": false,
+        "repeats": 3,
+        "failedRepeats": 0,
+        "resources": {
+          "api-go-pool": {
+            "measured": {
+              "cores": 0.431,
+              "memoryMiB": 47.4
+            },
+            "predicted": {
+              "cores": 0.4598,
+              "memoryMiB": 76.8
+            },
+            "error": {
+              "cores": 0.06682134570765659,
+              "memory": 0.620253164556962
+            }
+          },
+          "postgres": {
+            "measured": {
+              "cores": 0.2958,
+              "memoryMiB": 91.0
+            },
+            "predicted": {
+              "cores": 0.3002,
+              "memoryMiB": null
+            },
+            "error": {
+              "cores": 0.014874915483434803,
+              "memory": null
+            }
+          }
+        }
+      },
+      {
+        "offeredRps": 2126,
+        "measured": {
+          "p50": 6.324734,
+          "p95": 180.911934,
+          "p99": 206.4763004,
+          "successRate": 1.0,
+          "throughputRps": 2126.05
+        },
+        "predicted": {
+          "p50": 2.0671,
+          "p95": 6.3911,
+          "p99": 8.4329,
+          "successRate": 1.0,
+          "throughputRps": 2125.9
+        },
+        "error": {
+          "p50": -0.6731720258907331,
+          "p95": -0.9646728667441032,
+          "p99": -0.9591580245109816,
+          "throughputRps": -7.055337362719171e-05
+        },
+        "unstable": true,
+        "repeats": 3,
+        "failedRepeats": 0,
+        "resources": {
+          "api-go-pool": {
+            "measured": {
+              "cores": 0.5239,
+              "memoryMiB": 52.0
+            },
+            "predicted": {
+              "cores": 0.558,
+              "memoryMiB": 88.1
+            },
+            "error": {
+              "cores": 0.06508875739644973,
+              "memory": 0.6942307692307691
+            }
+          },
+          "postgres": {
+            "measured": {
+              "cores": 0.3781,
+              "memoryMiB": 91.4
+            },
+            "predicted": {
+              "cores": 0.3664,
+              "memoryMiB": null
+            },
+            "error": {
+              "cores": -0.030944194657497984,
+              "memory": null
+            }
+          }
+        }
+      },
+      {
+        "offeredRps": 2362,
+        "measured": {
+          "p50": 122.0329365,
+          "p95": 500.14731685000004,
+          "p99": 547.95950522,
+          "successRate": 0.9762282762854301,
+          "throughputRps": 2305.9
+        },
+        "predicted": {
+          "p50": 13.5638,
+          "p95": 48.1719,
+          "p99": 56.441,
+          "successRate": 1.0,
+          "throughputRps": 2359.3
+        },
+        "error": {
+          "p50": -0.8888513184307418,
+          "p95": -0.903684577769219,
+          "p99": -0.8969978630494975,
+          "throughputRps": 0.02315798603582119
+        },
+        "unstable": false,
+        "repeats": 3,
+        "failedRepeats": 0,
+        "resources": {
+          "api-go-pool": {
+            "measured": {
+              "cores": 0.5368,
+              "memoryMiB": 62.5
+            },
+            "predicted": {
+              "cores": 0.628,
+              "memoryMiB": 99.3
+            },
+            "error": {
+              "cores": 0.16989567809239928,
+              "memory": 0.5888
+            }
+          },
+          "postgres": {
+            "measured": {
+              "cores": 0.3925,
+              "memoryMiB": 91.0
+            },
+            "predicted": {
+              "cores": 0.4158,
+              "memoryMiB": null
+            },
+            "error": {
+              "cores": 0.05936305732484073,
+              "memory": null
+            }
+          }
+        }
+      },
+      {
+        "offeredRps": 2598,
+        "measured": {
+          "p50": 455.471457,
+          "p95": 532.50628795,
+          "p99": 563.2108292800001,
+          "successRate": 0.8823710546574288,
+          "throughputRps": 2292.4
+        },
+        "predicted": {
+          "p50": 1100.5776,
+          "p95": 1916.1322,
+          "p99": 1993.544,
+          "successRate": 0.8954,
+          "throughputRps": 2373.6
+        },
+        "error": {
+          "p50": 1.4163481225564485,
+          "p95": 2.5983278382994723,
+          "p99": 2.5396052354826266,
+          "throughputRps": 0.035421392427150505
+        },
+        "unstable": false,
+        "repeats": 3,
+        "failedRepeats": 0,
+        "resources": {
+          "api-go-pool": {
+            "measured": {
+              "cores": 0.527,
+              "memoryMiB": 63.1
+            },
+            "predicted": {
+              "cores": 0.7064,
+              "memoryMiB": 152.6
+            },
+            "error": {
+              "cores": 0.3404174573055028,
+              "memory": 1.4183835182250395
+            }
+          },
+          "postgres": {
+            "measured": {
+              "cores": 0.3931,
+              "memoryMiB": 91.7
+            },
+            "predicted": {
+              "cores": 0.4312,
+              "memoryMiB": null
+            },
+            "error": {
+              "cores": 0.09692190282370904,
+              "memory": null
+            }
+          }
+        }
+      },
+      {
+        "offeredRps": 2952,
+        "measured": {
+          "p50": 464.848886,
+          "p95": 563.9479574000002,
+          "p99": 767.09134559,
+          "successRate": 0.7554580715096288,
+          "throughputRps": 2230.15
+        },
+        "predicted": {
+          "p50": 1541.0743,
+          "p95": 1954.4549,
+          "p99": 1993.544,
+          "successRate": 0.1907,
+          "throughputRps": 699.6
+        },
+        "error": {
+          "p50": 2.3152156462304614,
+          "p95": 2.4656653585744492,
+          "p99": 1.598835212339265,
+          "throughputRps": -0.6862991278613547
+        },
+        "unstable": true,
+        "repeats": 3,
+        "failedRepeats": 0,
+        "resources": {
+          "api-go-pool": {
+            "measured": {
+              "cores": 0.5093,
+              "memoryMiB": 62.7
+            },
+            "predicted": {
+              "cores": 0.7532,
+              "memoryMiB": 244.7
+            },
+            "error": {
+              "cores": 0.4788925976830945,
+              "memory": 2.9027113237639552
+            }
+          },
+          "postgres": {
+            "measured": {
+              "cores": 0.3959,
+              "memoryMiB": 92.2
+            },
+            "predicted": {
+              "cores": 0.4488,
+              "memoryMiB": null
+            },
+            "error": {
+              "cores": 0.13361960090932054,
+              "memory": null
+            }
+          }
+        }
+      },
+      {
+        "offeredRps": 3543,
+        "measured": {
+          "p50": 459.743791,
+          "p95": 569.3398212,
+          "p99": 598.4139439200001,
+          "successRate": 0.6372052327796672,
+          "throughputRps": 2257.65
+        },
+        "predicted": {
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "successRate": 0.0,
+          "throughputRps": 130.1
+        },
+        "error": {
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "throughputRps": -0.9423737071733883
+        },
+        "unstable": false,
+        "repeats": 3,
+        "failedRepeats": 0,
+        "resources": {
+          "api-go-pool": {
+            "measured": {
+              "cores": 0.5235,
+              "memoryMiB": 63.6
+            },
+            "predicted": {
+              "cores": 0.7764,
+              "memoryMiB": 394.2
+            },
+            "error": {
+              "cores": 0.4830945558739256,
+              "memory": 5.198113207547169
+            }
+          },
+          "postgres": {
+            "measured": {
+              "cores": 0.3928,
+              "memoryMiB": 92.8
+            },
+            "predicted": {
+              "cores": 0.4634,
+              "memoryMiB": null
+            },
+            "error": {
+              "cores": 0.17973523421588594,
+              "memory": null
+            }
+          }
+        }
+      }
+    ],
+    "kneeSearchRows": [
+      {
+        "offeredRps": 1949,
+        "measured": {
+          "p50": 1.94693,
+          "p95": 32.060954,
+          "p99": 60.401092799999965,
+          "successRate": 1.0,
+          "throughputRps": 1949.05
+        },
+        "predicted": {
+          "p50": 1.5359,
+          "p95": 4.2167,
+          "p99": 5.9044,
+          "successRate": 1.0,
+          "throughputRps": 1949.2
+        },
+        "error": {
+          "p50": -0.2111169893113774,
+          "p95": -0.8684786485143269,
+          "p99": -0.9022468017333619,
+          "throughputRps": 7.696057053440956e-05
+        },
+        "unstable": true,
+        "repeats": 3,
+        "failedRepeats": 0,
+        "resources": {
+          "api-go-pool": {
+            "measured": {
+              "cores": 0.4918,
+              "memoryMiB": 51.7
+            },
+            "predicted": {
+              "cores": 0.508,
+              "memoryMiB": 81.9
+            },
+            "error": {
+              "cores": 0.03294021960146399,
+              "memory": 0.5841392649903289
+            }
+          },
+          "postgres": {
+            "measured": {
+              "cores": 0.3454,
+              "memoryMiB": 92.9
+            },
+            "predicted": {
+              "cores": 0.3328,
+              "memoryMiB": null
+            },
+            "error": {
+              "cores": -0.03647944412275623,
+              "memory": null
+            }
+          }
+        }
+      },
+      {
+        "offeredRps": 1994,
+        "measured": {
+          "p50": 1.952781,
+          "p95": 84.893084,
+          "p99": 107.76566279999913,
+          "successRate": 1.0,
+          "throughputRps": 1994.05
+        },
+        "predicted": {
+          "p50": 1.598,
+          "p95": 4.5643,
+          "p99": 6.3911,
+          "successRate": 1.0,
+          "throughputRps": 1994.15
+        },
+        "error": {
+          "p50": -0.18167987091230403,
+          "p95": -0.9462347250807851,
+          "p99": -0.9406944676630333,
+          "throughputRps": 5.014919385177725e-05
+        },
+        "unstable": true,
+        "repeats": 3,
+        "failedRepeats": 0,
+        "resources": {
+          "api-go-pool": {
+            "measured": {
+              "cores": 0.4918,
+              "memoryMiB": 50.7
+            },
+            "predicted": {
+              "cores": 0.5204,
+              "memoryMiB": 84.0
+            },
+            "error": {
+              "cores": 0.058153721024806745,
+              "memory": 0.6568047337278106
+            }
+          },
+          "postgres": {
+            "measured": {
+              "cores": 0.3436,
+              "memoryMiB": 93.7
+            },
+            "predicted": {
+              "cores": 0.3412,
+              "memoryMiB": null
+            },
+            "error": {
+              "cores": -0.0069848661233993395,
+              "memory": null
+            }
+          }
+        }
+      },
+      {
+        "offeredRps": 2038,
+        "measured": {
+          "p50": 2.42247,
+          "p95": 59.971627,
+          "p99": 80.8384278,
+          "successRate": 1.0,
+          "throughputRps": 2038.05
+        },
+        "predicted": {
+          "p50": 1.7297,
+          "p95": 5.0393,
+          "p99": 7.0563,
+          "successRate": 1.0,
+          "throughputRps": 2038.15
+        },
+        "error": {
+          "p50": -0.28597670972189543,
+          "p95": -0.9159719311933959,
+          "p99": -0.9127110683367349,
+          "throughputRps": 4.906650965390271e-05
+        },
+        "unstable": true,
+        "repeats": 3,
+        "failedRepeats": 0,
+        "resources": {
+          "api-go-pool": {
+            "measured": {
+              "cores": 0.5014,
+              "memoryMiB": 49.3
+            },
+            "predicted": {
+              "cores": 0.533,
+              "memoryMiB": 85.0
+            },
+            "error": {
+              "cores": 0.06302353410450753,
+              "memory": 0.7241379310344829
+            }
+          },
+          "postgres": {
+            "measured": {
+              "cores": 0.3559,
+              "memoryMiB": 94.4
+            },
+            "predicted": {
+              "cores": 0.3494,
+              "memoryMiB": null
+            },
+            "error": {
+              "cores": -0.018263557178982877,
+              "memory": null
+            }
+          }
+        }
+      }
+    ],
+    "resources": {
+      "measuredBy": "window",
+      "predictedBy": "predictions",
+      "belowKnee": {
+        "api-go-pool": {
+          "steps": 3,
+          "medianAbsCoresError": 0.04294079375406633,
+          "maxAbsCoresError": 0.06682134570765659,
+          "medianAbsMemoryError": 0.24565217391304342,
+          "maxAbsMemoryError": 0.620253164556962
+        },
+        "postgres": {
+          "steps": 3,
+          "medianAbsCoresError": 0.03879728419010673,
+          "maxAbsCoresError": 0.11885612153708675,
+          "medianAbsMemoryError": null,
+          "maxAbsMemoryError": null
+        }
+      }
+    }
+  }
+}

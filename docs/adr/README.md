@@ -171,3 +171,4 @@ what the repository shows.
 | [0127](0127-record-where-a-requests-time-goes-in-every-measured-repeat.md) | Record where a request's time goes in every measured repeat | Proposed | 2026-12-03 |
 | [0128](0128-load-a-step-in-bursts-at-its-mean-rate-and-simulate-the-same-bursts.md) | Load a step in bursts at its mean rate, and simulate the same bursts | Proposed | 2026-12-04 |
 | [0129](0129-register-a-third-held-out-set-before-the-model-changes-p4-to-p8.md) | Register a third held-out set before the model changes P4 to P8 | Proposed | 2026-12-04 |
+| [0130](0130-count-each-parts-cpu-from-its-own-counters-and-drop-the-probes-host-penalty-with-the-tail-model.md) | Count each part's CPU from its own counters, and drop the probe's host penalty with the tail model | Proposed | 2026-12-04 |
