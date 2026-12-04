@@ -57,7 +57,7 @@ requests per second (26,000 to 300,000).
 | P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | merged | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image`, `docs/tail-evidence`, `feat/breakdown-in-investigations-only` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60), [#61](https://github.com/dante0747/archsim/pull/61), [#62](https://github.com/dante0747/archsim/pull/62), [#63](https://github.com/dante0747/archsim/pull/63) | `dbdf7a58`, `e2d5f567`, `b21b8e65`, `a1793535`, `a779dfd0`, `12edf520` |
 | H3 | Third held-out set, registered and sealed | P3 | merged | `feat/bursty-arrivals`, `feat/register-third-held-out-set`, `chore/record-third-set-commit` | [#64](https://github.com/dante0747/archsim/pull/64), [#65](https://github.com/dante0747/archsim/pull/65), [#67](https://github.com/dante0747/archsim/pull/67) | `a223cb2a`, `1410bcab`, `028cafcb` |
 | P4 | Host contention model fitted per part | H3, P3 | merged: evidence and decision (ADR-0130); the switch comes with P5 | `docs/p4-part-contention` | [#68](https://github.com/dante0747/archsim/pull/68) | `a1650542` |
-| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | P5a's instrument (ADR-0131) and P5b's rules and evidence merged; P5c's prototype of P8's mechanism brought no stack's median knee error closer by more than a point; its second instrument (ADR-0132) merged; P5d's rules in review | `feat/postgres-time-per-repeat`, `docs/p5b-rules`, `docs/p5b-evidence`, `feat/thread-waits-per-repeat`, `docs/p5d-rules` | [#69](https://github.com/dante0747/archsim/pull/69), [#70](https://github.com/dante0747/archsim/pull/70), [#71](https://github.com/dante0747/archsim/pull/71), [#72](https://github.com/dante0747/archsim/pull/72), [#73](https://github.com/dante0747/archsim/pull/73) | `2421a2ac`, `6e89b4f1`, `5ac6d0fc`, `c5e16b4b` |
+| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | P5a's instrument (ADR-0131) and P5b's rules and evidence merged; P5c's prototype of P8's mechanism brought no stack's median knee error closer by more than a point; its second instrument (ADR-0132) and P5d's rules merged, and P5d's checks run; how cpu.pressure's share is read corrected, in review | `feat/postgres-time-per-repeat`, `docs/p5b-rules`, `docs/p5b-evidence`, `feat/thread-waits-per-repeat`, `docs/p5d-rules`, `docs/cpu-pressure-share` | [#69](https://github.com/dante0747/archsim/pull/69), [#70](https://github.com/dante0747/archsim/pull/70), [#71](https://github.com/dante0747/archsim/pull/71), [#72](https://github.com/dante0747/archsim/pull/72), [#73](https://github.com/dante0747/archsim/pull/73), [#74](https://github.com/dante0747/archsim/pull/74) | `2421a2ac`, `6e89b4f1`, `5ac6d0fc`, `c5e16b4b`, `650bd617` |
 | P6 | Critical-path CPU apart from background CPU | H3 | planned | - | - | - |
 | P7 | Mechanistic wake-up overhead in place of the rate-indexed cost curve | H3 | planned | - | - | - |
 | P8 | Client connection pools per caller replica, CPU in segments around calls | H3 | planned | - | - | - |
@@ -555,7 +555,7 @@ mean what is now P5e.
 | PostgreSQL's own time recorded per repeat, with no service changed and nothing read inside the measured window | met: merged (#69, `2421a2ac`) |
 | The tail's waits attributed per stack, by rules fixed before the checks | met: the rules merged at 12:19:11 UTC (#70), and the first check's file is dated 12:19:37; the verdicts below (#71, `5ac6d0fc`) |
 | How long each container's threads wait for a CPU recorded per repeat, with no service changed and nothing read inside the measured window | met: merged (#72, `c5e16b4b`) |
-| Whether the threads wait for a CPU more, in total, than a plain queue at the same busy cores, judged per container by rules fixed before the checks | the rules in review (P5d, #73) |
+| Whether the threads wait for a CPU more, in total, than a plain queue at the same busy cores, judged per container by rules fixed before the checks | the rules merged at 16:29:26 UTC (#73, `650bd617`), and the first check's file is dated 16:30:14; the verdicts next |
 | The model judged better on the bottleneck check and the knee, with the busy cores kept, against `1.6.4-host` and with the designs off the host | planned (P5e) |
 
 **P5b's decision rules, fixed before its checks run.** This part was merged before the first of
@@ -773,7 +773,8 @@ Qp 0.0356, 0.0443, 0.0453, 0.0153 and 0.0142.
   its load a. Its share of time with more tasks ready than CPUs is Erlang's C times a / c. A
   request whose CPU there is one burst of s waits past t with chance C·e^(−(c−a)t/s). A
   container's `cpuWaitShare` is the share of the window at least one of its tasks waited for a CPU;
-  the plain queue gives it as the chance that more tasks are ready than CPUs. The figures below are
+  the plain queue gives it as the chance that more tasks are ready than CPUs. (Corrected below: on
+  several CPUs the kernel averages each CPU's share, and the ratios change.) The figures below are
   the medians of the repeats, at 0.9 of the knee and at the knee.
   - **java-mixed's service** waited 0.691 and 0.684 of the window, 1.14 and 1.15 times the plain
     queue's share. That queue's p95 wait is 2.64 and 2.32 ms, against reads' p95s (D) of 90.7 and
@@ -876,6 +877,44 @@ Qp 0.0356, 0.0443, 0.0453, 0.0153 and 0.0142.
 - **Repeats differ.** Near a knee a step's p95 varies several-fold between repeats, some with
   every container's CPU per request higher and some without. The model's change is judged on the
   kept runs, paired within a campaign (ADR-0126), as P3 concluded. A controlled testbed is P9's.
+
+**Correction (4 Dec 2026): what `cpuWaitShare` measures.** The description used since P3 is
+loose, and P5b's comparison with a plain queue used the wrong share.
+- **What it is.** A container's `cpuWaitShare` is cpu.pressure's "some" over the window. The kernel
+  tracks "some" on each CPU, true while a task waits on that CPU, and averages it over the cpuset,
+  weighted by each CPU's non-idle time (`kernel/sched/psi.c`, whose header documents it).
+  - So on c busy CPUs one waiting task counts 1/c. It is not the share of the window in which at
+    least one task waited, as P3's H2, P5b's H8 and ADR-0132 described it.
+  - On one CPU (the Node.js services: pg-mixed's and chain's two) the two are the same.
+  - P5d's review checked it in the VM that runs Docker Desktop's 6.18 kernel. It pinned CPU-bound
+    tasks to CPUs and read `/proc/pressure/cpu`, which the kernel averages the same way. With one
+    task waiting throughout, by schedstat, the share read 0.99 for 2 tasks on 1 CPU, 0.50 for 3
+    on 2, and 0.25 for 5 on 4.
+- **The verdicts stand.** P3's H2 and P5b's H8 set thresholds on the figure as measured. Read as
+  the share of the window in which at least one task waited, their figures understate it on
+  several CPUs. So their supported verdicts are, if anything, conservative, and neither refuted
+  anything on a container with several CPUs.
+- **P5b's comparison with a plain queue changes.** It held the share against C·a/c, a plain
+  queue's chance that more tasks are ready than CPUs. A plain queue whose waiting tasks are spread
+  one per CPU reads (1/c)·Σ_{k≥1} min(k, c)·C(1 − ρ)ρ^k instead, with ρ = a/c. Against that, at
+  0.9 of the knee and at the knee (`p5b_figures.py`, which now prints both):
+  - java-mixed's service: 1.25 and 1.27 (P5b gave 1.14 and 1.15);
+  - go-mixed's: 1.41 and 1.35 (1.09 and 1.07);
+  - python-wide's: 2.41 and 1.87 (1.38 and 1.21);
+  - PostgreSQL: 0.967 to 3.79 (0.68 to 2.27).
+
+  The plain queue's share assumes the waiting tasks spread over the CPUs. Where the kernel crowds
+  them onto fewer, only the measured share reads lower, so these ratios are, if anything, low.
+- **What changes in P5b's reading.** P5b read its ratios as the queues near a plain queue's. With
+  the averaged share they are higher:
+  - java-mixed's and go-mixed's services' share was 1.25 to 1.41 times a plain queue's;
+  - python-wide's about twice;
+  - PostgreSQL's up to 3.8 times.
+
+  They waited more often than a plain queue, or more of them at once. The plain queue's waits
+  themselves (its mean and p95 waits above) do not change, nor does P5b's point that they are
+  short beside the reads' p95. P5d's rules (#73) judge the total wait, and report the share only
+  as a hint.
 
 **P5c: a prototype, then a second instrument.**
 - **The prototype**

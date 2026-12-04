@@ -141,6 +141,17 @@ def queue_share(cores, servers):
     return None if chance is None else chance * cores / servers
 
 
+def spread_queue_share(cores, servers):
+    """That queue's cpu.pressure "some", its waiting tasks spread one per CPU: the kernel
+    averages "some" over the CPUs, so k waiting tasks on c busy CPUs count min(k, c)/c."""
+    chance = erlang_c(cores, servers)
+    if chance is None:
+        return None
+    rho = cores / servers
+    spread_waiting = sum(k * rho ** k * (1 - rho) for k in range(1, servers)) + servers * rho ** servers
+    return chance * spread_waiting / servers
+
+
 def burst_ms(run, cores):
     return cores / run['throughputRps'] * 1000 if cores is not None and run.get('throughputRps') else None
 
@@ -228,11 +239,13 @@ def queue_report(tail, runs, name):
     servers = cpus(tail['environment']['cpusets'][name])
     cores = [container(run, name, 'cores') for run in runs]
     shares = [queue_share(core, servers) for core in cores]
+    spread_shares = [spread_queue_share(core, servers) for core in cores]
     waits = [container(run, name, 'cpuWaitShare') for run in runs]
-    print('    Q %s: %s; its cores %s of %d; the plain queue\'s share %s (Q over it %s); its wait, '
-          'mean %s ms, p95 %s ms' % (
+    print('    Q %s: %s; its cores %s of %d; the plain queue\'s share %s (Q over it %s; over its share '
+          'as cpu.pressure averages it, waiters spread one per CPU, %s); its wait, mean %s ms, p95 %s ms' % (
               name, spread(waits), spread(cores), servers, spread(shares),
               spread([ratio(w, s) for w, s in zip(waits, shares)]),
+              spread([ratio(w, s) for w, s in zip(waits, spread_shares)]),
               spread([queue_wait(run, core, servers) for run, core in zip(runs, cores)]),
               spread([queue_wait_p95(run, core, servers) for run, core in zip(runs, cores)])))
 
