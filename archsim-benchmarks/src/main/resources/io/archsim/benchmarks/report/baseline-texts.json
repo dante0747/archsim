@@ -4,7 +4,9 @@
     "",
     "- **Bottleneck arithmetic.** Each part's capacity is what it has (CPU cores, a pool of workers or of connections, the lock of a row that every write updates) divided by what one request takes of it, from the calibrated inputs; a database behind a cache is sent the share of lookups that missed in the top calibration pass. The knee is the smallest capacity among the parts a request waits for. No queueing, no simulation.",
     "- **Engine's analytic estimate.** The highest load at which ArchSim's own instant estimate, the queueing formulas it shows before a run, keeps the p95 within the objective.",
-    "- **Utilisation extrapolation.** A straight line through each container's measured CPU over the calibration staircase, extended to the container's CPUs. The knee is the lowest such load among the containers a request waits for. It uses no model input, and it is not a Universal Scalability Law fit: the staircase's low, open-loop loads cannot identify one."
+    "- **Utilisation extrapolation.** A straight line through each container's measured CPU over the calibration staircase, extended to the container's CPUs. The knee is the lowest such load among the containers a request waits for. It uses no model input, and it is not a Universal Scalability Law fit: the staircase's low, open-loop loads cannot identify one.",
+    "",
+    "An experiment whose measured steps arrive in bursts ([ADR-0128](adr/0128-load-a-step-in-bursts-at-its-mean-rate-and-simulate-the-same-bursts.md)) has each estimate held at the bursts' peak: the knee it finds at a constant rate, divided by the burst's factor."
   ],
   "names": {
     "simulator": "Simulator",

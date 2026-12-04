@@ -39,16 +39,25 @@ class ValidationPageTests {
 
 		assertThat(page.text())
 			.contains("\n| java-mixed | " + Experiments.standard().get("java-mixed").title() + " | 2026-10-30 |\n")
-			.contains("\n10 held-out experiments are registered with no kept run: ");
+			.contains("\n15 held-out experiments are registered with no kept run: ");
 	}
 
 	@Test
 	void render_theCommittedResults_giveTheSecondSetASectionEach() throws IOException {
 		Reports.Page page = ValidationPage.render(committedPage(), sources(LAYOUT.results()));
 
-		assertThat(page.text()).contains(RegisteredBlock.ALL_MEASURED);
+		assertThat(page.text()).doesNotContain(RegisteredBlock.ALL_MEASURED);
 		assertThat(SECOND_SET).allSatisfy((experiment) -> assertThat(page.text())
 			.contains("## " + experiment + "\n\n<!-- BEGIN GENERATED: " + experiment + " -->\n**"));
+	}
+
+	// the third set is sealed: the page lists it, with no section until a kept run
+	@Test
+	void render_theCommittedResults_listTheThirdSetAsRegistered() throws IOException {
+		Reports.Page page = ValidationPage.render(committedPage(), sources(LAYOUT.results()));
+
+		assertThat(page.text()).contains("\n5 held-out experiments are registered with no kept run: ")
+			.contains("\n| pg-bursty | " + Experiments.standard().get("pg-bursty").title() + " | 2026-12-04 |\n");
 	}
 
 	// a section the page has is always rewritten: it never keeps figures the results lack

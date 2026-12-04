@@ -227,6 +227,8 @@ Would simple arithmetic on the same calibration find the knee as well as the sim
 - **Engine's analytic estimate.** The highest load at which ArchSim's own instant estimate, the queueing formulas it shows before a run, keeps the p95 within the objective.
 - **Utilisation extrapolation.** A straight line through each container's measured CPU over the calibration staircase, extended to the container's CPUs. The knee is the lowest such load among the containers a request waits for. It uses no model input, and it is not a Universal Scalability Law fit: the staircase's low, open-loop loads cannot identify one.
 
+An experiment whose measured steps arrive in bursts ([ADR-0128](adr/0128-load-a-step-in-bursts-at-its-mean-rate-and-simulate-the-same-bursts.md)) has each estimate held at the bursts' peak: the knee it finds at a constant rate, divided by the burst's factor.
+
 | Experiment | Sample | Knee measured | Simulator | Bottleneck arithmetic | Engine's analytic estimate | Utilisation extrapolation |
 | --- | --- | --- | --- | --- | --- | --- |
 | [python-cores](#python-cores) | held out | 1,814 req/s | 1,813 (0%) | 2,096 (+16%) | 1,912 (+5%) | 2,009 (+11%) |
@@ -995,11 +997,7 @@ to 1.2 of its two CPUs and dropped no request once the stack was warm
 ([the check](../benchmarks/results/trials/2026-11-21-k6-check/README.md)), so both run as
 registered. Each one's registration, its date and the commit that
 registered its stack, workload and model, is recorded in the harness's `experiments.json`
-(`heldOut`). The report lists the experiments that are registered and have no kept run:
-
-<!-- BEGIN GENERATED: registered -->
-_Every registered held-out experiment has been measured._
-<!-- END GENERATED: registered -->
+(`heldOut`).
 
 | Experiment | What it tests | Stack |
 | --- | --- | --- |
@@ -1065,6 +1063,68 @@ at the top of its folder and the two before it in its last two `run-N/` folders.
   first try and clean on its repeat.
 - **python-cores' +23.5% in round 2** came from the cost law, which fitted a floor of 0 on a
   four-step staircase and carried the fall in CPU per request on to where the CPUs fill.
+
+### The third set, registered 4 Dec 2026
+
+The second five are spent too: the accuracy programme's P2 and P3 read their results
+([docs/accuracy-program.md](accuracy-program.md)), and its next steps, P4 to P8, change the model
+with them in view.
+[ADR-0129](adr/0129-register-a-third-held-out-set-before-the-model-changes-p4-to-p8.md)
+therefore registers five more, on 4 Dec 2026, before those changes. Each differs from an
+experiment already measured in the one thing it tests, and is read against that neighbour
+measured in the same campaign, since P3 found the laptop's knees move between days. Until an
+engine frozen after P4 to P8 has predicted them the harness only smoke-tests them: each passed on
+4 Dec 2026, and nothing else has run on them.
+
+| Experiment | What it tests | Stack | Read against |
+| --- | --- | --- | --- |
+| java-small-heap | Whether the collector's pauses a calibration measures carry to the knee: on a quarter of the heap G1 collects more often | java-mixed's service and workload on a 256 MiB heap instead of 1 GiB (G1 kept) | java-mixed |
+| java-narrow | Capacity and background CPU on one CPU, where the collector's and the compiler's threads take the CPU every request needs | java-mixed's service and workload on CPU 2 alone (3 left idle) | java-mixed |
+| go-pool-6 | A pool's knee at another size: with six connections the pool binds later than with go-pool's two | go-pool's service and workload (50% writes) with a pool of 6 connections | go-pool |
+| pg-read | Node.js's CPU per request that falls with load (the cost law, [ADR-0093](adr/0093-fit-a-services-falling-cpu-per-request-as-a-law-of-its-rate.md)) on a mix it was never fitted on, with no write to flush | pg-mixed's stack, reads only | pg-mixed |
+| pg-bursty | The queue a burst builds and the lull drains, which the model simulates from the same wave ([ADR-0128](adr/0128-load-a-step-in-bursts-at-its-mean-rate-and-simulate-the-same-bursts.md)) | pg-mixed's stack and traffic at the same mean, in a 5 s square wave at 1.5 and 0.5 times it | pg-mixed |
+
+Otherwise each keeps its neighbour's setup: PostgreSQL 16 on CPUs 4,5, a pool of 10 connections
+(go-pool-6's 6 apart) and k6 on CPUs 0,1,6,7.
+
+- **Knees and k6.** pg-bursty's peaks are not its mean. At a step that meets the objective they
+  reach one and a half times its knee. That knee is expected no higher than pg-mixed's, 4,934
+  req/s in its highest run, since bursts at the same mean load the stack harder, so the peaks
+  reach about 7,400 req/s.
+  - **The check.** Before it was registered, k6 sent its wave to go-mixed's health endpoint, which
+    does no work, on the CPUs k6 has on every stack of the set (0,1,6,7). It ran at means of
+    4,000 to 6,000 req/s, so peaks of up to 9,000
+    ([the check](../benchmarks/results/trials/2026-12-04-k6-burst-check/README.md)).
+  - **What it showed.**
+    - k6 dropped no request and sent 99.9% of the mean's.
+    - Up to the 7,500 req/s peak, each burst averaged at most 2.5 of its 4 CPUs. At 9,000 one
+      burst averaged 3.2, the 80% at which P3's rules stop clearing a load generator.
+    - Each of the five knees is expected below those rates.
+    - k6's tasks waited for a CPU 4% to 6% of each window, the same at every mean: that comes from
+      the testbed, as P3 found at the knees, not from the bursts.
+- **What the model takes from the registration.** java-narrow's service node has 1 CPU where
+  the `java` runtime's other stacks have 2 (`serviceCpus`), and go-pool-6's PostgreSQL serves 6
+  connections at once (`pool`). java-small-heap's heap is in its compose service's JVM flags and
+  its runtime's image (`java-small-heap`), not in the model, which takes the collections and
+  pauses its calibration measures (`gcEveryRequests`, `gcPauseMs`). pg-bursty is calibrated at
+  constant rates, as every experiment is; its measured steps, and the designs that predict
+  them, carry its wave (`burst`).
+
+Each one's registration, its date and the commit that registered its stack, workload and model,
+is recorded in the harness's `experiments.json` (`heldOut`). The report lists the experiments
+that are registered and have no kept run:
+
+<!-- BEGIN GENERATED: registered -->
+| Experiment | What it runs | Registered |
+| --- | --- | --- |
+| java-small-heap | Spring Boot (Tomcat, HikariCP) on a 256 MiB heap + PostgreSQL: 90% reads, 10% writes over 100,000 rows | 2026-12-04 |
+| java-narrow | Spring Boot (Tomcat, HikariCP) on one CPU + PostgreSQL: 90% reads, 10% writes over 100,000 rows | 2026-12-04 |
+| go-pool-6 | Go (net/http, pgx) + PostgreSQL through a pool of 6 connections: 50% reads, 50% writes over 100,000 rows | 2026-12-04 |
+| pg-read | Node.js + PostgreSQL: reads only over 100,000 rows | 2026-12-04 |
+| pg-bursty | Node.js + PostgreSQL in 5 s bursts at 1.5 and 0.5 times the mean: 90% reads, 10% writes over 100,000 rows | 2026-12-04 |
+
+5 held-out experiments are registered with no kept run: nothing on this page is measured on them.
+<!-- END GENERATED: registered -->
 
 ## python-cores
 

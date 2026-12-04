@@ -90,6 +90,18 @@ class CpusetsTests {
 		assertThat(sets).containsExactly(Map.entry(service, cpus), Map.entry("postgres", "4,5"), Map.entry("k6", k6));
 	}
 
+	// java-mixed's and go-pool's services are on CPUs 2,3; java-narrow keeps CPU 2 alone,
+	// leaving 3 idle
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = { "java-small-heap | api-java-small-heap | 2,3",
+			"java-narrow | api-java-narrow | 2", "go-pool-6 | api-go-pool-6 | 2,3" })
+	void of_aStackOfTheThirdSet_isItsServicesCpusPostgresAndK6(String stack, String service, String cpus) {
+		Map<String, String> sets = COMPOSE.of(stack, Map.of());
+
+		assertThat(sets).containsExactly(Map.entry(service, cpus), Map.entry("postgres", "4,5"),
+				Map.entry("k6", "0,1,6,7"));
+	}
+
 	// the model's service node has the CPUs compose.yaml pins the service under test to
 	@ParameterizedTest
 	@MethodSource("experiments")

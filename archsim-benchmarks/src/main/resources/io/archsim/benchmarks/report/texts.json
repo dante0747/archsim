@@ -13,7 +13,12 @@
     "python-wide": "Flask on gunicorn and PostgreSQL, on four CPUs",
     "java-hot-row": "Spring Boot and PostgreSQL, every request updating one row",
     "go-pool": "Go and PostgreSQL through a pool of 2 connections",
-    "cache-miss": "Redis cache with a 5 s TTL that nearly every lookup misses"
+    "cache-miss": "Redis cache with a 5 s TTL that nearly every lookup misses",
+    "java-small-heap": "Spring Boot and PostgreSQL, on a 256 MiB heap",
+    "java-narrow": "Spring Boot and PostgreSQL, on one CPU",
+    "go-pool-6": "Go and PostgreSQL through a pool of 6 connections",
+    "pg-read": "PostgreSQL, reads only",
+    "pg-bursty": "PostgreSQL, in 5 s bursts"
   },
   "technologies": {
     "pg-mixed": [
@@ -75,6 +80,26 @@
       "Node.js",
       "Redis",
       "PostgreSQL"
+    ],
+    "java-small-heap": [
+      "Java (Spring Boot)",
+      "PostgreSQL"
+    ],
+    "java-narrow": [
+      "Java (Spring Boot)",
+      "PostgreSQL"
+    ],
+    "go-pool-6": [
+      "Go",
+      "PostgreSQL"
+    ],
+    "pg-read": [
+      "Node.js",
+      "PostgreSQL"
+    ],
+    "pg-bursty": [
+      "Node.js",
+      "PostgreSQL"
     ]
   },
   "parts": {
@@ -93,7 +118,10 @@
     "redis-ttl": "Redis",
     "api-python-cores": "Flask service (gunicorn)",
     "api-python-wide": "Flask service (gunicorn)",
-    "api-go-pool": "Go service"
+    "api-go-pool": "Go service",
+    "api-java-small-heap": "Spring Boot service",
+    "api-java-narrow": "Spring Boot service",
+    "api-go-pool-6": "Go service"
   },
   "notModelled": {
     "consumer": "inside the model's queue node, which has no CPU or memory",
@@ -124,7 +152,10 @@
     "redis-ttl": "Redis",
     "api-python-cores": "service",
     "api-python-wide": "service",
-    "api-go-pool": "service"
+    "api-go-pool": "service",
+    "api-java-small-heap": "service",
+    "api-java-narrow": "service",
+    "api-go-pool-6": "service"
   },
   "harnessCaveats": {
     "kafka": {

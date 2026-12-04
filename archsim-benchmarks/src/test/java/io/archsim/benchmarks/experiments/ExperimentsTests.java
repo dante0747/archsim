@@ -24,17 +24,24 @@ class ExperimentsTests {
 	/** The second set's registration (ADR-0090). */
 	private static final HeldOut SECOND_SET = new HeldOut("2026-11-19", "61ceaa32f27e4bfe601edab6922f3c342c3b9580");
 
+	/**
+	 * The third set's registration (ADR-0129). Its commit reads {@code pending} until the
+	 * commit after the registering one records that one's hash, here and in
+	 * {@code experiments.json}.
+	 */
+	private static final HeldOut THIRD_SET = new HeldOut("2026-12-04", "pending");
+
 	@Test
-	void standard_theExperiments_areTheTunedOnFourThenTheTwoHeldOutSets() {
+	void standard_theExperiments_areTheTunedOnFourThenTheThreeHeldOutSets() {
 		List<String> ids = EXPERIMENTS.all().stream().map(Experiment::id).toList();
 
 		assertThat(ids).containsExactly("pg-mixed", "pg-hot-row", "cache-aside", "kafka", "java-mixed", "go-mixed",
 				"python-mixed", "chain", "cache-ttl", "python-cores", "python-wide", "java-hot-row", "go-pool",
-				"cache-miss");
+				"cache-miss", "java-small-heap", "java-narrow", "go-pool-6", "pg-read", "pg-bursty");
 	}
 
 	@Test
-	void standard_theHeldOutExperiments_wereRegisteredInTwoSets() {
+	void standard_theHeldOutExperiments_wereRegisteredInThreeSets() {
 		List<HeldOut> registrations = EXPERIMENTS.all()
 			.stream()
 			.filter(Experiment::isHeldOut)
@@ -42,7 +49,7 @@ class ExperimentsTests {
 			.distinct()
 			.toList();
 
-		assertThat(registrations).containsExactly(FIRST_SET, SECOND_SET);
+		assertThat(registrations).containsExactly(FIRST_SET, SECOND_SET, THIRD_SET);
 	}
 
 	@Test
@@ -64,10 +71,74 @@ class ExperimentsTests {
 					tuple("go-pool", "go-pool", "go"), tuple("cache-miss", "cache-ttl", "nodejs"));
 	}
 
+	// three on stacks of their own, two more on pg-mixed's stack
+	@Test
+	void standard_theThirdHeldOutSet_runsOnThreeNewStacksAndTwoOnPgMixeds() {
+		List<Experiment> third = registeredAs(THIRD_SET);
+
+		assertThat(third).extracting(Experiment::id, Experiment::stack, Experiment::runtime)
+			.containsExactly(tuple("java-small-heap", "java-small-heap", "java-small-heap"),
+					tuple("java-narrow", "java-narrow", "java"), tuple("go-pool-6", "go-pool-6", "go"),
+					tuple("pg-read", "postgres", "nodejs"), tuple("pg-bursty", "postgres", "nodejs"));
+	}
+
+	// java-mixed's service and workload, its heap a quarter of the size
+	@Test
+	void runtime_javaSmallHeap_isSpringBootOnA256MibHeap() {
+		ServiceRuntime runtime = EXPERIMENTS.runtime(EXPERIMENTS.get("java-small-heap"));
+
+		assertThat(runtime.technology()).isEqualTo("java");
+		assertThat(runtime.image()).endsWith("G1, 256 MiB heap");
+		assertThat(runtime.cpuCores()).isEqualTo(2);
+	}
+
+	@Test
+	void runtime_javaNarrow_isSpringBootOnOneCpu() {
+		assertThat(EXPERIMENTS.runtime(EXPERIMENTS.get("java-narrow")).cpuCores()).isEqualTo(1);
+	}
+
+	@Test
+	void connections_goPool6_areItsPoolOfSix() {
+		assertThat(EXPERIMENTS.get("go-pool-6").connections()).isEqualTo(6);
+	}
+
+	// go-pool's traffic and calibration: only the pool differs
+	@Test
+	void get_goPool6_hasGoPoolsTrafficAndCalibration() {
+		Experiment goPool = EXPERIMENTS.get("go-pool");
+
+		assertThat(EXPERIMENTS.get("go-pool-6"))
+			.extracting(Experiment::mix, Experiment::readRatio, Experiment::keys, Experiment::skew,
+					Experiment::calibration)
+			.containsExactly(goPool.mix(), goPool.readRatio(), goPool.keys(), goPool.skew(), goPool.calibration());
+	}
+
+	// pg-mixed's service with reads only: no write to flush
+	@Test
+	void get_pgRead_isPgMixedsServiceWithReadsOnly() {
+		Experiment pgRead = EXPERIMENTS.get("pg-read");
+
+		assertThat(pgRead).extracting(Experiment::mix, Experiment::readRatio, Experiment::calibration)
+			.containsExactly("read:1", 1.0, List.of("read:1", "write_async:1"));
+	}
+
+	@Test
+	void get_pgBursty_arrivesInFiveSecondBurstsAtOneAndAHalfTimesTheMean() {
+		assertThat(EXPERIMENTS.get("pg-bursty").burst()).isEqualTo(new Burst(5, 1.5));
+	}
+
+	@Test
+	void get_theExperimentsButPgBursty_arriveAtAConstantRate() {
+		assertThat(EXPERIMENTS.all()).filteredOn((experiment) -> !experiment.id().equals("pg-bursty"))
+			.extracting(Experiment::burst)
+			.containsOnlyNulls();
+	}
+
 	// pg-mixed's workload on three more runtimes, chain the same through a gateway, and
 	// Flask again on other CPUs
 	@ParameterizedTest
-	@ValueSource(strings = { "java-mixed", "go-mixed", "python-mixed", "chain", "python-cores", "python-wide" })
+	@ValueSource(strings = { "java-mixed", "go-mixed", "python-mixed", "chain", "python-cores", "python-wide",
+			"java-small-heap", "java-narrow", "pg-bursty" })
 	void get_aHeldOutRunOfPgMixedsWorkload_hasItsTrafficAndCalibration(String id) {
 		Experiment experiment = EXPERIMENTS.get(id);
 		Experiment pgMixed = EXPERIMENTS.get("pg-mixed");
@@ -138,12 +209,13 @@ class ExperimentsTests {
 	}
 
 	@Test
-	void stacks_theExperiments_runInACampaignsOrderOnElevenStacks() {
+	void stacks_theExperiments_runInACampaignsOrderOnFourteenStacks() {
 		Map<String, List<String>> stacks = EXPERIMENTS.stacks();
 
 		assertThat(stacks.keySet()).containsExactly("postgres", "cache", "kafka", "java-mixed", "go-mixed",
-				"python-mixed", "chain", "cache-ttl", "python-cores", "python-wide", "go-pool");
-		assertThat(stacks).containsEntry("postgres", List.of("pg-mixed", "pg-hot-row"))
+				"python-mixed", "chain", "cache-ttl", "python-cores", "python-wide", "go-pool", "java-small-heap",
+				"java-narrow", "go-pool-6");
+		assertThat(stacks).containsEntry("postgres", List.of("pg-mixed", "pg-hot-row", "pg-read", "pg-bursty"))
 			.containsEntry("java-mixed", List.of("java-mixed", "java-hot-row"))
 			.containsEntry("cache-ttl", List.of("cache-ttl", "cache-miss"));
 	}
@@ -165,11 +237,11 @@ class ExperimentsTests {
 	}
 
 	@Test
-	void runsOnNode_theExperiments_areTheSevenWithANodeService() {
+	void runsOnNode_theExperiments_areTheNineWithANodeService() {
 		List<String> node = EXPERIMENTS.all().stream().filter(Experiment::runsOnNode).map(Experiment::id).toList();
 
 		assertThat(node).containsExactly("pg-mixed", "pg-hot-row", "cache-aside", "kafka", "chain", "cache-ttl",
-				"cache-miss");
+				"cache-miss", "pg-read", "pg-bursty");
 	}
 
 	// every request a write to one key: the row's lock is a capacity of its own
@@ -189,7 +261,7 @@ class ExperimentsTests {
 	void connections_anExperimentThatNamesNoPool_areTen() {
 		List<Experiment> others = EXPERIMENTS.all()
 			.stream()
-			.filter((experiment) -> !experiment.id().equals("go-pool"))
+			.filter((experiment) -> !experiment.id().startsWith("go-pool"))
 			.toList();
 
 		assertThat(others).extracting(Experiment::connections).containsOnly(10);
@@ -217,7 +289,7 @@ class ExperimentsTests {
 	void runtime_anExperimentThatNamesNoCpus_isItsRuntimeAsItIs() {
 		List<Experiment> others = EXPERIMENTS.all()
 			.stream()
-			.filter((experiment) -> !experiment.id().equals("python-wide"))
+			.filter((experiment) -> experiment.serviceCpus() == null)
 			.toList();
 
 		assertThat(others).allSatisfy((experiment) -> assertThat(EXPERIMENTS.runtime(experiment))

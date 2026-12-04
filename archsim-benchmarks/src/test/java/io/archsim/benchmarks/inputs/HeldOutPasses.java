@@ -7,12 +7,15 @@ import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
 
 import io.archsim.benchmarks.experiments.Experiment;
+import io.archsim.benchmarks.experiments.Experiments;
 
 /**
  * Two calibration passes and the auxiliary ones of a held-out experiment, shaped as a
  * calibration records them: 1,500 then 12,000 requests at 50 and 400 req/s, the service's
  * CPU 900 then 4,500 ms, PostgreSQL's 300 then 2,100 ms, and no idle pass (before
- * protocol v5).
+ * protocol v5). The service times the statements its mix sends, no write for a mix of
+ * reads and no read for a hot row's writes, and a Java or Go service counts its
+ * collections, whatever its runtime is called.
  */
 final class HeldOutPasses {
 
@@ -62,7 +65,10 @@ final class HeldOutPasses {
 		if (!experiment.updatesOneRow()) {
 			database.put("db_read", new double[] { 0.6, 1.2 });
 		}
-		database.put("db_write", new double[] { 2.0, 4.0 });
+		// a mix of reads only times no write
+		if (experiment.readRatio() < 1) {
+			database.put("db_write", new double[] { 2.0, 4.0 });
+		}
 		if (experiment.stack().equals("chain")) {
 			Map<String, double[]> gateway = new LinkedHashMap<>(own);
 			gateway.put("upstream", new double[] { 1.0, 2.5 });
@@ -74,7 +80,8 @@ final class HeldOutPasses {
 			return cacheTtl(own, requests, cpuMs);
 		}
 		ObjectNode stats = stats(cpuMs, requests, database);
-		if (experiment.runtime().equals("java") || experiment.runtime().equals("go")) {
+		String technology = Experiments.standard().runtime(experiment).technology();
+		if ("java".equals(technology) || "go".equals(technology)) {
 			stats.putObject("gc").put("collections", 6).put("pauseMs", 18.0);
 		}
 		return stats;

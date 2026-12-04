@@ -10,13 +10,25 @@ for when that version changes.
 
 ### Added
 
+- **A third held-out set, registered and sealed before the accuracy programme's model changes
+  ([ADR-0129](docs/adr/0129-register-a-third-held-out-set-before-the-model-changes-p4-to-p8.md), proposed).**
+  Five experiments, each one difference from one already measured: java-small-heap (java-mixed on
+  a 256 MiB heap), java-narrow (java-mixed on one CPU), go-pool-6 (go-pool with six connections),
+  pg-read (pg-mixed's service, reads only) and pg-bursty (pg-mixed's traffic in 5 s bursts at 1.5
+  and 0.5 times the mean). What each tests, and what would count against the model, is written
+  down before any of them is measured. Until an engine frozen after the model changes (P4 to P8)
+  predicts them only their smoke tests run, and each passed on 4 Dec 2026. k6 was checked at
+  pg-bursty's peaks first, as ADR-0128 asks: it sent peaks of up to 9,000 req/s with none dropped
+  (`benchmarks/results/trials/2026-12-04-k6-burst-check/`). Three new stacks (`java-small-heap`,
+  `java-narrow`, `go-pool-6`) with their services in `benchmarks/compose.yaml`.
+
 - **An experiment can load its measured steps in bursts
   ([ADR-0128](docs/adr/0128-load-a-step-in-bursts-at-its-mean-rate-and-simulate-the-same-bursts.md),
   proposed).** An experiment's `burst` (a period, and its first half's rate as a factor of the mean)
   makes k6 send a square wave at each step's mean rate, with virtual users for its peak, and the
   design simulate the same wave as a trace pattern. Calibration passes stay at constant rates, and
-  a smoke test sends the wave, so that a sealed experiment's traffic runs before its campaign. No
-  experiment has one yet: the third held-out set will.
+  a smoke test sends the wave, so that a sealed experiment's traffic runs before its campaign.
+  pg-bursty, of the third held-out set, is the first experiment with one.
 
 - **Every measured repeat records where its latency went, and `tail-check` measures what sets a
   stack's tail ([ADR-0127](docs/adr/0127-record-where-a-requests-time-goes-in-every-measured-repeat.md),

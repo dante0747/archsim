@@ -21,23 +21,27 @@ class LatestRunsTests {
 
 	// the newest set is the one no engine has been tuned on
 	@Test
-	void inPageOrder_twoHeldOutSets_leadsWithTheNewest() {
+	void inPageOrder_threeHeldOutSets_leadsWithTheNewest() {
 		assertThat(LatestRuns.inPageOrder()).extracting(Experiment::id)
-			.containsExactly("python-cores", "python-wide", "java-hot-row", "go-pool", "cache-miss", "java-mixed",
-					"go-mixed", "python-mixed", "chain", "cache-ttl", "pg-mixed", "pg-hot-row", "cache-aside", "kafka");
+			.containsExactly("java-small-heap", "java-narrow", "go-pool-6", "pg-read", "pg-bursty", "python-cores",
+					"python-wide", "java-hot-row", "go-pool", "cache-miss", "java-mixed", "go-mixed", "python-mixed",
+					"chain", "cache-ttl", "pg-mixed", "pg-hot-row", "cache-aside", "kafka");
 	}
 
+	// the third set is sealed: no campaign has measured it
 	@Test
-	void awaitingMeasurement_theCommittedResults_isNone() {
-		assertThat(LatestRuns.awaitingMeasurement(RepositoryLayout.current().results())).isEmpty();
+	void awaitingMeasurement_theCommittedResults_isTheThirdSet() {
+		assertThat(LatestRuns.awaitingMeasurement(RepositoryLayout.current().results())).extracting(Experiment::id)
+			.containsExactly("java-small-heap", "java-narrow", "go-pool-6", "pg-read", "pg-bursty");
 	}
 
 	// the tuned-on four were never registered: they are not held out
 	@Test
 	void awaitingMeasurement_noResults_areEveryHeldOutExperimentInThePagesOrder(@TempDir Path results) {
 		assertThat(LatestRuns.awaitingMeasurement(results)).extracting(Experiment::id)
-			.containsExactly("python-cores", "python-wide", "java-hot-row", "go-pool", "cache-miss", "java-mixed",
-					"go-mixed", "python-mixed", "chain", "cache-ttl");
+			.containsExactly("java-small-heap", "java-narrow", "go-pool-6", "pg-read", "pg-bursty", "python-cores",
+					"python-wide", "java-hot-row", "go-pool", "cache-miss", "java-mixed", "go-mixed", "python-mixed",
+					"chain", "cache-ttl");
 	}
 
 	// its latest run, or one kept before it

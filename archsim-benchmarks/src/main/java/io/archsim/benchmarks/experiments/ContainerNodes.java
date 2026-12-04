@@ -14,7 +14,8 @@ public final class ContainerNodes {
 			Map.entry("api-java", "api"), Map.entry("api-go", "api"), Map.entry("api-python", "api"),
 			Map.entry("gateway", "gateway"), Map.entry("chain-api", "api"), Map.entry("api-ttl", "api"),
 			Map.entry("redis-ttl", "cache"), Map.entry("api-python-cores", "api"), Map.entry("api-python-wide", "api"),
-			Map.entry("api-go-pool", "api"));
+			Map.entry("api-go-pool", "api"), Map.entry("api-java-small-heap", "api"),
+			Map.entry("api-java-narrow", "api"), Map.entry("api-go-pool-6", "api"));
 
 	private ContainerNodes() {
 	}

@@ -54,7 +54,7 @@ change (P4).
 | P1 | Calibration residuals and consistency checks | - | merged | `feat/calibration-consistency-check` | [#54](https://github.com/dante0747/archsim/pull/54) | `677e6314` |
 | P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | merged | `feat/mechanism-checks`, `feat/judge-model-change` | [#56](https://github.com/dante0747/archsim/pull/56), [#57](https://github.com/dante0747/archsim/pull/57) | `e2f00d8f`, `6e629aa4` |
 | P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | merged | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image`, `docs/tail-evidence`, `feat/breakdown-in-investigations-only` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60), [#61](https://github.com/dante0747/archsim/pull/61), [#62](https://github.com/dante0747/archsim/pull/62), [#63](https://github.com/dante0747/archsim/pull/63) | `dbdf7a58`, `e2d5f567`, `b21b8e65`, `a1793535`, `a779dfd0`, `12edf520` |
-| H3 | Third held-out set, registered and sealed | P3 | bursty arrivals in review (ADR-0128); the set's registration next | `feat/bursty-arrivals` | - | - |
+| H3 | Third held-out set, registered and sealed | P3 | bursty arrivals merged (ADR-0128); the set's registration in review (ADR-0129), its commit's hash recorded next | `feat/bursty-arrivals`, `feat/register-third-held-out-set` | [#64](https://github.com/dante0747/archsim/pull/64), [#65](https://github.com/dante0747/archsim/pull/65) | `a223cb2a` |
 | P4 | Host contention model fitted per part | H3, P3 | planned | - | - | - |
 | P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | planned | - | - | - |
 | P6 | Critical-path CPU apart from background CPU | H3 | planned | - | - | - |
@@ -364,6 +364,51 @@ with the part of the p95 at the knee it accounts for where the figures give one.
 | Decision rules fixed before the experiments | met: merged (#59, 07:53 UTC) before the first `tail-check` ran (07:56), and not changed after |
 | Experiments on the stacks whose knee is not CPU's, with evidence per hypothesis | met: five `tail-check`s, the verdicts above |
 | Conclusions name the mechanisms P5 models, with the share of the knee's p95 each explains | met: above, with the instrument P5 needs first (PostgreSQL's own time) |
+
+## H3: a third held-out set
+
+**Finding (the review, high priority).** Both held-out sets are spent for the next model
+changes: P2 and P3 read their results, and P4 to P8 change the model with them in view. Without
+experiments registered before those changes, their accuracy could be shown only in sample.
+
+**Plan.** The method of the second set (ADR-0090): each experiment tests one claim, and what
+would count against the model is written down before it is measured; it differs from an
+experiment already measured only in what it tests; it runs on services that exist, and a harness
+capability it needs comes first, as a harness change. Two pull requests: bursts in the harness
+(ADR-0128, #64), then the registration
+([ADR-0129](adr/0129-register-a-third-held-out-set-before-the-model-changes-p4-to-p8.md), #65). A
+follow-up records the registering commit's hash, as the second set's did. The set is measured
+once P4 to P8 are in, on an engine frozen for it, and each experiment is read against its
+neighbour measured in the same campaign, since P3 found the laptop's knees move between days.
+
+**The set.**
+
+| Experiment | One difference from | What it tests; what would count against the model |
+| --- | --- | --- |
+| java-small-heap | java-mixed: a 256 MiB heap instead of 1 GiB (G1 kept) | Whether the collector's pauses a calibration measures carry to the knee (P5): its knee's error worse than java-mixed's in the same campaign |
+| java-narrow | java-mixed: one CPU instead of two | Background CPU on one CPU (P6): a knee well below half java-mixed's, less the background's share |
+| go-pool-6 | go-pool: a pool of 6 connections instead of 2 | A pool's knee at another size (P8, validated on go-pool alone): the knee not moving as the pool model predicts |
+| pg-read | pg-mixed: reads only | The cost law (ADR-0093), the cost curve P7 replaces, on a mix it was never fitted on, with no write to flush: its knee's error worse than pg-mixed's in the same campaign, or the service's busy cores below the knee failing P2's check |
+| pg-bursty | pg-mixed: its traffic in a 5 s square wave at 1.5 and 0.5 times the mean | The queue bursts build (P5): a knee below pg-mixed's by other than what the simulated wave says |
+
+P4 (host contention per part) and P7 (wake-ups in place of the cost curve) change every service's
+model, so all five test them. Each run is also judged by P2's mechanism checks: a knee within
+its error reached with the wrong part binding, or with the CPUs far from what was measured,
+counts against the model. Replicas are not covered: a service of several replicas needs a load
+balancer in the stacks, a harness that reads each replica's `/stats` and calibrated model inputs,
+which is P10's work.
+
+**Acceptance criteria.**
+
+| Criterion | Status |
+| --- | --- |
+| The set covers Java's heap and collector, Node.js's CPU that falls with load, Go's pool sizes, bursty traffic, and CPU and replica configurations | met but for replicas: java-small-heap, pg-read, go-pool-6, pg-bursty and java-narrow; replicas left to P10 |
+| Each experiment's claim, and what counts against the model, written before it is measured | met: ADR-0129's table |
+| Registered and sealed before any model change of P4 to P8, and never tuned on | met once merged: the registering commit precedes P4's; a campaign refuses them on an unfrozen engine (`SealsTests`), and only their smoke tests have run |
+| Each stack runs: the service answers and counts every request | met: five smoke tests passed on Docker on 4 Dec 2026 |
+| A bursty experiment's peak checked against k6's limit (ADR-0128) | met: k6 sent pg-bursty's wave at peaks of up to 9,000 req/s, on the CPUs it has on the set's stacks, to an endpoint that does no work, with none dropped; up to the 7,500 req/s peak each burst averaged at most 2.5 of its 4 CPUs, and at 9,000 one averaged 3.2, P3's 80% line ([the check](../benchmarks/results/trials/2026-12-04-k6-burst-check/README.md)); pg-bursty's peaks are expected near 7,400 req/s |
+| Each experiment's one difference is pinned by a test, since a smoke test sees neither a heap nor a pool | met: java-small-heap's heap (`ComposeHeapTests`), java-narrow's CPU (`CpusetsTests`), go-pool-6's pool (`ComposePoolTests`), pg-read's mix and pg-bursty's burst (`ExperimentsTests`) |
+| The harness builds and simulates their designs, on passes shaped as their calibrations will be | met: `ThirdSetDesignsTests` (each design's CPUs, workers, pool and traffic; a Java or Go service's collections reach its design, java-small-heap's runtime included; pg-read's inputs have no write path; each simulates; pg-bursty's measured step runs its wave) |
 
 ## P4 to P10, S1-S5
 
