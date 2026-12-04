@@ -10,6 +10,17 @@ for when that version changes.
 
 ### Added
 
+- **Every measured repeat records how long each container's threads waited for a CPU
+  ([ADR-0132](docs/adr/0132-record-how-long-each-containers-threads-wait-for-a-cpu-in-every-measured-repeat.md),
+  proposed).** A repeat in `measured.json` now keeps, for each modelled container, its threads'
+  time on a CPU, their time waiting for one and their runs, from each thread's scheduler counters
+  (`/proc/<pid>/task/<tid>/schedstat`), read inside PostgreSQL's window, before the containers' CPU
+  is read and after it is read again. The wait per request can then be held against a plain
+  queue's at the same busy cores, where a container's CPU pressure gave only how often its tasks
+  waited. No service changes, nothing is read inside the measured window, and no committed figure
+  changes. A runtime's own queue (Node.js's event loop, Go's goroutines) stays out of the kernel's
+  sight.
+
 - **Every measured repeat records what PostgreSQL did over it
   ([ADR-0131](docs/adr/0131-record-postgresqls-own-time-in-every-measured-repeat.md),
   proposed).** A repeat in `measured.json` now keeps PostgreSQL's own window, over the same

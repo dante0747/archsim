@@ -21,9 +21,6 @@ public final class PostgresProbe {
 
 	private static final String STATS_SQL = sql();
 
-	/** How much of a refusal the log keeps, from its end. */
-	private static final int REASON = 300;
-
 	private final Compose compose;
 
 	private final HarnessLog log;
@@ -64,8 +61,8 @@ public final class PostgresProbe {
 		ProcessResult stats = this.compose.result("exec", "-T", "postgres", "psql", "-U", "bench", "-d", "bench", "-At",
 				"-c", STATS_SQL);
 		if (!stats.succeeded() || stats.output().isBlank()) {
-			String reason = (stats.errors().isEmpty() ? stats.output() : stats.errors()).strip();
-			this.log.line("no PostgreSQL statistics: " + reason.substring(Math.max(0, reason.length() - REASON)));
+			this.log.line("no PostgreSQL statistics: "
+					+ Reasons.tail(stats.errors().isEmpty() ? stats.output() : stats.errors()));
 			return Optional.empty();
 		}
 		ProcessResult processes = this.compose.withInput(PostgresProcesses.SCRIPT, "exec", "-T", "postgres", "sh",

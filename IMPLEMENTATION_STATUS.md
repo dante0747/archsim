@@ -21,6 +21,15 @@ listed under "Implemented" is a stub or a mock.
 
 ## Implemented and covered by automated tests
 
+**How long each container's threads waited for a CPU in every measured repeat (2026-12-04,
+ADR-0132).** `Measurement` reads `RepeatProbes` around each repeat. `ThreadProbe` lists every
+thread's `schedstat` in each modelled container (`ThreadSnapshot`), inside PostgreSQL's window,
+before the containers' CPU is read and after it is read again. The repeat keeps each container's
+`ThreadWindow` as its `threads`: the threads, those that started and ended, and their time on a
+CPU, time waiting for one, and runs. A container whose threads cannot be read is left out, and the
+log says why. Tests: `ThreadSnapshotTests`, `ThreadWindowTests`, `ThreadProbeTests`,
+`RepeatProbesTests`, `MeasurementTests`.
+
 **PostgreSQL's own time in every measured repeat (2026-12-04, ADR-0131).** `Measurement` reads
 `PostgresProbe` just before the service's reset and again after k6's run, and keeps the
 `PostgresWindow` as the repeat's `postgres`: statements by kind with their calls and executor

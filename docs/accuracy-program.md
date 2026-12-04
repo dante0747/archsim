@@ -57,7 +57,7 @@ requests per second (26,000 to 300,000).
 | P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | merged | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image`, `docs/tail-evidence`, `feat/breakdown-in-investigations-only` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60), [#61](https://github.com/dante0747/archsim/pull/61), [#62](https://github.com/dante0747/archsim/pull/62), [#63](https://github.com/dante0747/archsim/pull/63) | `dbdf7a58`, `e2d5f567`, `b21b8e65`, `a1793535`, `a779dfd0`, `12edf520` |
 | H3 | Third held-out set, registered and sealed | P3 | merged | `feat/bursty-arrivals`, `feat/register-third-held-out-set`, `chore/record-third-set-commit` | [#64](https://github.com/dante0747/archsim/pull/64), [#65](https://github.com/dante0747/archsim/pull/65), [#67](https://github.com/dante0747/archsim/pull/67) | `a223cb2a`, `1410bcab`, `028cafcb` |
 | P4 | Host contention model fitted per part | H3, P3 | merged: evidence and decision (ADR-0130); the switch comes with P5 | `docs/p4-part-contention` | [#68](https://github.com/dante0747/archsim/pull/68) | `a1650542` |
-| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | the instrument (ADR-0131) and P5b's rules merged; P5b's evidence in review; the model next (P5c) | `feat/postgres-time-per-repeat`, `docs/p5b-rules`, `docs/p5b-evidence` | [#69](https://github.com/dante0747/archsim/pull/69), [#70](https://github.com/dante0747/archsim/pull/70), [#71](https://github.com/dante0747/archsim/pull/71) | `2421a2ac`, `6e89b4f1` |
+| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | P5a's instrument (ADR-0131) and P5b's rules and evidence merged; P5c's prototype of P8's mechanism brought no stack's median knee error closer by more than a point; its second instrument (ADR-0132) in review | `feat/postgres-time-per-repeat`, `docs/p5b-rules`, `docs/p5b-evidence`, `feat/thread-waits-per-repeat` | [#69](https://github.com/dante0747/archsim/pull/69), [#70](https://github.com/dante0747/archsim/pull/70), [#71](https://github.com/dante0747/archsim/pull/71), [#72](https://github.com/dante0747/archsim/pull/72) | `2421a2ac`, `6e89b4f1`, `5ac6d0fc` |
 | P6 | Critical-path CPU apart from background CPU | H3 | planned | - | - | - |
 | P7 | Mechanistic wake-up overhead in place of the rate-indexed cost curve | H3 | planned | - | - | - |
 | P8 | Client connection pools per caller replica, CPU in segments around calls | H3 | planned | - | - | - |
@@ -533,17 +533,29 @@ and the wait for it, and no service reports its pool.
    held-out set is measured.
 2. **P5b, evidence.** `tail-check` on the stacks P3 checked, with the instrument. Which waits make
    the tail of each, by rules fixed before the checks run, as P3's were.
-3. **P5c, the model.** What the evidence names, with the designs off the host. It is judged by
+3. **P5c, a prototype, then a second instrument.** P8's mechanism, tried first as a throwaway
+   change to the engine and resimulated in-sample, brought no stack's median knee error closer by
+   more than a point. So P5c records how long each container's threads wait for a CPU in every
+   measured repeat
+   ([ADR-0132](adr/0132-record-how-long-each-containers-threads-wait-for-a-cpu-in-every-measured-repeat.md)),
+   to tell P5b's two kinds of hypothesis apart.
+4. **P5d, evidence.** `tail-check` on the same stacks with both instruments, by rules fixed before
+   the checks run.
+5. **P5e, the model.** What the evidence names, with the designs off the host. It is judged by
    ADR-0126's rules against `1.6.4-host`, with P4's targets: the bottleneck check and the knee,
    and the busy cores kept where `1.6.4-law` has them (84 of 97 runs).
+
+P5b's rules and results below were written before this plan: where they say P5c, the model, they
+mean what is now P5e.
 
 **Acceptance criteria.**
 
 | Criterion | Status |
 | --- | --- |
 | PostgreSQL's own time recorded per repeat, with no service changed and nothing read inside the measured window | met: merged (#69, `2421a2ac`) |
-| The tail's waits attributed per stack, by rules fixed before the checks | met: the rules merged at 12:19:11 UTC (#70), and the first check's file is dated 12:19:37; the verdicts below (#71) |
-| The model judged better on the bottleneck check and the knee, with the busy cores kept, against `1.6.4-host` and with the designs off the host | planned (P5c) |
+| The tail's waits attributed per stack, by rules fixed before the checks | met: the rules merged at 12:19:11 UTC (#70), and the first check's file is dated 12:19:37; the verdicts below (#71, `5ac6d0fc`) |
+| How long each container's threads wait for a CPU recorded per repeat, with no service changed and nothing read inside the measured window | in review (#72) |
+| The model judged better on the bottleneck check and the knee, with the busy cores kept, against `1.6.4-host` and with the designs off the host | planned (P5e) |
 
 **P5b's decision rules, fixed before its checks run.** This part was merged before the first of
 P5b's `tail-check`s ran: every file they write is dated after the merge, and its provenance names
@@ -863,6 +875,38 @@ Qp 0.0356, 0.0443, 0.0453, 0.0153 and 0.0142.
 - **Repeats differ.** Near a knee a step's p95 varies several-fold between repeats, some with
   every container's CPU per request higher and some without. The model's change is judged on the
   kept runs, paired within a campaign (ADR-0126), as P3 concluded. A controlled testbed is P9's.
+
+**P5c: a prototype, then a second instrument.**
+- **The prototype**
+  ([trials/2026-12-04-p5c-prototype](../benchmarks/results/trials/2026-12-04-p5c-prototype/README.md)).
+  P8's mechanism, as a throwaway change to the engine at `6e89b4f1`:
+  - a connection held by its caller from the moment it takes one until it has a CPU again after
+    the answer, in a pool of 10 per link;
+  - half of a request's CPU after its calls, fixed before any run as the even split.
+
+  It was resimulated in-sample on the kept runs of java-mixed, go-mixed, pg-mixed and chain, with
+  the designs off the host. Each run's knee error, without the host and then under the prototype:
+  - java-mixed: +64% to +89%, unchanged;
+  - go-mixed: +58% to +73%, unchanged;
+  - chain: +25% to +43%, no run moving by more than a point;
+  - pg-mixed: −78% to +387%, then −80% to +386%. Its latest run went from −24% to −38%, and the
+    others moved by 4 points or less.
+
+  So the first kind of hypothesis, modelled with a plain queue's waits, brought no stack's median
+  knee error closer by more than a point. The likely reason, not measured: in the model the waits
+  a connection is held across are short below the knee, so a pool of 10 never fills before the CPU
+  does. P8 keeps its mechanism.
+- **The instrument**
+  ([ADR-0132](adr/0132-record-how-long-each-containers-threads-wait-for-a-cpu-in-every-measured-repeat.md),
+  proposed).
+  - **What it records.** Each modelled container's threads' time on a CPU, time waiting for one,
+    and runs, per repeat (`threads`). It reads each thread's `/proc/<pid>/task/<tid>/schedstat`
+    inside PostgreSQL's window and outside the measured window.
+  - **What it gives.** With the requests the service served over the same span, the wait per
+    request. That holds against a plain queue's at the same busy cores, whatever the bursts: in
+    M/M/c a request waits C·s/(c − a) however its CPU s is split.
+  - **What it cannot see.** A runtime's own queue: Node.js's event loop, Go's goroutines. So it
+    speaks for java-mixed's and python-wide's services and for PostgreSQL.
 
 ## P6 to P10, S1-S5
 

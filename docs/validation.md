@@ -622,8 +622,11 @@ like ArchSim's clients). Every container is pinned to its own CPUs.
    (`server`), so that a run can show what set its tail. Since 4 Dec 2026 each repeat also
    records what PostgreSQL did over the same requests (`postgres`: each kind of
    statement's calls and executor time, the WAL, the commits and each kind of process's CPU;
-   [ADR-0131](adr/0131-record-postgresqls-own-time-in-every-measured-repeat.md)). Where each
-   request's time went in k6 (`waitingP95`, `blockedP95`, `connectingP95`) is left to
+   [ADR-0131](adr/0131-record-postgresqls-own-time-in-every-measured-repeat.md)), and how long
+   each container's threads waited for a CPU (`threads`: their time on a CPU, their time
+   waiting for one and their runs;
+   [ADR-0132](adr/0132-record-how-long-each-containers-threads-wait-for-a-cpu-in-every-measured-repeat.md)).
+   Where each request's time went in k6 (`waitingP95`, `blockedP95`, `connectingP95`) is left to
    investigations (`tail-check`): it costs k6 some of its CPU
    ([ADR-0127](adr/0127-record-where-a-requests-time-goes-in-every-measured-repeat.md)). The
    kept runs started each step with virtual users for 50 ms of

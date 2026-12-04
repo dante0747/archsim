@@ -1,0 +1,272 @@
+diff --git a/archsim-engine/src/main/java/io/archsim/engine/components/service/GarbageCollector.java b/archsim-engine/src/main/java/io/archsim/engine/components/service/GarbageCollector.java
+index 0c9cab40..e727dbf0 100644
+--- a/archsim-engine/src/main/java/io/archsim/engine/components/service/GarbageCollector.java
++++ b/archsim-engine/src/main/java/io/archsim/engine/components/service/GarbageCollector.java
+@@ -59,15 +59,20 @@ final class GarbageCollector {
+ 	 * @param then what to do when it is done
+ 	 */
+ 	void cpu(Request request, Replica replica, double workMs, Runnable then) {
++		cpu(request, replica, workMs, () -> {
++		}, then);
++	}
++
++	void cpu(Request request, Replica replica, double workMs, Runnable started, Runnable then) {
+ 		double now = this.simulation.now();
+ 		if (replica.pausedUntil() > now) {
+ 			this.simulation.timeout(replica.pausedUntil() - now).then(() -> {
+ 				request.span(this.state.nodeId(), SpanKind.GC, new Interval(now, this.simulation.now()), DETAIL);
+-				run(request, replica, workMs, then);
++				run(request, replica, workMs, started, then);
+ 			});
+ 			return;
+ 		}
+-		run(request, replica, workMs, then);
++		run(request, replica, workMs, started, then);
+ 	}
+ 
+ 	/**
+@@ -90,9 +95,9 @@ final class GarbageCollector {
+ 		this.state.addPause(now, durationMs);
+ 	}
+ 
+-	private void run(Request request, Replica replica, double workMs, Runnable then) {
++	private void run(Request request, Replica replica, double workMs, Runnable start, Runnable then) {
+ 		double started = this.simulation.now();
+-		replica.cores().run(workMs, () -> {
++		replica.cores().run(workMs, start, () -> {
+ 			double now = this.simulation.now();
+ 			if (started < replica.pauseStart() && replica.pauseStart() < now) {
+ 				lose(request, replica, now, then);
+diff --git a/archsim-engine/src/main/java/io/archsim/engine/components/service/Serving.java b/archsim-engine/src/main/java/io/archsim/engine/components/service/Serving.java
+index 57606abd..31e73768 100644
+--- a/archsim-engine/src/main/java/io/archsim/engine/components/service/Serving.java
++++ b/archsim-engine/src/main/java/io/archsim/engine/components/service/Serving.java
+@@ -89,7 +89,7 @@ final class Serving {
+ 		switch (acquired) {
+ 			case WorkerPool.Taken taken -> {
+ 				Held held = new Held(replica, taken.slot(), now());
+-				work(request, held, () -> callDependencies(request, held, done));
++				work(request, held, (postMs) -> callDependencies(request, held, postMs, done));
+ 			}
+ 			case WorkerPool.Refused refused -> {
+ 				replica.letGo();
+@@ -107,25 +107,62 @@ final class Serving {
+ 
+ 	// the service time: its CPU share on the replica's cores, the rest waiting (I/O) on
+ 	// the handler without a core
+-	private void work(Request request, Held held, Runnable then) {
++	private void work(Request request, Held held, java.util.function.DoubleConsumer then) {
+ 		Replica replica = held.replica();
+ 		double start = held.since();
+ 		double warm = this.serviceTime.getAsDouble() * warmFactor(replica, start);
+ 		RateMeter meter = replica.meter();
+ 		double serviceMs = (meter != null) ? warm * loadFactor(meter, start) : warm;
+ 		double cpuMs = serviceMs * this.state.config().cpuFraction();
++		boolean calls = !this.dependencies.carrying(request.operation()).isEmpty();
++		double postMs = calls ? cpuMs * io.archsim.engine.runtime.ProtoPools.after() : 0.0;
++		double preMs = cpuMs - postMs;
+ 		this.state.metrics().cpu().add(start, 1);
+-		this.collector.cpu(request, replica, cpuMs, () -> this.context.simulation().after(serviceMs - cpuMs, () -> {
++		this.collector.cpu(request, replica, preMs, () -> this.context.simulation().after(serviceMs - cpuMs, () -> {
+ 			double now = now();
+ 			this.state.metrics().cpu().add(now, -1);
+ 			this.state.metrics().service().record(now, serviceMs);
+ 			request.span(this.state.nodeId(), SpanKind.SERVICE, new Interval(start, now), null);
+ 			this.collector.served(replica);
+-			then.run();
++			then.accept(postMs);
+ 		}));
+ 	}
+ 
+-	private void callDependencies(Request request, Held held, Consumer<Outcome> done) {
++	// PROTOTYPE: the caller takes its CPU again after its calls, releasing what it held until then
++	private void after(Request request, Replica replica, double postMs, Runnable then) {
++		if (io.archsim.engine.runtime.ProtoPools.after() <= 0 || postMs <= 0) {
++			io.archsim.engine.runtime.ProtoPools.taken(request);
++			then.run();
++			return;
++		}
++		this.collector.cpu(request, replica, postMs, () -> io.archsim.engine.runtime.ProtoPools.taken(request), then);
++	}
++
++	// PROTOTYPE: an event loop takes the loop again for the work after its calls
++	private void again(Request request, Replica replica, double postMs, Runnable then) {
++		if (io.archsim.engine.runtime.ProtoPools.after() <= 0 || postMs <= 0) {
++			io.archsim.engine.runtime.ProtoPools.taken(request);
++			then.run();
++			return;
++		}
++		replica.pool().acquire(request, this.state.nodeId(), (acquired) -> {
++			switch (acquired) {
++				case WorkerPool.Taken taken -> {
++					io.archsim.engine.runtime.ProtoPools.taken(request);
++					this.collector.cpu(request, replica, postMs, () -> {
++						replica.pool().release(taken.slot());
++						then.run();
++					});
++				}
++				case WorkerPool.Refused refused -> {
++					io.archsim.engine.runtime.ProtoPools.taken(request);
++					then.run();
++				}
++			}
++		});
++	}
++
++	private void callDependencies(Request request, Held held, double postMs, Consumer<Outcome> done) {
+ 		List<EdgeRuntime> calls = this.dependencies.carrying(request.operation());
+ 		Consumer<Outcome> finish = (outcome) -> {
+ 			held.replica().letGo();
+@@ -133,14 +170,16 @@ final class Serving {
+ 			done.accept(outcome);
+ 		};
+ 		if (this.state.config().holdsHandlerThroughCalls()) {
+-			this.context.calls().dependencies(calls, request, this.state.nodeId(), (outcome) -> {
+-				release(held);
+-				finish.accept(outcome);
+-			});
++			this.context.calls().dependencies(calls, request, this.state.nodeId(), (outcome) -> after(request,
++					held.replica(), postMs, () -> {
++						release(held);
++						finish.accept(outcome);
++					}));
+ 		}
+ 		else {
+ 			release(held);
+-			this.context.calls().dependencies(calls, request, this.state.nodeId(), finish);
++			this.context.calls().dependencies(calls, request, this.state.nodeId(),
++					(outcome) -> again(request, held.replica(), postMs, () -> finish.accept(outcome)));
+ 		}
+ 	}
+ 
+diff --git a/archsim-engine/src/main/java/io/archsim/engine/runtime/Cores.java b/archsim-engine/src/main/java/io/archsim/engine/runtime/Cores.java
+index 45a1cc72..320ac246 100644
+--- a/archsim-engine/src/main/java/io/archsim/engine/runtime/Cores.java
++++ b/archsim-engine/src/main/java/io/archsim/engine/runtime/Cores.java
+@@ -124,8 +124,20 @@ public final class Cores {
+ 	 * @param done what to do when it is done
+ 	 */
+ 	public void run(double workMs, Runnable done) {
++		run(workMs, () -> {
++		}, done);
++	}
++
++	/**
++	 * PROTOTYPE: runs CPU work, telling when it gets its executor.
++	 * @param workMs the work
++	 * @param started run when it starts
++	 * @param done run when it is done
++	 */
++	public void run(double workMs, Runnable started, Runnable done) {
+ 		Resource executorPool = this.pool;
+ 		if (executorPool == null) {
++			started.run();
+ 			count(1);
+ 			this.simulation.after(this.machine.start(workMs), () -> {
+ 				this.machine.stop();
+@@ -136,6 +148,7 @@ public final class Cores {
+ 		}
+ 		Resource.Request executor = executorPool.request();
+ 		executor.then(() -> {
++			started.run();
+ 			count(1);
+ 			this.simulation.after(this.machine.start(workMs / this.speed), () -> {
+ 				this.machine.stop();
+diff --git a/archsim-engine/src/main/java/io/archsim/engine/runtime/Dependencies.java b/archsim-engine/src/main/java/io/archsim/engine/runtime/Dependencies.java
+index 14e5a882..78417aa5 100644
+--- a/archsim-engine/src/main/java/io/archsim/engine/runtime/Dependencies.java
++++ b/archsim-engine/src/main/java/io/archsim/engine/runtime/Dependencies.java
+@@ -130,6 +130,23 @@ final class Dependencies {
+ 	}
+ 
+ 	private void call(EdgeRuntime edge, Consumer<Outcome> then) {
++		if (ProtoPools.pooled() && io.archsim.model.component.database.DatabaseSpec.TYPE
++			.equals(this.context.component(edge.targetId()).node().type())) {
++			io.archsim.engine.kernel.Resource pool = ProtoPools.pool(this.context, edge,
++					Integer.parseInt(System.getenv().getOrDefault("ARCHSIM_PROTO_POOL_SIZE", "10")));
++			io.archsim.engine.kernel.Resource.Request held = pool.request();
++			held.then(() -> this.context.calls().call(edge, this.caller.request(), this.caller.id(), (outcome) -> {
++				Runnable release = () -> pool.release(held);
++				if (ProtoPools.after() > 0) {
++					ProtoPools.defer(this.caller.request(), release);
++				}
++				else {
++					release.run();
++				}
++				then.accept(outcome);
++			}));
++			return;
++		}
+ 		this.context.calls().call(edge, this.caller.request(), this.caller.id(), then);
+ 	}
+ 
+diff --git a/archsim-engine/src/main/java/io/archsim/engine/runtime/ProtoPools.java b/archsim-engine/src/main/java/io/archsim/engine/runtime/ProtoPools.java
+new file mode 100644
+index 00000000..a1e13a05
+--- /dev/null
++++ b/archsim-engine/src/main/java/io/archsim/engine/runtime/ProtoPools.java
+@@ -0,0 +1,64 @@
++package io.archsim.engine.runtime;
++
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.List;
++import java.util.Map;
++import java.util.WeakHashMap;
++
++import io.archsim.engine.kernel.Resource;
++
++/**
++ * THROWAWAY PROTOTYPE (never merged): a client pool per link to a database, held until the
++ * caller takes its CPU again, and the share of a request's CPU run after its calls.
++ */
++public final class ProtoPools {
++
++	private static final Map<EdgeRuntime, Resource> POOLS = Collections.synchronizedMap(new WeakHashMap<>());
++
++	private static final Map<Request, List<Runnable>> PENDING = Collections.synchronizedMap(new WeakHashMap<>());
++
++	private ProtoPools() {
++	}
++
++	/**
++	 * The share of CPU after the calls.
++	 * @return the share
++	 */
++	public static double after() {
++		String value = System.getenv("ARCHSIM_PROTO_AFTER");
++		return (value == null) ? 0.0 : Double.parseDouble(value);
++	}
++
++	static boolean pooled() {
++		return "1".equals(System.getenv("ARCHSIM_PROTO_POOL"));
++	}
++
++	static Resource pool(SimContext context, EdgeRuntime edge, int size) {
++		return POOLS.computeIfAbsent(edge, (ignored) -> new Resource(context.simulation(), size));
++	}
++
++	static void defer(Request request, Runnable release) {
++		PENDING.computeIfAbsent(request, (ignored) -> new ArrayList<>()).add(release);
++	}
++
++	/**
++	 * Releases what the request holds until it takes its CPU again.
++	 * @param request the request
++	 */
++	public static void taken(Request request) {
++		List<Runnable> releases = PENDING.remove(request);
++		if (releases != null) {
++			releases.forEach(Runnable::run);
++		}
++	}
++
++	/**
++	 * Clears the pools between simulations.
++	 */
++	public static void reset() {
++		POOLS.clear();
++		PENDING.clear();
++	}
++
++}

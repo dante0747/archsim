@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
@@ -18,14 +19,29 @@ public final class FakeDocker implements ProcessRunner {
 
 	private final List<String> inputs = Collections.synchronizedList(new ArrayList<>());
 
-	private final Function<String, ProcessResult> answers;
+	private final BiFunction<String, String, ProcessResult> answers;
 
 	/**
 	 * Docker answering each command, written out with spaces between its words.
 	 * @param answers the answer to a command
 	 */
 	public FakeDocker(Function<String, ProcessResult> answers) {
+		this((command, input) -> answers.apply(command));
+	}
+
+	private FakeDocker(BiFunction<String, String, ProcessResult> answers) {
 		this.answers = answers;
+	}
+
+	/**
+	 * Docker answering each command and the script it was given as its input, as two
+	 * probes that each run {@code sh -s} in one container need.
+	 * @param answers the answer to a command, written out with spaces between its words,
+	 * and its input (empty when it read none)
+	 * @return the fake
+	 */
+	public static FakeDocker answeringInputs(BiFunction<String, String, ProcessResult> answers) {
+		return new FakeDocker(answers);
 	}
 
 	/**
@@ -51,7 +67,7 @@ public final class FakeDocker implements ProcessRunner {
 		this.commands.add(words);
 		this.environments.add(Map.copyOf(environment));
 		this.inputs.add(input);
-		return this.answers.apply(words);
+		return this.answers.apply(words, input);
 	}
 
 	/**
