@@ -1,0 +1,2661 @@
+{
+  "experiment": "chain",
+  "at": "2026-12-04T17:08:23Z",
+  "how": "The experiment's stack, settled, measured at shares of its latest measured knee as a campaign measures a step (3 repeats of k6's 5 s warm-up and 20 s window), each repeat with k6's own CPU pressure, each container's CPU pressure, the service's own timings and garbage-collection pauses, which count from the repeat's reset and so span the warm-up too, and, where breakdown is true, k6's breakdown of a request's time, which a campaign leaves out for its cost to k6's CPU; then the echo ladder: k6 against the service's health endpoint, which does no work, at the same loads, once each, for the latency the testbed and the service's HTTP stack add without any handler work.",
+  "breakdown": false,
+  "knee": {
+    "measuredRps": 3102.7,
+    "fractions": [
+      0.5,
+      0.75,
+      0.9,
+      1.0,
+      1.1
+    ]
+  },
+  "provenance": {
+    "commit": "650bd617f2635edc9ca6eac087e003b599d253cc",
+    "engineSources": "5bf6153030b958b61eb45b90ee6d93a6f60fa518ad6740e5234e488db3e4c918",
+    "javaBuild": "7402cc4f1b8f25bde7fa4430dae5fb87a4f2c397b89e1ba4027b663505a4adc6",
+    "harnessHash": "e11766f009cadef1448c2f6bbe8ba0828e080598a4243a0d9ce0ea0b649df533",
+    "dirty": false,
+    "machineId": "i7-1165g7"
+  },
+  "environment": {
+    "cpu": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+    "machineId": "i7-1165g7",
+    "os": "Windows-11-10.0.26300-SP0",
+    "powerMode": "Best performance",
+    "docker": "29.1.3 (linux/amd64)",
+    "dockerCpus": "8",
+    "dockerMemory": "8170143744",
+    "images": {
+      "postgres": "postgres:16-alpine",
+      "redis": "redis:7-alpine",
+      "kafka": "apache/kafka:3.8.0",
+      "k6": "grafana/k6:1.3.0",
+      "service": "node:24-alpine + pg 8.23.1, redis 4.7.1, kafkajs 2.2.4 (gateway and API)"
+    },
+    "java": "25.0.3+9-LTS",
+    "cpusets": {
+      "gateway": "0",
+      "chain-api": "2",
+      "postgres": "4,5",
+      "k6": "6,7"
+    }
+  },
+  "steps": [
+    {
+      "offeredRps": 1551,
+      "runs": [
+        {
+          "offeredRps": 1551,
+          "p50": 0.778602,
+          "p95": 3.968224,
+          "p99": 15.517747399999978,
+          "mean": 1.6013066453048057,
+          "sent": 31021,
+          "dropped": 0,
+          "failed": 0,
+          "succeeded": 31021,
+          "successRate": 1.0,
+          "throughputRps": 1551.05,
+          "serviceCpuMsPerRequest": 0.2825361305962451,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 38776,
+                "median": 0.5657570000039414,
+                "p95": 3.5651010000001406,
+                "p99": 20.965060000002268
+              },
+              "handler": {
+                "count": 38776,
+                "median": 0.5678209999969113,
+                "p95": 3.5751930000042194,
+                "p99": 20.967452000004414
+              },
+              "own": {
+                "count": 38776,
+                "median": 0.0016689999974914826,
+                "p95": 0.005089999998745043,
+                "p99": 0.013228999996499624
+              }
+            },
+            "gc": {
+              "collections": 116,
+              "pauseMs": 152.06468099355698,
+              "maxMs": 12.549980998039246
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 34801,
+                "rows": 34801,
+                "meanExecMs": 0.031062014080054823,
+                "stddevExecMs": 0.03938895268655044,
+                "minExecMs": 0.014478,
+                "maxExecMs": 3.812558
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 3975,
+                "rows": 3975,
+                "meanExecMs": 0.056842911194968586,
+                "stddevExecMs": 0.05120193915052194,
+                "minExecMs": 0.024998,
+                "maxExecMs": 1.675613
+              }
+            ],
+            "wal": {
+              "records": 14687,
+              "bytes": 14448753,
+              "buffersFull": 0,
+              "writes": 3907,
+              "syncs": 3863,
+              "writeMs": 92.094,
+              "syncMs": 4103.108
+            },
+            "database": {
+              "commits": 38034,
+              "rollbacks": 0,
+              "activeMs": 7041.357,
+              "sessionMs": 252819.586
+            },
+            "cpuMsByProcess": {
+              "backends": 7810.0,
+              "background": 20.0,
+              "walWriter": 30.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 10996.072,
+              "waitMs": 1567.994,
+              "runs": 53647
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 8928.562,
+              "waitMs": 1405.77,
+              "runs": 56509
+            },
+            "postgres": {
+              "count": 16,
+              "started": 9,
+              "ended": 0,
+              "runMs": 7933.348,
+              "waitMs": 1419.285,
+              "runs": 48863
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.416,
+            "chain-api": 0.338,
+            "postgres": 0.317
+          },
+          "k6Cores": 0.5066,
+          "k6CpuWaitShare": 0.0622,
+          "resources": {
+            "method": "window",
+            "seconds": 18.98,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.4182,
+                "maxCores": 0.4536,
+                "workingSetMiB": 70.1,
+                "anonMiB": 62.0,
+                "cpuWaitShare": 0.0353,
+                "cpuStallShare": 0.0114
+              },
+              "chain-api": {
+                "cores": 0.3389,
+                "maxCores": 0.3821,
+                "workingSetMiB": 38.9,
+                "anonMiB": 35.3,
+                "cpuWaitShare": 0.0342,
+                "cpuStallShare": 0.0126
+              },
+              "postgres": {
+                "cores": 0.3237,
+                "maxCores": 0.3378,
+                "workingSetMiB": 99.7,
+                "anonMiB": 21.4,
+                "cpuWaitShare": 0.0208,
+                "cpuStallShare": 0.006
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:09:41Z"
+        },
+        {
+          "offeredRps": 1551,
+          "p50": 0.735421,
+          "p95": 2.9043782,
+          "p99": 6.534713110000011,
+          "mean": 1.1671964515151465,
+          "sent": 31020,
+          "dropped": 0,
+          "failed": 0,
+          "succeeded": 31020,
+          "successRate": 1.0,
+          "throughputRps": 1551.0,
+          "serviceCpuMsPerRequest": 0.2610711780482773,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 38776,
+                "median": 0.5059239999973215,
+                "p95": 2.184124999999767,
+                "p99": 5.585633999988204
+              },
+              "handler": {
+                "count": 38776,
+                "median": 0.5076709999993909,
+                "p95": 2.187504000001354,
+                "p99": 5.588837000002968
+              },
+              "own": {
+                "count": 38776,
+                "median": 0.0015899999998509884,
+                "p95": 0.004224999996949919,
+                "p99": 0.01037499999802094
+              }
+            },
+            "gc": {
+              "collections": 54,
+              "pauseMs": 93.88990400731564,
+              "maxMs": 12.754370003938675
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 34814,
+                "rows": 34814,
+                "meanExecMs": 0.029120669127362542,
+                "stddevExecMs": 0.029893593114308663,
+                "minExecMs": 0.014358999999999999,
+                "maxExecMs": 1.746197
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 3962,
+                "rows": 3962,
+                "meanExecMs": 0.04704980489651701,
+                "stddevExecMs": 0.03819961338205747,
+                "minExecMs": 0.024756,
+                "maxExecMs": 0.665465
+              }
+            ],
+            "wal": {
+              "records": 12306,
+              "bytes": 2001015,
+              "buffersFull": 0,
+              "writes": 3998,
+              "syncs": 3975,
+              "writeMs": 81.687,
+              "syncMs": 3933.82
+            },
+            "database": {
+              "commits": 38525,
+              "rollbacks": 0,
+              "activeMs": 6472.524,
+              "sessionMs": 337757.843
+            },
+            "cpuMsByProcess": {
+              "backends": 7390.0,
+              "background": 30.0,
+              "walWriter": 10.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 10174.068,
+              "waitMs": 500.973,
+              "runs": 55129
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 7993.797,
+              "waitMs": 296.363,
+              "runs": 58124
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 0,
+              "runMs": 7526.42,
+              "waitMs": 1118.144,
+              "runs": 48400
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.386,
+            "chain-api": 0.302,
+            "postgres": 0.303
+          },
+          "k6Cores": 0.499,
+          "k6CpuWaitShare": 0.0532,
+          "resources": {
+            "method": "window",
+            "seconds": 19.01,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.4074,
+                "maxCores": 0.4261,
+                "workingSetMiB": 100.3,
+                "anonMiB": 90.9,
+                "cpuWaitShare": 0.0211,
+                "cpuStallShare": 0.0076
+              },
+              "chain-api": {
+                "cores": 0.3188,
+                "maxCores": 0.338,
+                "workingSetMiB": 56.1,
+                "anonMiB": 52.0,
+                "cpuWaitShare": 0.0135,
+                "cpuStallShare": 0.0076
+              },
+              "postgres": {
+                "cores": 0.3147,
+                "maxCores": 0.3326,
+                "workingSetMiB": 100.9,
+                "anonMiB": 22.2,
+                "cpuWaitShare": 0.0155,
+                "cpuStallShare": 0.0041
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:10:20Z"
+        },
+        {
+          "offeredRps": 1551,
+          "p50": 0.7510185,
+          "p95": 3.294821899999999,
+          "p99": 9.90712927000004,
+          "mean": 1.2965475734687268,
+          "sent": 31020,
+          "dropped": 0,
+          "failed": 0,
+          "succeeded": 31020,
+          "successRate": 1.0,
+          "throughputRps": 1551.0,
+          "serviceCpuMsPerRequest": 0.26256488549618323,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 38776,
+                "median": 0.5158510000037495,
+                "p95": 2.4006790000130422,
+                "p99": 7.689856000011787
+              },
+              "handler": {
+                "count": 38776,
+                "median": 0.5174739999929443,
+                "p95": 2.4043109999911394,
+                "p99": 7.691547000024002
+              },
+              "own": {
+                "count": 38776,
+                "median": 0.0015589999966323376,
+                "p95": 0.004201000003376976,
+                "p99": 0.009750000026542693
+              }
+            },
+            "gc": {
+              "collections": 33,
+              "pauseMs": 64.7705269753933,
+              "maxMs": 4.377490997314453
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 35054,
+                "rows": 35054,
+                "meanExecMs": 0.02999125106977794,
+                "stddevExecMs": 0.03627205484471241,
+                "minExecMs": 0.014879,
+                "maxExecMs": 2.726606
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 3722,
+                "rows": 3722,
+                "meanExecMs": 0.04871592154755511,
+                "stddevExecMs": 0.04540391853539049,
+                "minExecMs": 0.025711,
+                "maxExecMs": 1.320924
+              }
+            ],
+            "wal": {
+              "records": 11607,
+              "bytes": 827365,
+              "buffersFull": 0,
+              "writes": 3709,
+              "syncs": 3688,
+              "writeMs": 75.127,
+              "syncMs": 3718.441
+            },
+            "database": {
+              "commits": 38350,
+              "rollbacks": 0,
+              "activeMs": 6275.527,
+              "sessionMs": 328314.573
+            },
+            "cpuMsByProcess": {
+              "backends": 7520.0,
+              "background": 30.0,
+              "walWriter": 10.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 10217.917,
+              "waitMs": 394.446,
+              "runs": 53917
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 8122.998,
+              "waitMs": 405.401,
+              "runs": 57420
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 0,
+              "runMs": 7660.245,
+              "waitMs": 1311.213,
+              "runs": 47750
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.389,
+            "chain-api": 0.309,
+            "postgres": 0.308
+          },
+          "k6Cores": 0.5147,
+          "k6CpuWaitShare": 0.0603,
+          "resources": {
+            "method": "window",
+            "seconds": 19.02,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.4149,
+                "maxCores": 0.4402,
+                "workingSetMiB": 111.9,
+                "anonMiB": 102.6,
+                "cpuWaitShare": 0.0206,
+                "cpuStallShare": 0.0081
+              },
+              "chain-api": {
+                "cores": 0.3314,
+                "maxCores": 0.3516,
+                "workingSetMiB": 82.1,
+                "anonMiB": 76.8,
+                "cpuWaitShare": 0.0168,
+                "cpuStallShare": 0.0082
+              },
+              "postgres": {
+                "cores": 0.3264,
+                "maxCores": 0.3495,
+                "workingSetMiB": 100.1,
+                "anonMiB": 21.2,
+                "cpuWaitShare": 0.0188,
+                "cpuStallShare": 0.0047
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:11:00Z"
+        }
+      ],
+      "at": "2026-12-04T17:11:03Z",
+      "generator": {
+        "virtualUsers": 1050,
+        "coverS": 0.645
+      },
+      "p50": 0.7510185,
+      "p95": 3.294821899999999,
+      "p99": 9.90712927000004,
+      "mean": 1.2965475734687268,
+      "successRate": 1.0,
+      "throughputRps": 1551.0,
+      "unstable": false,
+      "repeats": 3,
+      "failedRepeats": 0,
+      "droppedRepeats": 0,
+      "resources": {
+        "method": "window",
+        "repeats": 3,
+        "containers": {
+          "gateway": {
+            "cores": 0.4149,
+            "maxCores": 0.4402,
+            "workingSetMiB": 100.3,
+            "anonMiB": 90.9
+          },
+          "chain-api": {
+            "cores": 0.3314,
+            "maxCores": 0.3516,
+            "workingSetMiB": 56.1,
+            "anonMiB": 52.0
+          },
+          "postgres": {
+            "cores": 0.3237,
+            "maxCores": 0.3378,
+            "workingSetMiB": 100.1,
+            "anonMiB": 21.4
+          }
+        }
+      }
+    },
+    {
+      "offeredRps": 2327,
+      "runs": [
+        {
+          "offeredRps": 2327,
+          "p50": 0.994526,
+          "p95": 10.139722,
+          "p99": 52.162961599999996,
+          "mean": 3.161990003115513,
+          "sent": 46541,
+          "dropped": 0,
+          "failed": 0,
+          "succeeded": 46541,
+          "successRate": 1.0,
+          "throughputRps": 2327.05,
+          "serviceCpuMsPerRequest": 0.25535078039053904,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 58176,
+                "median": 0.6281249999883585,
+                "p95": 4.743244000012055,
+                "p99": 14.659809999982826
+              },
+              "handler": {
+                "count": 58176,
+                "median": 0.6296710000024177,
+                "p95": 4.750979999982519,
+                "p99": 14.661923999985447
+              },
+              "own": {
+                "count": 58176,
+                "median": 0.0015439999988302588,
+                "p95": 0.003960000001825392,
+                "p99": 0.009022000012919307
+              }
+            },
+            "gc": {
+              "collections": 49,
+              "pauseMs": 119.99618200957775,
+              "maxMs": 10.182187989354134
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 52352,
+                "rows": 52352,
+                "meanExecMs": 0.03270876163279316,
+                "stddevExecMs": 0.04044087612859034,
+                "minExecMs": 0.013489000000000001,
+                "maxExecMs": 3.166098
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 5824,
+                "rows": 5824,
+                "meanExecMs": 0.056318798420329684,
+                "stddevExecMs": 0.07280628160324992,
+                "minExecMs": 0.024096,
+                "maxExecMs": 2.93267
+              }
+            ],
+            "wal": {
+              "records": 18896,
+              "bytes": 1189465,
+              "buffersFull": 0,
+              "writes": 5668,
+              "syncs": 5643,
+              "writeMs": 130.297,
+              "syncMs": 6140.903
+            },
+            "database": {
+              "commits": 58119,
+              "rollbacks": 0,
+              "activeMs": 11328.556,
+              "sessionMs": 340251.953
+            },
+            "cpuMsByProcess": {
+              "backends": 12090.0,
+              "background": 10.0,
+              "walWriter": 10.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 14906.647,
+              "waitMs": 600.254,
+              "runs": 48915
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 11871.856,
+              "waitMs": 593.456,
+              "runs": 58198
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 0,
+              "runMs": 12217.021,
+              "waitMs": 3657.333,
+              "runs": 74169
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.563,
+            "chain-api": 0.449,
+            "postgres": 0.483
+          },
+          "k6Cores": 0.8614,
+          "k6CpuWaitShare": 0.0572,
+          "resources": {
+            "method": "window",
+            "seconds": 19.03,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.6133,
+                "maxCores": 0.6459,
+                "workingSetMiB": 155.5,
+                "anonMiB": 143.5,
+                "cpuWaitShare": 0.0273,
+                "cpuStallShare": 0.0097
+              },
+              "chain-api": {
+                "cores": 0.4878,
+                "maxCores": 0.518,
+                "workingSetMiB": 92.3,
+                "anonMiB": 86.9,
+                "cpuWaitShare": 0.0275,
+                "cpuStallShare": 0.0157
+              },
+              "postgres": {
+                "cores": 0.5212,
+                "maxCores": 0.5555,
+                "workingSetMiB": 99.9,
+                "anonMiB": 21.2,
+                "cpuWaitShare": 0.0525,
+                "cpuStallShare": 0.0104
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:11:39Z"
+        },
+        {
+          "offeredRps": 2327,
+          "p50": 0.8869830000000001,
+          "p95": 7.254486849999964,
+          "p99": 25.498081580000008,
+          "mean": 2.1162106861839227,
+          "sent": 46540,
+          "dropped": 0,
+          "failed": 0,
+          "succeeded": 46540,
+          "successRate": 1.0,
+          "throughputRps": 2327.0,
+          "serviceCpuMsPerRequest": 0.24376190803609799,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 58175,
+                "median": 0.5841979999968316,
+                "p95": 3.9362090000067838,
+                "p99": 15.02751499999431
+              },
+              "handler": {
+                "count": 58175,
+                "median": 0.5861539999896195,
+                "p95": 3.943989999999758,
+                "p99": 15.02920700001414
+              },
+              "own": {
+                "count": 58175,
+                "median": 0.001652999984798953,
+                "p95": 0.004041000007418916,
+                "p99": 0.009083000011742115
+              }
+            },
+            "gc": {
+              "collections": 26,
+              "pauseMs": 83.53818900883198,
+              "maxMs": 8.54321800172329
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 52301,
+                "rows": 52301,
+                "meanExecMs": 0.0314424166650737,
+                "stddevExecMs": 0.04262602401113686,
+                "minExecMs": 0.013174,
+                "maxExecMs": 3.332621
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 5874,
+                "rows": 5874,
+                "meanExecMs": 0.05313412853251605,
+                "stddevExecMs": 0.0625712748011502,
+                "minExecMs": 0.022246,
+                "maxExecMs": 2.3838589999999997
+              }
+            ],
+            "wal": {
+              "records": 18463,
+              "bytes": 1077195,
+              "buffersFull": 0,
+              "writes": 5725,
+              "syncs": 5695,
+              "writeMs": 132.697,
+              "syncMs": 6037.532
+            },
+            "database": {
+              "commits": 57563,
+              "rollbacks": 0,
+              "activeMs": 10902.108,
+              "sessionMs": 337302.086
+            },
+            "cpuMsByProcess": {
+              "backends": 11600.0,
+              "background": 20.0,
+              "walWriter": 20.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 14253.493,
+              "waitMs": 441.92,
+              "runs": 51616
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 11425.856,
+              "waitMs": 461.369,
+              "runs": 60045
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 0,
+              "runMs": 11732.164,
+              "waitMs": 3169.141,
+              "runs": 73620
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.537,
+            "chain-api": 0.432,
+            "postgres": 0.463
+          },
+          "k6Cores": 0.8012,
+          "k6CpuWaitShare": 0.04,
+          "resources": {
+            "method": "window",
+            "seconds": 19.04,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.5787,
+                "maxCores": 0.5978,
+                "workingSetMiB": 162.1,
+                "anonMiB": 150.1,
+                "cpuWaitShare": 0.0234,
+                "cpuStallShare": 0.008
+              },
+              "chain-api": {
+                "cores": 0.4657,
+                "maxCores": 0.4791,
+                "workingSetMiB": 94.9,
+                "anonMiB": 89.0,
+                "cpuWaitShare": 0.0233,
+                "cpuStallShare": 0.0112
+              },
+              "postgres": {
+                "cores": 0.4966,
+                "maxCores": 0.5376,
+                "workingSetMiB": 100.2,
+                "anonMiB": 21.1,
+                "cpuWaitShare": 0.0449,
+                "cpuStallShare": 0.0061
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:12:19Z"
+        },
+        {
+          "offeredRps": 2327,
+          "p50": 0.8598155000000001,
+          "p95": 5.196319349999993,
+          "p99": 17.37995137,
+          "mean": 1.7862758040825262,
+          "sent": 46540,
+          "dropped": 0,
+          "failed": 0,
+          "succeeded": 46540,
+          "successRate": 1.0,
+          "throughputRps": 2327.0,
+          "serviceCpuMsPerRequest": 0.24073192952299097,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 58175,
+                "median": 0.5712159999820869,
+                "p95": 3.1582540000090376,
+                "p99": 12.306830000015907
+              },
+              "handler": {
+                "count": 58175,
+                "median": 0.5729899999860208,
+                "p95": 3.1616009999997914,
+                "p99": 12.30844100000104
+              },
+              "own": {
+                "count": 58175,
+                "median": 0.0015920000150799751,
+                "p95": 0.003882999997586012,
+                "p99": 0.008714000025065616
+              }
+            },
+            "gc": {
+              "collections": 26,
+              "pauseMs": 69.68382599949837,
+              "maxMs": 6.544384002685547
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 52383,
+                "rows": 52383,
+                "meanExecMs": 0.03105178872916779,
+                "stddevExecMs": 0.03644116681209082,
+                "minExecMs": 0.014121000000000002,
+                "maxExecMs": 2.526385
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 5792,
+                "rows": 5792,
+                "meanExecMs": 0.049818964433701714,
+                "stddevExecMs": 0.04044733412973119,
+                "minExecMs": 0.025331,
+                "maxExecMs": 0.9175709999999999
+              }
+            ],
+            "wal": {
+              "records": 17488,
+              "bytes": 983297,
+              "buffersFull": 0,
+              "writes": 5628,
+              "syncs": 5602,
+              "writeMs": 128.919,
+              "syncMs": 5849.498
+            },
+            "database": {
+              "commits": 57554,
+              "rollbacks": 0,
+              "activeMs": 10416.187,
+              "sessionMs": 280213.021
+            },
+            "cpuMsByProcess": {
+              "backends": 11390.0,
+              "background": 10.0,
+              "walWriter": 10.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 14062.085,
+              "waitMs": 458.348,
+              "runs": 52275
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 11309.456,
+              "waitMs": 485.617,
+              "runs": 60803
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 0,
+              "runMs": 11526.039,
+              "waitMs": 2863.067,
+              "runs": 73434
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.53,
+            "chain-api": 0.427,
+            "postgres": 0.453
+          },
+          "k6Cores": 0.7757,
+          "k6CpuWaitShare": 0.04,
+          "resources": {
+            "method": "window",
+            "seconds": 19.03,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.5722,
+                "maxCores": 0.5846,
+                "workingSetMiB": 171.3,
+                "anonMiB": 159.7,
+                "cpuWaitShare": 0.0217,
+                "cpuStallShare": 0.0081
+              },
+              "chain-api": {
+                "cores": 0.4615,
+                "maxCores": 0.4744,
+                "workingSetMiB": 142.5,
+                "anonMiB": 134.9,
+                "cpuWaitShare": 0.0204,
+                "cpuStallShare": 0.0087
+              },
+              "postgres": {
+                "cores": 0.4866,
+                "maxCores": 0.5021,
+                "workingSetMiB": 100.7,
+                "anonMiB": 21.2,
+                "cpuWaitShare": 0.0421,
+                "cpuStallShare": 0.0067
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:12:59Z"
+        }
+      ],
+      "at": "2026-12-04T17:13:02Z",
+      "generator": {
+        "virtualUsers": 1050,
+        "coverS": 0.43
+      },
+      "p50": 0.8869830000000001,
+      "p95": 7.254486849999964,
+      "p99": 25.498081580000008,
+      "mean": 2.1162106861839227,
+      "successRate": 1.0,
+      "throughputRps": 2327.0,
+      "unstable": false,
+      "repeats": 3,
+      "failedRepeats": 0,
+      "droppedRepeats": 0,
+      "resources": {
+        "method": "window",
+        "repeats": 3,
+        "containers": {
+          "gateway": {
+            "cores": 0.5787,
+            "maxCores": 0.5978,
+            "workingSetMiB": 162.1,
+            "anonMiB": 150.1
+          },
+          "chain-api": {
+            "cores": 0.4657,
+            "maxCores": 0.4791,
+            "workingSetMiB": 94.9,
+            "anonMiB": 89.0
+          },
+          "postgres": {
+            "cores": 0.4966,
+            "maxCores": 0.5376,
+            "workingSetMiB": 100.2,
+            "anonMiB": 21.2
+          }
+        }
+      }
+    },
+    {
+      "offeredRps": 2792,
+      "runs": [
+        {
+          "offeredRps": 2792,
+          "p50": 1.0768330000000002,
+          "p95": 120.59168579999974,
+          "p99": 215.99937986000006,
+          "mean": 15.191803163341662,
+          "sent": 55840,
+          "dropped": 0,
+          "failed": 0,
+          "succeeded": 55840,
+          "successRate": 1.0,
+          "throughputRps": 2792.0,
+          "serviceCpuMsPerRequest": 0.24404570200573064,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 69800,
+                "median": 0.6606700000120327,
+                "p95": 21.178010000032373,
+                "p99": 98.8473370000138
+              },
+              "handler": {
+                "count": 69800,
+                "median": 0.6624990000273101,
+                "p95": 21.17929300002288,
+                "p99": 98.84839199995622
+              },
+              "own": {
+                "count": 69800,
+                "median": 0.0016460000188089907,
+                "p95": 0.003963000024668872,
+                "p99": 0.008932999975513667
+              }
+            },
+            "gc": {
+              "collections": 31,
+              "pauseMs": 109.8775680065155,
+              "maxMs": 12.379486009478569
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 62694,
+                "rows": 62694,
+                "meanExecMs": 0.034442775847768926,
+                "stddevExecMs": 0.0848635372483669,
+                "minExecMs": 0.013713000000000001,
+                "maxExecMs": 10.076262000000002
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 7106,
+                "rows": 7106,
+                "meanExecMs": 0.05472742358570217,
+                "stddevExecMs": 0.06813328157172466,
+                "minExecMs": 0.022115,
+                "maxExecMs": 2.013472
+              }
+            ],
+            "wal": {
+              "records": 21161,
+              "bytes": 1167657,
+              "buffersFull": 0,
+              "writes": 6731,
+              "syncs": 6696,
+              "writeMs": 160.117,
+              "syncMs": 7458.539
+            },
+            "database": {
+              "commits": 69120,
+              "rollbacks": 0,
+              "activeMs": 14578.463,
+              "sessionMs": 338265.037
+            },
+            "cpuMsByProcess": {
+              "backends": 14410.0,
+              "background": 20.0,
+              "walWriter": 20.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 17111.949,
+              "waitMs": 838.232,
+              "runs": 47963
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 13740.241,
+              "waitMs": 796.561,
+              "runs": 56932
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 0,
+              "runMs": 14540.143,
+              "waitMs": 6358.505,
+              "runs": 91706
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.646,
+            "chain-api": 0.52,
+            "postgres": 0.569
+          },
+          "k6Cores": 0.9883,
+          "k6CpuWaitShare": 0.057,
+          "resources": {
+            "method": "window",
+            "seconds": 19.02,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.7031,
+                "maxCores": 0.8164,
+                "workingSetMiB": 177.8,
+                "anonMiB": 164.7,
+                "cpuWaitShare": 0.0351,
+                "cpuStallShare": 0.0098
+              },
+              "chain-api": {
+                "cores": 0.5673,
+                "maxCores": 0.6581,
+                "workingSetMiB": 156.5,
+                "anonMiB": 148.7,
+                "cpuWaitShare": 0.0347,
+                "cpuStallShare": 0.02
+              },
+              "postgres": {
+                "cores": 0.6184,
+                "maxCores": 0.7543,
+                "workingSetMiB": 100.8,
+                "anonMiB": 21.3,
+                "cpuWaitShare": 0.0795,
+                "cpuStallShare": 0.0123
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.6,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:13:38Z"
+        },
+        {
+          "offeredRps": 2792,
+          "p50": 0.98072,
+          "p95": 34.06123245,
+          "p99": 101.80310967999993,
+          "mean": 6.079336850471004,
+          "sent": 55842,
+          "dropped": 0,
+          "failed": 0,
+          "succeeded": 55842,
+          "successRate": 1.0,
+          "throughputRps": 2792.1,
+          "serviceCpuMsPerRequest": 0.2388520529497722,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 69802,
+                "median": 0.6228450000053272,
+                "p95": 10.72635899996385,
+                "p99": 48.51741199998651
+              },
+              "handler": {
+                "count": 69802,
+                "median": 0.62460199999623,
+                "p95": 10.727544999972451,
+                "p99": 48.52268300001742
+              },
+              "own": {
+                "count": 69802,
+                "median": 0.0015920000150799751,
+                "p95": 0.00375000003259629,
+                "p99": 0.008478000003378838
+              }
+            },
+            "gc": {
+              "collections": 31,
+              "pauseMs": 109.35820899903774,
+              "maxMs": 9.590406998991966
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 62808,
+                "rows": 62808,
+                "meanExecMs": 0.03240369538912254,
+                "stddevExecMs": 0.06198360573254098,
+                "minExecMs": 0.014642,
+                "maxExecMs": 8.07328
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 6994,
+                "rows": 6994,
+                "meanExecMs": 0.05404854189305105,
+                "stddevExecMs": 0.10601812255115209,
+                "minExecMs": 0.021813,
+                "maxExecMs": 4.980249
+              }
+            ],
+            "wal": {
+              "records": 20746,
+              "bytes": 1140725,
+              "buffersFull": 0,
+              "writes": 6653,
+              "syncs": 6620,
+              "writeMs": 160.447,
+              "syncMs": 7173.896
+            },
+            "database": {
+              "commits": 69215,
+              "rollbacks": 0,
+              "activeMs": 13831.396,
+              "sessionMs": 300566.928
+            },
+            "cpuMsByProcess": {
+              "backends": 13990.0,
+              "background": 20.0,
+              "walWriter": 10.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 16750.732,
+              "waitMs": 705.491,
+              "runs": 47855
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 13523.652,
+              "waitMs": 466.821,
+              "runs": 58393
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 0,
+              "runMs": 14130.857,
+              "waitMs": 4860.275,
+              "runs": 89153
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.632,
+            "chain-api": 0.511,
+            "postgres": 0.554
+          },
+          "k6Cores": 0.9236,
+          "k6CpuWaitShare": 0.0575,
+          "resources": {
+            "method": "window",
+            "seconds": 19.04,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.6852,
+                "maxCores": 0.7061,
+                "workingSetMiB": 187.9,
+                "anonMiB": 174.9,
+                "cpuWaitShare": 0.0337,
+                "cpuStallShare": 0.0085
+              },
+              "chain-api": {
+                "cores": 0.5565,
+                "maxCores": 0.57,
+                "workingSetMiB": 165.0,
+                "anonMiB": 156.8,
+                "cpuWaitShare": 0.0244,
+                "cpuStallShare": 0.0085
+              },
+              "postgres": {
+                "cores": 0.601,
+                "maxCores": 0.6298,
+                "workingSetMiB": 100.1,
+                "anonMiB": 20.5,
+                "cpuWaitShare": 0.0653,
+                "cpuStallShare": 0.0072
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:14:18Z"
+        },
+        {
+          "offeredRps": 2792,
+          "p50": 1.031352,
+          "p95": 11.566374,
+          "p99": 30.198003199999995,
+          "mean": 2.7918798010243258,
+          "sent": 55841,
+          "dropped": 0,
+          "failed": 0,
+          "succeeded": 55841,
+          "successRate": 1.0,
+          "throughputRps": 2792.05,
+          "serviceCpuMsPerRequest": 0.2433030615607226,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 69801,
+                "median": 0.6523940000333823,
+                "p95": 5.175250000029337,
+                "p99": 15.982566999970004
+              },
+              "handler": {
+                "count": 69801,
+                "median": 0.6540769999846816,
+                "p95": 5.177354999992531,
+                "p99": 15.984164000023156
+              },
+              "own": {
+                "count": 69801,
+                "median": 0.001672999991569668,
+                "p95": 0.003994000027887523,
+                "p99": 0.009297999960836023
+              }
+            },
+            "gc": {
+              "collections": 29,
+              "pauseMs": 92.31353297829628,
+              "maxMs": 7.77920900285244
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 62775,
+                "rows": 62775,
+                "meanExecMs": 0.032748352735962036,
+                "stddevExecMs": 0.048456463497609244,
+                "minExecMs": 0.012869,
+                "maxExecMs": 4.099488
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 7026,
+                "rows": 7026,
+                "meanExecMs": 0.052460965414175845,
+                "stddevExecMs": 0.04846784193401898,
+                "minExecMs": 0.023943000000000002,
+                "maxExecMs": 1.047091
+              }
+            ],
+            "wal": {
+              "records": 20579,
+              "bytes": 1129465,
+              "buffersFull": 0,
+              "writes": 6635,
+              "syncs": 6598,
+              "writeMs": 154.152,
+              "syncMs": 7176.341
+            },
+            "database": {
+              "commits": 68561,
+              "rollbacks": 0,
+              "activeMs": 13450.984,
+              "sessionMs": 316639.065
+            },
+            "cpuMsByProcess": {
+              "backends": 14170.0,
+              "background": 20.0,
+              "walWriter": 20.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 17047.286,
+              "waitMs": 473.767,
+              "runs": 45335
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 13700.652,
+              "waitMs": 385.173,
+              "runs": 57839
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 0,
+              "runMs": 14294.121,
+              "waitMs": 4247.729,
+              "runs": 89017
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.644,
+            "chain-api": 0.518,
+            "postgres": 0.559
+          },
+          "k6Cores": 0.91,
+          "k6CpuWaitShare": 0.0571,
+          "resources": {
+            "method": "window",
+            "seconds": 19.02,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.689,
+                "maxCores": 0.7282,
+                "workingSetMiB": 192.9,
+                "anonMiB": 180.7,
+                "cpuWaitShare": 0.0245,
+                "cpuStallShare": 0.0072
+              },
+              "chain-api": {
+                "cores": 0.5562,
+                "maxCores": 0.5785,
+                "workingSetMiB": 172.4,
+                "anonMiB": 164.5,
+                "cpuWaitShare": 0.0217,
+                "cpuStallShare": 0.008
+              },
+              "postgres": {
+                "cores": 0.5918,
+                "maxCores": 0.6168,
+                "workingSetMiB": 100.7,
+                "anonMiB": 21.0,
+                "cpuWaitShare": 0.058,
+                "cpuStallShare": 0.0072
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:14:57Z"
+        }
+      ],
+      "at": "2026-12-04T17:15:00Z",
+      "generator": {
+        "virtualUsers": 1050,
+        "coverS": 0.358
+      },
+      "p50": 1.031352,
+      "p95": 34.06123245,
+      "p99": 101.80310967999993,
+      "mean": 6.079336850471004,
+      "successRate": 1.0,
+      "throughputRps": 2792.05,
+      "unstable": true,
+      "repeats": 3,
+      "failedRepeats": 0,
+      "droppedRepeats": 0,
+      "resources": {
+        "method": "window",
+        "repeats": 3,
+        "containers": {
+          "gateway": {
+            "cores": 0.689,
+            "maxCores": 0.7282,
+            "workingSetMiB": 187.9,
+            "anonMiB": 174.9
+          },
+          "chain-api": {
+            "cores": 0.5565,
+            "maxCores": 0.5785,
+            "workingSetMiB": 165.0,
+            "anonMiB": 156.8
+          },
+          "postgres": {
+            "cores": 0.601,
+            "maxCores": 0.6298,
+            "workingSetMiB": 100.7,
+            "anonMiB": 21.0
+          }
+        }
+      }
+    },
+    {
+      "offeredRps": 3103,
+      "runs": [
+        {
+          "offeredRps": 3103,
+          "p50": 1.7369569999999999,
+          "p95": 117.91692899999988,
+          "p99": 535.5396469299995,
+          "mean": 21.296889927920205,
+          "sent": 61460,
+          "dropped": 607,
+          "failed": 0,
+          "succeeded": 61460,
+          "successRate": 0.9902202458633412,
+          "throughputRps": 3073.0,
+          "serviceCpuMsPerRequest": 0.2512870022734654,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 76975,
+                "median": 0.9203979999874718,
+                "p95": 39.99163200001931,
+                "p99": 304.05930999998236
+              },
+              "handler": {
+                "count": 76975,
+                "median": 0.922634000016842,
+                "p95": 39.993296000000555,
+                "p99": 304.0606240000343
+              },
+              "own": {
+                "count": 76975,
+                "median": 0.0016929999692365527,
+                "p95": 0.0038030000287108123,
+                "p99": 0.008375999983400106
+              }
+            },
+            "gc": {
+              "collections": 35,
+              "pauseMs": 167.93446299433708,
+              "maxMs": 20.276207000017166
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 69347,
+                "rows": 69347,
+                "meanExecMs": 0.03575919711018467,
+                "stddevExecMs": 0.2161374773747692,
+                "minExecMs": 0.013139999999999999,
+                "maxExecMs": 51.21025
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 7628,
+                "rows": 7628,
+                "meanExecMs": 0.06117624750917649,
+                "stddevExecMs": 0.20354321080128332,
+                "minExecMs": 0.0234,
+                "maxExecMs": 15.503832000000001
+              }
+            ],
+            "wal": {
+              "records": 22603,
+              "bytes": 1241467,
+              "buffersFull": 0,
+              "writes": 7052,
+              "syncs": 7013,
+              "writeMs": 168.431,
+              "syncMs": 8068.15
+            },
+            "database": {
+              "commits": 76044,
+              "rollbacks": 0,
+              "activeMs": 16713.242,
+              "sessionMs": 301641.031
+            },
+            "cpuMsByProcess": {
+              "backends": 16430.0,
+              "background": 20.0,
+              "walWriter": 20.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 19417.546,
+              "waitMs": 1510.9,
+              "runs": 40199
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 15661.038,
+              "waitMs": 1094.805,
+              "runs": 53270
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 2,
+              "runMs": 16585.679,
+              "waitMs": 6928.14,
+              "runs": 100077
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.728,
+            "chain-api": 0.587,
+            "postgres": 0.643
+          },
+          "k6Cores": 1.0161,
+          "k6CpuWaitShare": 0.0912,
+          "resources": {
+            "method": "window",
+            "seconds": 19.06,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.7931,
+                "maxCores": 0.8647,
+                "workingSetMiB": 200.1,
+                "anonMiB": 184.5,
+                "cpuWaitShare": 0.0427,
+                "cpuStallShare": 0.0082
+              },
+              "chain-api": {
+                "cores": 0.6387,
+                "maxCores": 0.6961,
+                "workingSetMiB": 70.1,
+                "anonMiB": 65.1,
+                "cpuWaitShare": 0.0346,
+                "cpuStallShare": 0.012
+              },
+              "postgres": {
+                "cores": 0.7008,
+                "maxCores": 0.7888,
+                "workingSetMiB": 100.8,
+                "anonMiB": 21.1,
+                "cpuWaitShare": 0.0929,
+                "cpuStallShare": 0.0118
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:15:37Z"
+        },
+        {
+          "offeredRps": 3103,
+          "p50": 1.087248,
+          "p95": 28.092294,
+          "p99": 57.83637680000002,
+          "mean": 4.827560510110997,
+          "sent": 62061,
+          "dropped": 0,
+          "failed": 0,
+          "succeeded": 62061,
+          "successRate": 1.0,
+          "throughputRps": 3103.05,
+          "serviceCpuMsPerRequest": 0.23475162421367435,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 77576,
+                "median": 0.6718660000478849,
+                "p95": 10.808727000025101,
+                "p99": 28.875434999994468
+              },
+              "handler": {
+                "count": 77576,
+                "median": 0.6737989999819547,
+                "p95": 10.814345000020694,
+                "p99": 28.87701900000684
+              },
+              "own": {
+                "count": 77576,
+                "median": 0.0016410000389441848,
+                "p95": 0.0036959999706596136,
+                "p99": 0.008191000029910356
+              }
+            },
+            "gc": {
+              "collections": 32,
+              "pauseMs": 94.24489296972752,
+              "maxMs": 6.399500995874405
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 69901,
+                "rows": 69901,
+                "meanExecMs": 0.03256860547059386,
+                "stddevExecMs": 0.056144908952369635,
+                "minExecMs": 0.01291,
+                "maxExecMs": 5.143543
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 7675,
+                "rows": 7675,
+                "meanExecMs": 0.053715782149837285,
+                "stddevExecMs": 0.06758418849153741,
+                "minExecMs": 0.021169,
+                "maxExecMs": 2.58097
+              }
+            ],
+            "wal": {
+              "records": 22603,
+              "bytes": 1242853,
+              "buffersFull": 0,
+              "writes": 7228,
+              "syncs": 7196,
+              "writeMs": 169.352,
+              "syncMs": 7749.786
+            },
+            "database": {
+              "commits": 76451,
+              "rollbacks": 0,
+              "activeMs": 15023.901,
+              "sessionMs": 260523.6
+            },
+            "cpuMsByProcess": {
+              "backends": 15530.0,
+              "background": 20.0,
+              "walWriter": 10.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 18286.219,
+              "waitMs": 510.9,
+              "runs": 42512
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 14822.273,
+              "waitMs": 505.277,
+              "runs": 58057
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 0,
+              "runMs": 15648.268,
+              "waitMs": 5571.806,
+              "runs": 99483
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.689,
+            "chain-api": 0.559,
+            "postgres": 0.612
+          },
+          "k6Cores": 0.9958,
+          "k6CpuWaitShare": 0.0639,
+          "resources": {
+            "method": "window",
+            "seconds": 19.04,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.7416,
+                "maxCores": 0.7709,
+                "workingSetMiB": 202.7,
+                "anonMiB": 189.1,
+                "cpuWaitShare": 0.0232,
+                "cpuStallShare": 0.0065
+              },
+              "chain-api": {
+                "cores": 0.6022,
+                "maxCores": 0.6234,
+                "workingSetMiB": 123.7,
+                "anonMiB": 117.1,
+                "cpuWaitShare": 0.0244,
+                "cpuStallShare": 0.0086
+              },
+              "postgres": {
+                "cores": 0.6541,
+                "maxCores": 0.6989,
+                "workingSetMiB": 100.9,
+                "anonMiB": 21.0,
+                "cpuWaitShare": 0.0702,
+                "cpuStallShare": 0.0082
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:16:17Z"
+        },
+        {
+          "offeredRps": 3103,
+          "p50": 1.254528,
+          "p95": 32.663247,
+          "p99": 78.72388120000004,
+          "mean": 5.860632885048643,
+          "sent": 62061,
+          "dropped": 0,
+          "failed": 0,
+          "succeeded": 62061,
+          "successRate": 1.0,
+          "throughputRps": 3103.05,
+          "serviceCpuMsPerRequest": 0.23956653561069932,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 77575,
+                "median": 0.7171239999588579,
+                "p95": 13.59800900000846,
+                "p99": 45.299760000023525
+              },
+              "handler": {
+                "count": 77575,
+                "median": 0.7191330000059679,
+                "p95": 13.600988999998663,
+                "p99": 45.3014930000063
+              },
+              "own": {
+                "count": 77575,
+                "median": 0.001661999966017902,
+                "p95": 0.003772999974898994,
+                "p99": 0.008838999958243221
+              }
+            },
+            "gc": {
+              "collections": 33,
+              "pauseMs": 108.42898900806904,
+              "maxMs": 15.03736199438572
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 69743,
+                "rows": 69743,
+                "meanExecMs": 0.03309275495748714,
+                "stddevExecMs": 0.06150290876700317,
+                "minExecMs": 0.014042,
+                "maxExecMs": 9.920197
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 7832,
+                "rows": 7832,
+                "meanExecMs": 0.054372395812053144,
+                "stddevExecMs": 0.06260321010837,
+                "minExecMs": 0.022695,
+                "maxExecMs": 2.6301129999999997
+              }
+            ],
+            "wal": {
+              "records": 23090,
+              "bytes": 1269458,
+              "buffersFull": 0,
+              "writes": 7339,
+              "syncs": 7300,
+              "writeMs": 177.567,
+              "syncMs": 7912.499
+            },
+            "database": {
+              "commits": 76876,
+              "rollbacks": 0,
+              "activeMs": 15492.693,
+              "sessionMs": 309350.296
+            },
+            "cpuMsByProcess": {
+              "backends": 15750.0,
+              "background": 20.0,
+              "walWriter": 20.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 18664.532,
+              "waitMs": 594.15,
+              "runs": 41069
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 15152.123,
+              "waitMs": 532.382,
+              "runs": 56395
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 0,
+              "runMs": 15890.778,
+              "waitMs": 5488.609,
+              "runs": 100165
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.699,
+            "chain-api": 0.568,
+            "postgres": 0.616
+          },
+          "k6Cores": 1.0283,
+          "k6CpuWaitShare": 0.0661,
+          "resources": {
+            "method": "window",
+            "seconds": 19.04,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.7671,
+                "maxCores": 0.801,
+                "workingSetMiB": 212.1,
+                "anonMiB": 198.8,
+                "cpuWaitShare": 0.0236,
+                "cpuStallShare": 0.0059
+              },
+              "chain-api": {
+                "cores": 0.6245,
+                "maxCores": 0.6436,
+                "workingSetMiB": 156.8,
+                "anonMiB": 148.4,
+                "cpuWaitShare": 0.0228,
+                "cpuStallShare": 0.0089
+              },
+              "postgres": {
+                "cores": 0.6764,
+                "maxCores": 0.7068,
+                "workingSetMiB": 100.0,
+                "anonMiB": 20.4,
+                "cpuWaitShare": 0.0736,
+                "cpuStallShare": 0.0092
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:16:56Z"
+        }
+      ],
+      "at": "2026-12-04T17:16:59Z",
+      "generator": {
+        "virtualUsers": 1050,
+        "coverS": 0.322
+      },
+      "p50": 1.254528,
+      "p95": 32.663247,
+      "p99": 78.72388120000004,
+      "mean": 5.860632885048643,
+      "successRate": 1.0,
+      "throughputRps": 3103.05,
+      "unstable": true,
+      "repeats": 3,
+      "failedRepeats": 0,
+      "droppedRepeats": 1,
+      "resources": {
+        "method": "window",
+        "repeats": 3,
+        "containers": {
+          "gateway": {
+            "cores": 0.7671,
+            "maxCores": 0.801,
+            "workingSetMiB": 202.7,
+            "anonMiB": 189.1
+          },
+          "chain-api": {
+            "cores": 0.6245,
+            "maxCores": 0.6436,
+            "workingSetMiB": 123.7,
+            "anonMiB": 117.1
+          },
+          "postgres": {
+            "cores": 0.6764,
+            "maxCores": 0.7068,
+            "workingSetMiB": 100.8,
+            "anonMiB": 21.0
+          }
+        }
+      }
+    },
+    {
+      "offeredRps": 3413,
+      "runs": [
+        {
+          "offeredRps": 3413,
+          "p50": 2.34181,
+          "p95": 116.603869,
+          "p99": 185.98085119999988,
+          "mean": 20.91150210216654,
+          "sent": 68261,
+          "dropped": 0,
+          "failed": 0,
+          "succeeded": 68261,
+          "successRate": 1.0,
+          "throughputRps": 3413.05,
+          "serviceCpuMsPerRequest": 0.25218547905068855,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 85325,
+                "median": 1.4155209999880753,
+                "p95": 35.694931000005454,
+                "p99": 81.18997000006493
+              },
+              "handler": {
+                "count": 85325,
+                "median": 1.4174499999498948,
+                "p95": 35.69707999995444,
+                "p99": 81.19086899992544
+              },
+              "own": {
+                "count": 85325,
+                "median": 0.0016879999893717468,
+                "p95": 0.00401799997780472,
+                "p99": 0.008871999918483198
+              }
+            },
+            "gc": {
+              "collections": 145,
+              "pauseMs": 302.7865870296955,
+              "maxMs": 21.434338003396988
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 76952,
+                "rows": 76952,
+                "meanExecMs": 0.03373902895311444,
+                "stddevExecMs": 0.062049224516497414,
+                "minExecMs": 0.013191,
+                "maxExecMs": 7.746905
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 8373,
+                "rows": 8373,
+                "meanExecMs": 0.05507038624149037,
+                "stddevExecMs": 0.0682920289065638,
+                "minExecMs": 0.022860000000000002,
+                "maxExecMs": 2.512733
+              }
+            ],
+            "wal": {
+              "records": 24753,
+              "bytes": 1361780,
+              "buffersFull": 0,
+              "writes": 7640,
+              "syncs": 7589,
+              "writeMs": 180.772,
+              "syncMs": 8357.438
+            },
+            "database": {
+              "commits": 84491,
+              "rollbacks": 0,
+              "activeMs": 17346.37,
+              "sessionMs": 328442.512
+            },
+            "cpuMsByProcess": {
+              "backends": 17190.0,
+              "background": 20.0,
+              "walWriter": 20.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 21613.721,
+              "waitMs": 2124.422,
+              "runs": 29144
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 15842.17,
+              "waitMs": 618.983,
+              "runs": 49301
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 0,
+              "runMs": 17330.69,
+              "waitMs": 7348.177,
+              "runs": 111219
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.81,
+            "chain-api": 0.596,
+            "postgres": 0.673
+          },
+          "k6Cores": 1.125,
+          "k6CpuWaitShare": 0.0965,
+          "resources": {
+            "method": "window",
+            "seconds": 19.06,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.8603,
+                "maxCores": 0.8814,
+                "workingSetMiB": 112.7,
+                "anonMiB": 100.6,
+                "cpuWaitShare": 0.0331,
+                "cpuStallShare": 0.0054
+              },
+              "chain-api": {
+                "cores": 0.6536,
+                "maxCores": 0.6658,
+                "workingSetMiB": 170.2,
+                "anonMiB": 161.9,
+                "cpuWaitShare": 0.0275,
+                "cpuStallShare": 0.0126
+              },
+              "postgres": {
+                "cores": 0.7309,
+                "maxCores": 0.7659,
+                "workingSetMiB": 99.4,
+                "anonMiB": 20.0,
+                "cpuWaitShare": 0.0969,
+                "cpuStallShare": 0.0129
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:17:36Z"
+        },
+        {
+          "offeredRps": 3413,
+          "p50": 2.318031,
+          "p95": 91.595823,
+          "p99": 200.17184379999972,
+          "mean": 16.591333230761464,
+          "sent": 68261,
+          "dropped": 0,
+          "failed": 0,
+          "succeeded": 68261,
+          "successRate": 1.0,
+          "throughputRps": 3413.05,
+          "serviceCpuMsPerRequest": 0.2518913356850704,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 85327,
+                "median": 1.1256790000479668,
+                "p95": 29.103190000052564,
+                "p99": 77.3419490000233
+              },
+              "handler": {
+                "count": 85327,
+                "median": 1.1279390000272542,
+                "p95": 29.10495099995751,
+                "p99": 77.3430839999346
+              },
+              "own": {
+                "count": 85327,
+                "median": 0.0017340000486001372,
+                "p95": 0.003994999919086695,
+                "p99": 0.008659999934025109
+              }
+            },
+            "gc": {
+              "collections": 58,
+              "pauseMs": 156.12720599770546,
+              "maxMs": 12.742293000221252
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 76828,
+                "rows": 76828,
+                "meanExecMs": 0.03435252328578115,
+                "stddevExecMs": 0.08802839650655976,
+                "minExecMs": 0.013779,
+                "maxExecMs": 10.549262
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 8499,
+                "rows": 8499,
+                "meanExecMs": 0.05859733109777635,
+                "stddevExecMs": 0.21389179705011488,
+                "minExecMs": 0.023131,
+                "maxExecMs": 17.484855
+              }
+            ],
+            "wal": {
+              "records": 25191,
+              "bytes": 1387675,
+              "buffersFull": 0,
+              "writes": 7854,
+              "syncs": 7814,
+              "writeMs": 190.156,
+              "syncMs": 8650.127
+            },
+            "database": {
+              "commits": 84635,
+              "rollbacks": 0,
+              "activeMs": 17736.265,
+              "sessionMs": 283436.598
+            },
+            "cpuMsByProcess": {
+              "backends": 17680.0,
+              "background": 20.0,
+              "walWriter": 20.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 21625.184,
+              "waitMs": 830.979,
+              "runs": 28147
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 16340.874,
+              "waitMs": 539.433,
+              "runs": 52538
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 0,
+              "runMs": 17817.372,
+              "waitMs": 7093.236,
+              "runs": 110283
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.804,
+            "chain-api": 0.608,
+            "postgres": 0.689
+          },
+          "k6Cores": 1.1167,
+          "k6CpuWaitShare": 0.0799,
+          "resources": {
+            "method": "window",
+            "seconds": 19.07,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.8731,
+                "maxCores": 0.8918,
+                "workingSetMiB": 174.7,
+                "anonMiB": 159.2,
+                "cpuWaitShare": 0.0247,
+                "cpuStallShare": 0.0045
+              },
+              "chain-api": {
+                "cores": 0.6653,
+                "maxCores": 0.6738,
+                "workingSetMiB": 180.8,
+                "anonMiB": 171.7,
+                "cpuWaitShare": 0.0241,
+                "cpuStallShare": 0.0082
+              },
+              "postgres": {
+                "cores": 0.7554,
+                "maxCores": 0.7812,
+                "workingSetMiB": 100.9,
+                "anonMiB": 21.1,
+                "cpuWaitShare": 0.0904,
+                "cpuStallShare": 0.0085
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:18:16Z"
+        },
+        {
+          "offeredRps": 3413,
+          "p50": 2.849646,
+          "p95": 113.5081672,
+          "p99": 195.40460809999865,
+          "mean": 21.511792376147607,
+          "sent": 67867,
+          "dropped": 394,
+          "failed": 0,
+          "succeeded": 67867,
+          "successRate": 0.9942280365069366,
+          "throughputRps": 3393.35,
+          "serviceCpuMsPerRequest": 0.25677977416962,
+          "server": {
+            "timings": {
+              "upstream": {
+                "count": 84931,
+                "median": 1.4289130000397563,
+                "p95": 44.71563099999912,
+                "p99": 79.18220199993812
+              },
+              "handler": {
+                "count": 84931,
+                "median": 1.4309079999802634,
+                "p95": 44.71765699994285,
+                "p99": 79.18353000003844
+              },
+              "own": {
+                "count": 84931,
+                "median": 0.0017140000127255917,
+                "p95": 0.0037670000456273556,
+                "p99": 0.008166000014171004
+              }
+            },
+            "gc": {
+              "collections": 34,
+              "pauseMs": 110.74203799664974,
+              "maxMs": 9.424356997013092
+            }
+          },
+          "postgres": {
+            "statements": [
+              {
+                "kind": "read",
+                "query": "SELECT value FROM items WHERE id = $1",
+                "calls": 76534,
+                "rows": 76534,
+                "meanExecMs": 0.03505535824600829,
+                "stddevExecMs": 0.06774754929537657,
+                "minExecMs": 0.014445,
+                "maxExecMs": 9.828879
+              },
+              {
+                "kind": "write",
+                "query": "UPDATE items SET value = value + $2 WHERE id = $1",
+                "calls": 8397,
+                "rows": 8397,
+                "meanExecMs": 0.05888031082529493,
+                "stddevExecMs": 0.0963675632457067,
+                "minExecMs": 0.022405,
+                "maxExecMs": 4.629375
+              }
+            ],
+            "wal": {
+              "records": 24556,
+              "bytes": 1352430,
+              "buffersFull": 0,
+              "writes": 7645,
+              "syncs": 7595,
+              "writeMs": 187.771,
+              "syncMs": 8604.993
+            },
+            "database": {
+              "commits": 83404,
+              "rollbacks": 0,
+              "activeMs": 17759.62,
+              "sessionMs": 244755.247
+            },
+            "cpuMsByProcess": {
+              "backends": 18010.0,
+              "background": 20.0,
+              "walWriter": 20.0
+            }
+          },
+          "threads": {
+            "gateway": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 21883.342,
+              "waitMs": 561.46,
+              "runs": 22386
+            },
+            "chain-api": {
+              "count": 11,
+              "started": 0,
+              "ended": 0,
+              "runMs": 16706.909,
+              "waitMs": 496.944,
+              "runs": 47757
+            },
+            "postgres": {
+              "count": 16,
+              "started": 10,
+              "ended": 0,
+              "runMs": 18145.915,
+              "waitMs": 7031.437,
+              "runs": 109986
+            }
+          },
+          "containerCpuShare": {
+            "gateway": 0.814,
+            "chain-api": 0.622,
+            "postgres": 0.697
+          },
+          "k6Cores": 1.1681,
+          "k6CpuWaitShare": 0.0793,
+          "resources": {
+            "method": "window",
+            "seconds": 19.0,
+            "readings": 5,
+            "containers": {
+              "gateway": {
+                "cores": 0.8836,
+                "maxCores": 0.9187,
+                "workingSetMiB": 191.4,
+                "anonMiB": 177.2,
+                "cpuWaitShare": 0.0235,
+                "cpuStallShare": 0.0047
+              },
+              "chain-api": {
+                "cores": 0.6787,
+                "maxCores": 0.7095,
+                "workingSetMiB": 184.0,
+                "anonMiB": 175.7,
+                "cpuWaitShare": 0.0226,
+                "cpuStallShare": 0.0081
+              },
+              "postgres": {
+                "cores": 0.7547,
+                "maxCores": 0.7961,
+                "workingSetMiB": 100.6,
+                "anonMiB": 21.0,
+                "cpuWaitShare": 0.0901,
+                "cpuStallShare": 0.0095
+              }
+            }
+          },
+          "drain": {
+            "seconds": 0.5,
+            "healthy": true,
+            "databaseIdle": true
+          },
+          "at": "2026-12-04T17:18:57Z"
+        }
+      ],
+      "at": "2026-12-04T17:19:00Z",
+      "generator": {
+        "virtualUsers": 1050,
+        "coverS": 0.293
+      },
+      "p50": 2.34181,
+      "p95": 113.5081672,
+      "p99": 195.40460809999865,
+      "mean": 20.91150210216654,
+      "successRate": 1.0,
+      "throughputRps": 3413.05,
+      "unstable": false,
+      "repeats": 3,
+      "failedRepeats": 0,
+      "droppedRepeats": 1,
+      "resources": {
+        "method": "window",
+        "repeats": 3,
+        "containers": {
+          "gateway": {
+            "cores": 0.8731,
+            "maxCores": 0.8918,
+            "workingSetMiB": 174.7,
+            "anonMiB": 159.2
+          },
+          "chain-api": {
+            "cores": 0.6653,
+            "maxCores": 0.6738,
+            "workingSetMiB": 180.8,
+            "anonMiB": 171.7
+          },
+          "postgres": {
+            "cores": 0.7547,
+            "maxCores": 0.7812,
+            "workingSetMiB": 100.6,
+            "anonMiB": 21.0
+          }
+        }
+      }
+    }
+  ],
+  "echo": [
+    {
+      "offeredRps": 1551,
+      "p50": 0.21667,
+      "p95": 0.60909,
+      "p99": 1.3382083999999992,
+      "mean": 0.28089053886077125,
+      "sent": 31021,
+      "dropped": 0,
+      "failed": 0,
+      "succeeded": 31021,
+      "successRate": 1.0,
+      "throughputRps": 1551.05
+    },
+    {
+      "offeredRps": 2327,
+      "p50": 0.222097,
+      "p95": 0.594365,
+      "p99": 1.5000933999999995,
+      "mean": 0.29347501437442114,
+      "sent": 46541,
+      "dropped": 0,
+      "failed": 0,
+      "succeeded": 46541,
+      "successRate": 1.0,
+      "throughputRps": 2327.05
+    },
+    {
+      "offeredRps": 2792,
+      "p50": 0.224278,
+      "p95": 0.536206,
+      "p99": 1.3656577999999997,
+      "mean": 0.28045573412009234,
+      "sent": 55841,
+      "dropped": 0,
+      "failed": 0,
+      "succeeded": 55841,
+      "successRate": 1.0,
+      "throughputRps": 2792.05
+    },
+    {
+      "offeredRps": 3103,
+      "p50": 0.218279,
+      "p95": 0.550493,
+      "p99": 1.5784658000000027,
+      "mean": 0.2791677008104926,
+      "sent": 62061,
+      "dropped": 0,
+      "failed": 0,
+      "succeeded": 62061,
+      "successRate": 1.0,
+      "throughputRps": 3103.05
+    },
+    {
+      "offeredRps": 3413,
+      "p50": 0.192941,
+      "p95": 0.530585,
+      "p99": 1.5648747999999915,
+      "mean": 0.27330135006811995,
+      "sent": 68261,
+      "dropped": 0,
+      "failed": 0,
+      "succeeded": 68261,
+      "successRate": 1.0,
+      "throughputRps": 3413.05
+    }
+  ]
+}

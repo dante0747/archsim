@@ -57,7 +57,7 @@ requests per second (26,000 to 300,000).
 | P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | merged | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image`, `docs/tail-evidence`, `feat/breakdown-in-investigations-only` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60), [#61](https://github.com/dante0747/archsim/pull/61), [#62](https://github.com/dante0747/archsim/pull/62), [#63](https://github.com/dante0747/archsim/pull/63) | `dbdf7a58`, `e2d5f567`, `b21b8e65`, `a1793535`, `a779dfd0`, `12edf520` |
 | H3 | Third held-out set, registered and sealed | P3 | merged | `feat/bursty-arrivals`, `feat/register-third-held-out-set`, `chore/record-third-set-commit` | [#64](https://github.com/dante0747/archsim/pull/64), [#65](https://github.com/dante0747/archsim/pull/65), [#67](https://github.com/dante0747/archsim/pull/67) | `a223cb2a`, `1410bcab`, `028cafcb` |
 | P4 | Host contention model fitted per part | H3, P3 | merged: evidence and decision (ADR-0130); the switch comes with P5 | `docs/p4-part-contention` | [#68](https://github.com/dante0747/archsim/pull/68) | `a1650542` |
-| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | P5a's instrument (ADR-0131) and P5b's rules and evidence merged; P5c's prototype of P8's mechanism brought no stack's median knee error closer by more than a point; its second instrument (ADR-0132) and P5d's rules merged, and P5d's checks run; how cpu.pressure's share is read corrected, in review | `feat/postgres-time-per-repeat`, `docs/p5b-rules`, `docs/p5b-evidence`, `feat/thread-waits-per-repeat`, `docs/p5d-rules`, `docs/cpu-pressure-share` | [#69](https://github.com/dante0747/archsim/pull/69), [#70](https://github.com/dante0747/archsim/pull/70), [#71](https://github.com/dante0747/archsim/pull/71), [#72](https://github.com/dante0747/archsim/pull/72), [#73](https://github.com/dante0747/archsim/pull/73), [#74](https://github.com/dante0747/archsim/pull/74) | `2421a2ac`, `6e89b4f1`, `5ac6d0fc`, `c5e16b4b`, `650bd617` |
+| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | P5a's instrument (ADR-0131) and P5b's rules and evidence merged; P5c's prototype of P8's mechanism brought no stack's median knee error closer by more than a point; its second instrument (ADR-0132), P5d's rules and the `cpuWaitShare` correction merged; P5d's evidence in review: no step refuted that the threads wait for a CPU more than a plain queue; chain's PostgreSQL supported it at both points, java-mixed's at 0.75 only, python-wide's at 0.9 only and python-wide's service at 0.75; in the judged repeats the wait per request was at most 5.9% of the p95, and above a fortieth of it at four steps at 0.75 | `feat/postgres-time-per-repeat`, `docs/p5b-rules`, `docs/p5b-evidence`, `feat/thread-waits-per-repeat`, `docs/p5d-rules`, `docs/cpu-pressure-share`, `docs/p5d-evidence` | [#69](https://github.com/dante0747/archsim/pull/69), [#70](https://github.com/dante0747/archsim/pull/70), [#71](https://github.com/dante0747/archsim/pull/71), [#72](https://github.com/dante0747/archsim/pull/72), [#73](https://github.com/dante0747/archsim/pull/73), [#74](https://github.com/dante0747/archsim/pull/74), [#75](https://github.com/dante0747/archsim/pull/75) | `2421a2ac`, `6e89b4f1`, `5ac6d0fc`, `c5e16b4b`, `650bd617`, `1254e62e` |
 | P6 | Critical-path CPU apart from background CPU | H3 | planned | - | - | - |
 | P7 | Mechanistic wake-up overhead in place of the rate-indexed cost curve | H3 | planned | - | - | - |
 | P8 | Client connection pools per caller replica, CPU in segments around calls | H3 | planned | - | - | - |
@@ -555,7 +555,7 @@ mean what is now P5e.
 | PostgreSQL's own time recorded per repeat, with no service changed and nothing read inside the measured window | met: merged (#69, `2421a2ac`) |
 | The tail's waits attributed per stack, by rules fixed before the checks | met: the rules merged at 12:19:11 UTC (#70), and the first check's file is dated 12:19:37; the verdicts below (#71, `5ac6d0fc`) |
 | How long each container's threads wait for a CPU recorded per repeat, with no service changed and nothing read inside the measured window | met: merged (#72, `c5e16b4b`) |
-| Whether the threads wait for a CPU more, in total, than a plain queue at the same busy cores, judged per container by rules fixed before the checks | the rules merged at 16:29:26 UTC (#73, `650bd617`), and the first check's file is dated 16:30:14; the verdicts next |
+| Whether the threads wait for a CPU more, in total, than a plain queue at the same busy cores, judged per container by rules fixed before the checks | met: the rules merged at 16:29:26 UTC (#73, `650bd617`), and the first check's file is dated 16:30:14; the verdicts below (#75) |
 | The model judged better on the bottleneck check and the knee, with the busy cores kept, against `1.6.4-host` and with the designs off the host | planned (P5e) |
 
 **P5b's decision rules, fixed before its checks run.** This part was merged before the first of
@@ -632,7 +632,8 @@ Anything else is inconclusive, and the page says so.
 **P5b's results.** One `tail-check` of each experiment, on `main` at `6e89b4f1`, on 4 Dec 2026:
 the first file is dated 12:19:37 UTC and the last was written at 13:20. Every file is
 `dirty: false`, and all 75 repeats carry PostgreSQL's window. The files are
-`benchmarks/results/investigations/2026-12-04T*-tail.json`. The verdicts come from
+`benchmarks/results/investigations/2026-12-04T12-*-tail.json` and
+`benchmarks/results/investigations/2026-12-04T13-*-tail.json`. The verdicts come from
 `p5b_analysis.py` beside them, which applies the rules as written. It was last changed at
 12:16:58 UTC, before the rules merged; nothing in the repository can show that, since it arrives
 with the results. Every other figure here comes from `p5b_figures.py`, written after the checks,
@@ -832,7 +833,8 @@ Qp 0.0356, 0.0443, 0.0453, 0.0153 and 0.0142.
   0.013 ms at most. By the step's median, most of the slowest reads spent most of their time
   outside PostgreSQL's statements on pg-mixed and java-mixed and at go-mixed's knee; at 0.9 of
   go-mixed's knee and on python-wide the bound says nothing. PostgreSQL's CPU queue (H8) is 0.68
-  to 2.27 times a plain queue's share at its busy cores. One repeat above go-mixed's knee had a
+  to 2.27 times a plain queue's share at its busy cores (corrected below: 0.967 to 3.79 against
+  a plain queue's share counted as the kernel counts it). One repeat above go-mixed's knee had a
   stall in PostgreSQL's WAL.
 - **pg-mixed's requests wait for its one CPU.** At 0.9 of its knee its slow repeats are those
   where that CPU filled, on a CPU that cost more per request in those repeats: the model's own
@@ -903,15 +905,21 @@ loose, and P5b's comparison with a plain queue used the wrong share.
   - python-wide's: 2.41 and 1.87 (1.38 and 1.21);
   - PostgreSQL: 0.967 to 3.79 (0.68 to 2.27).
 
-  The plain queue's share assumes the waiting tasks spread over the CPUs. Where the kernel crowds
-  them onto fewer, only the measured share reads lower, so these ratios are, if anything, low.
+  The plain queue's share assumes the waiting tasks spread over the CPUs, all of them busy. Where
+  the kernel crowds them onto fewer busy CPUs, only the measured share reads lower. Where a task
+  waits on one CPU while another of the cpuset runs none of the container's tasks, the kernel
+  weights that other CPU near zero, and the measured share reads higher. So these ratios are not
+  bounds either way. (P5d's evidence, #75, amended this paragraph, which first called them, if
+  anything, low.)
 - **What changes in P5b's reading.** P5b read its ratios as the queues near a plain queue's. With
   the averaged share they are higher:
   - java-mixed's and go-mixed's services' share was 1.25 to 1.41 times a plain queue's;
   - python-wide's about twice;
   - PostgreSQL's up to 3.8 times.
 
-  They waited more often than a plain queue, or more of them at once. The plain queue's waits
+  The share was higher than a plain queue's. Either more of the cpuset's CPUs had a task waiting,
+  on average, than in a plain queue (more often, or on more CPUs at once), or the container used
+  its CPUs unevenly, which the weighting counts more (amended by #75). The plain queue's waits
   themselves (its mean and p95 waits above) do not change, nor does P5b's point that they are
   short beside the reads' p95. P5d's rules (#73) judge the total wait, and report the share only
   as a hint.
@@ -1050,6 +1058,156 @@ Anything else is inconclusive, and the page says so.
       Node.js's runtimes.
   - **Load-dependent:** each point's verdict is read for its own load.
   - **Inconclusive, or not judged:** no verdict for P5e; W is still held against the model's queue.
+
+**P5d's results.** One `tail-check` of each experiment, on `main` at `650bd617`, on 4 Dec 2026:
+the rules merged at 16:29:26 UTC, the first file is dated 16:30:14 and the last was written at
+17:34. Every file is `dirty: false`. They are
+`benchmarks/results/investigations/2026-12-04T16-*-tail.json` and
+`benchmarks/results/investigations/2026-12-04T17-*-tail.json`.
+- The verdicts and the threads' figures come from `p5d_analysis.py`, which merged with the rules
+  and has not changed since. Its output, every repeat at every step with the figures the rules
+  report, is the per-repeat report they ask for.
+- It marks every repeat at every step, but the rules judge only at 0.75 and 0.9 of the knee: its
+  marks at the other steps are not verdicts.
+- k6's p95s, the dropped requests, the comparison with P5b's checks and the CPU per request come
+  from the files themselves.
+
+*More repeats fell behind at the knee than in P5b's checks.* k6 dropped requests in 2 of the 15
+repeats at 0.75 of the knee, 6 of 15 at 0.9 and 11 of 15 at the knee, against P5b's 3, 6 and 7.
+Near a knee a step's p95 still varies several-fold between repeats: java-mixed's at 0.9 of its
+knee was 481, 315 and 10.0 ms, the first two falling behind. At 0.9 of pg-mixed's and java-mixed's
+knees two of three repeats fell behind, so those steps are not judged.
+
+python-wide ran slower and costlier. In P5b's checks it dropped nothing at any step; here it fell
+behind in one repeat at 0.9 and in all three at the knee. Its step's median p95 was 20.0 ms
+against 5.56 at 0.75, and 108 against 14.6 at 0.9. It is the only stack whose CPU per request
+(busy cores over throughput, the step's median) was higher than four hours earlier at every step,
+in each of its containers:
+- in its service, 26% at 0.75 and 21% at 0.9 (9% at half the knee);
+- in PostgreSQL, 29% and 31% (8%).
+
+At 0.75 and 0.9 the other stacks' CPU per request moved both ways: java-mixed's 7% to 9% lower,
+go-mixed's within 2%, pg-mixed's 15% to 41% lower, chain's within 6%. These figures name no
+cause.
+
+*Verdicts by the rules,* with R in each judged repeat, in the order they ran (a step needs two):
+
+| Container | 0.75 of the knee | 0.9 of the knee | H9 |
+| --- | --- | --- | --- |
+| java-mixed's service | inconclusive (2.38, 2.47) | not judged: one repeat kept up (2.08) | inconclusive, at 0.75 only |
+| java-mixed's PostgreSQL | **supported** (3.43, 3.15) | not judged: one kept up (2.51) | **supported**, at 0.75 only |
+| python-wide's service | **supported** (2.71, 3.45, 3.47) | inconclusive (1.39, 1.82: no majority) | load-dependent |
+| python-wide's PostgreSQL | not judged: readings and window disagree in all three | **supported** (4.27, 4.38) | **supported**, at 0.9 only |
+| pg-mixed's PostgreSQL | inconclusive (1.66, 2.23) | not judged: one kept up (1.36) | inconclusive, at 0.75 only |
+| go-mixed's PostgreSQL | inconclusive (2.96, 2.98) | inconclusive (2.69, 2.80) | inconclusive |
+| chain's PostgreSQL | **supported** (3.85, 3.89, 3.74) | **supported** (3.89, 3.26, 2.99) | **supported** |
+
+Where readings and window disagree (python-wide's PostgreSQL at 0.75, and one of go-mixed's
+repeats there), PostgreSQL's CPU per request from the readings was 10.5% to 11.2% below the
+window's (its busy cores over k6's throughput), just outside the rules' 10%.
+
+No step refuted H9. Across the 26 judged repeats R runs from 1.36 to 4.38, with a median of 2.97:
+11 at 3 or more, and 2 at 1.5 or less, both at 0.9 (pg-mixed's PostgreSQL, python-wide's service).
+
+*How large the waits are,* in the judged repeats. W is the threads' wait for a CPU per request, M
+a plain queue's at the same busy cores (ms):
+
+| Container | 0.75 of the knee | 0.9 of the knee |
+| --- | --- | --- |
+| java-mixed's service | W 0.35 to 0.479, M 0.142 to 0.201 | its one judged repeat: W 0.39, M 0.188 |
+| java-mixed's PostgreSQL | W 0.0629 to 0.0907, M 0.02 to 0.0265 | its one judged repeat: W 0.0628, M 0.025 |
+| python-wide's service | W 1.09 to 1.31, M 0.316 to 0.484 | W 1.31 to 1.35, M 0.722 to 0.972 |
+| python-wide's PostgreSQL | not judged | W 0.0754 to 0.0807, M 0.0172 to 0.0189 |
+| pg-mixed's PostgreSQL | W 0.0201 to 0.0356, M 0.0121 to 0.016 | its one judged repeat: W 0.0329, M 0.0243 |
+| go-mixed's PostgreSQL | W 0.062 to 0.0658, M 0.021 to 0.0221 | W 0.0898 to 0.0925, M 0.033 to 0.0334 |
+| chain's PostgreSQL | W 0.0492 to 0.0629, M 0.0132 to 0.0163 | W 0.0609 to 0.0911, M 0.0203 to 0.0234 |
+
+W against the p95, in fortieths: k6's p95 P for the services, and for PostgreSQL on chain, whose
+gateway times no read; the reads' p95 D for PostgreSQL on the other four. A step is above when
+most of its judged repeats are:
+
+| Container | 0.75 of the knee | 0.9 of the knee |
+| --- | --- | --- |
+| java-mixed's service | above (1.27, 1.26) | not judged |
+| java-mixed's PostgreSQL | above (1.07, 1.40) | not judged |
+| python-wide's service | above (1.15, 2.18, 2.35) | not above (0.62, 0.48) |
+| python-wide's PostgreSQL | not judged | not above (0.80, 0.78) |
+| pg-mixed's PostgreSQL | not above (1.33, 0.96: a tie is not above) | not judged |
+| go-mixed's PostgreSQL | above (1.81, 1.76) | not above (0.43, 0.39) |
+| chain's PostgreSQL | not above (0.25, 0.30, 0.38) | not above (0.03, 0.08, 0.21) |
+
+At 0.75 the wait per request was above a fortieth of the p95, the rules' line for waits that could
+make it, at four steps: java-mixed's service and PostgreSQL, python-wide's service and go-mixed's
+PostgreSQL. In the judged repeats it was at most 5.9% of k6's p95: 1.14 ms against 19.3 ms, on
+python-wide's service at 0.75, whose p95 had risen since P5b's checks (above).
+
+*The steps the rules do not judge,* as the script prints them, with no verdict:
+- At half the knee no repeat fell behind, and R was 3.58 to 21.3 in every repeat of every judged
+  container: the threads waited several times a plain queue's where a plain queue barely waits.
+  - python-wide's service waited 0.803 to 0.859 ms per request (R 17.0 to 21.3), 8.05 to 8.59
+    fortieths of k6's p95 of about 4 ms: about a fifth of it.
+  - java-mixed's service waited 0.214 and 0.366 ms (R 3.58 and 3.85) in the two repeats whose
+    readings and window agree. In its first repeat, marked not judged, it waited 1.6 ms (R 6.31),
+    with its readings 15% above the window and 177 threads started: the JVM's first repeat.
+  - PostgreSQL waited 0.0233 to 0.0809 ms on every stack (R 4.26 to 9.29).
+- At the knee and at 1.1 of it, where 24 of the 30 repeats fell behind, R was 0.534 to 7.54. A
+  repeat that fell behind is no steady state, so there R is no comparison with a plain queue.
+
+*Beside the verdicts, not judged:*
+- **S, a hint at the waits' kind,** was 1.14 to 3.90 in the judged repeats, above 1 in all 26.
+  - S above 1 says that, on average, more of the cpuset's CPUs had a task waiting than in a plain
+    queue (more often, or on more CPUs at once), or that the container used its CPUs unevenly:
+    the kernel weights each CPU by its non-idle time, which raises S then, as PostgreSQL's may at
+    0.4 to 0.8 busy cores of its two.
+  - In 24 of the 26, S was below R. In those, more tasks waited at once on a CPU than in a plain
+    queue that spreads them one per CPU. Bursts do that. So does crowding onto CPUs that all stay
+    busy, which adds no wait.
+  - A task waiting on one CPU while another CPU of the cpuset runs none of the container's tasks,
+    the imbalance P5e must rule out, would raise S at least as much as R. As a hint, then, S points
+    to bursts rather than to that imbalance. The rules' description of S gives only the crowding
+    case.
+  - The two others, with S at or above R, are python-wide's service at 0.9.
+- **Runs per request,** in the judged repeats: the threads ran 3.89 to 3.99 times per request in
+  java-mixed's service, 4.87 to 7.53 in python-wide's and 1.25 to 1.31 in PostgreSQL. Each run
+  waited 0.0901 to 0.12 ms on average in java-mixed's service, 0.145 to 0.278 in python-wide's and
+  0.016 to 0.0709 in PostgreSQL. The model runs a request's CPU as one burst.
+- **Processes started.** On pg-mixed and chain PostgreSQL started 9 or 10 processes in every
+  repeat; on the other three stacks, none in most repeats.
+  - pg-mixed's service and chain's API, the one of chain's services that connects, are Node.js's,
+    with pools of 10 (`PG_POOL: "10"` in `benchmarks/compose.yaml`).
+  - node-postgres closes a connection left idle for 10 s by default (`idleTimeoutMillis`, which
+    `benchmarks/service/server.js` does not set).
+  - k6 runs for 25 s in each repeat, and the repeats start 36 to 40 s apart. So the pool likely
+    closes its connections between repeats, and each warm-up opens them again, a new process each.
+- **The Node.js and Go services, without a verdict.** Their requests wait in their runtimes, out of
+  the kernel's sight, so their threads' R says nothing about their requests' waits.
+  - In every repeat at 0.75 and 0.9, Node.js's threads waited 0.00459 to 0.0511 times a plain
+    queue's and ran 0.407 to 1.05 times per request: an event loop serves several requests in a
+    run.
+  - Go's threads ran 2.61 to 3.98 times per request there. They waited 0.943 to 1.18 times a plain
+    queue's in the repeats that kept up, and 1.56 to 1.99 times at half the knee.
+
+**What P5e takes from it,** by the rules. Whatever the verdict, P5e first holds W against the
+model's own CPU wait per request at the same busy cores: W is the figure to match. This page
+reads that as at every step measured, since half the knee, which the rules do not judge, shows
+the largest R.
+- **chain's PostgreSQL, and python-wide's at 0.9** (H9 supported, W at most a fortieth of the
+  p95): their threads waited about 3 to 4.4 times a plain queue's, but too little in total to move
+  the p95 or the knee. P5e leaves them out, unless a thread whose wait delays many requests is
+  shown to carry them.
+- **java-mixed's PostgreSQL and python-wide's service, at 0.75** (H9 supported, W above a
+  fortieth): waits that could make the p95. Before modelling them, P5e rules out the testbed's own
+  mechanisms, which a model of the design should not carry:
+  - imbalance between the cpuset's CPUs, each with its own run queue;
+  - the host taking the VM's CPUs.
+- **The rest, inconclusive or not judged:** java-mixed's service; pg-mixed's and go-mixed's
+  PostgreSQL; python-wide's service at 0.9; java-mixed's PostgreSQL at 0.9 and python-wide's at
+  0.75. No verdict for P5e; their W is still held against the model's queue.
+- **Nothing was refuted,** so no rule sends P5e elsewhere yet. The repeats that fell behind are not
+  judged, and at 0.9 of pg-mixed's and java-mixed's knees two of three did, leaving those steps
+  without a verdict. In those repeats W was higher: java-mixed's service waited 2.33 and 1.18 ms
+  per request, against 0.39 in the repeat that kept up. These figures cannot tell whether those
+  waits led to the fall or followed it.
 
 ## P6 to P10, S1-S5
 
