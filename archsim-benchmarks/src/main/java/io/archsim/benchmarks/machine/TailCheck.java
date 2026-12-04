@@ -25,14 +25,15 @@ import io.archsim.benchmarks.results.Timestamps;
 /**
  * What sets an experiment's tail near its knee (the accuracy programme's P3). Its stack
  * is started and settled. Steps at shares of its latest measured knee are measured as a
- * campaign measures them, with every instrument a repeat records: k6's breakdown of each
- * request's time and its own CPU pressure, each container's CPU pressure, the service's
- * own timings and its garbage-collection pauses. Then the echo ladder runs at the same
- * loads: k6 against the service's health endpoint, which does no work, for the latency
- * the testbed and the service's HTTP stack add without any handler work. It writes
- * {@code results/investigations/<start>-<experiment>-tail.json}. A held-out experiment is
- * refused until its campaign, which a frozen engine predicts first, has measured it;
- * after that nothing of it is unseen.
+ * campaign measures them, with every instrument a repeat records (k6's own CPU pressure,
+ * each container's CPU pressure, the service's own timings and its garbage-collection
+ * pauses) and, unless the plan leaves it out as a campaign does, k6's breakdown of each
+ * request's time, which costs k6 some of its CPU (ADR-0127). Then the echo ladder runs at
+ * the same loads: k6 against the service's health endpoint, which does no work, for the
+ * latency the testbed and the service's HTTP stack add without any handler work. It
+ * writes {@code results/investigations/<start>-<experiment>-tail.json}. A held-out
+ * experiment is refused until its campaign, which a frozen engine predicts first, has
+ * measured it; after that nothing of it is unseen.
  */
 public final class TailCheck {
 
@@ -45,9 +46,10 @@ public final class TailCheck {
 	private static final String HOW = "The experiment's stack, settled, measured at shares of its latest "
 			+ "measured knee as a campaign measures a step (" + Measurement.REPEATS + " repeats of k6's "
 			+ Protocol.WARMUP_S + " s warm-up and " + Protocol.DURATION_S + " s window), each repeat with k6's "
-			+ "breakdown of a request's time and its own CPU pressure, each container's CPU pressure, and the "
-			+ "service's own timings and garbage-collection pauses, which count from the repeat's reset and so span "
-			+ "the warm-up too; then the echo ladder: k6 against the service's health endpoint, which does no work, "
+			+ "own CPU pressure, each container's CPU pressure, the service's own timings and garbage-collection "
+			+ "pauses, which count from the repeat's reset and so span the warm-up too, and, where breakdown is true, "
+			+ "k6's breakdown of a request's time, which a campaign leaves out for its cost to k6's CPU; then the "
+			+ "echo ladder: k6 against the service's health endpoint, which does no work, "
 			+ "at the same loads, once each, for the latency the testbed and the service's HTTP stack add without "
 			+ "any handler work.";
 
@@ -92,7 +94,7 @@ public final class TailCheck {
 	public static Plan plan(Path results, Experiment experiment, List<Double> fractions) {
 		JsonNode comparison = ResultFiles.read(results.resolve(experiment.id()).resolve("comparison.json"))
 			.orElseThrow(() -> new IllegalArgumentException(unmeasured(experiment)));
-		return new Plan(experiment, measuredKnee(comparison, experiment), fractions);
+		return new Plan(experiment, measuredKnee(comparison, experiment), fractions, true);
 	}
 
 	/**
@@ -110,14 +112,18 @@ public final class TailCheck {
 		Instruments running = stacks.up(experiment.stack());
 		ObjectNode measured;
 		try {
-			K6 k6 = new K6(running.compose(), this.tools.summaries());
+			K6 k6 = k6(running, plan);
 			Settling.settle(running, k6, this.tools.log(), experiment);
 			measured = measure(this.stepsOn.apply(running, k6), k6, plan);
 		}
 		finally {
 			stacks.down(experiment.stack());
 		}
-		ObjectNode file = NODES.objectNode().put("experiment", experiment.id()).put("at", started).put("how", HOW);
+		ObjectNode file = NODES.objectNode()
+			.put("experiment", experiment.id())
+			.put("at", started)
+			.put("how", HOW)
+			.put("breakdown", plan.breakdown());
 		ArrayNode shares = file.putObject("knee").put("measuredRps", plan.kneeRps()).putArray("fractions");
 		plan.fractions().forEach(shares::add);
 		file.set("provenance", provenance);
@@ -137,6 +143,12 @@ public final class TailCheck {
 		ObjectNode pinned = environment.putObject("cpusets");
 		this.tools.cpusets().of(experiment.stack(), this.tools.environment()).forEach(pinned::put);
 		return environment;
+	}
+
+	// k6 on the running stack, asked for the breakdown when the plan wants it
+	private K6 k6(Instruments running, Plan plan) {
+		K6 k6 = new K6(running.compose(), this.tools.summaries());
+		return plan.breakdown() ? k6.withBreakdown() : k6;
 	}
 
 	private ObjectNode measure(Steps steps, K6 k6, Plan plan) {
@@ -194,8 +206,10 @@ public final class TailCheck {
 	 * @param experiment the experiment
 	 * @param kneeRps its latest measured knee
 	 * @param fractions the shares of the knee
+	 * @param breakdown whether k6 also records where each request's time went, at a cost
+	 * to its own CPU: {@link #plan} asks for it, {@link #withoutBreakdown} does not
 	 */
-	public record Plan(Experiment experiment, double kneeRps, List<Double> fractions) {
+	public record Plan(Experiment experiment, double kneeRps, List<Double> fractions, boolean breakdown) {
 
 		// refuses shares that give no load; copies the shares
 		public Plan {
@@ -217,6 +231,14 @@ public final class TailCheck {
 		 */
 		public List<Long> rates() {
 			return this.fractions.stream().map((fraction) -> Math.round(fraction * this.kneeRps)).toList();
+		}
+
+		/**
+		 * The same plan without k6's breakdown, as a campaign measures.
+		 * @return the plan
+		 */
+		public Plan withoutBreakdown() {
+			return new Plan(this.experiment, this.kneeRps, this.fractions, false);
 		}
 
 	}

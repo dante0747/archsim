@@ -12,15 +12,15 @@ for when that version changes.
 
 - **Every measured repeat records where its latency went, and `tail-check` measures what sets a
   stack's tail ([ADR-0127](docs/adr/0127-record-where-a-requests-time-goes-in-every-measured-repeat.md),
-  proposed).** A repeat in `measured.json` now keeps k6's breakdown of a request's time (waiting
-  for the response against blocked before sending) and how long k6's own tasks waited for a CPU,
-  each container's CPU pressure (the share of time its tasks waited for a CPU, from `cpu.pressure`)
-  and the service's own timings and garbage-collection pauses, which its `/stats` reported and the
-  harness dropped. Calibration passes record k6's breakdown and the CPU pressure too; the model
-  inputs keep their shape. The harness's new `tail-check <experiment>` measures a stack at shares
-  of its knee with them, then the echo ladder: k6 against the health endpoint, which does no
-  work, for the latency the testbed and the service's HTTP stack add at each load. No committed
-  figure changes.
+  proposed).** A repeat in `measured.json` now keeps how long k6's own tasks waited for a CPU, each
+  container's CPU pressure (the share of time its tasks waited for a CPU, from `cpu.pressure`) and
+  the service's own timings and garbage-collection pauses, which its `/stats` reported and the
+  harness dropped. Calibration passes record the CPU pressure too. The harness's new
+  `tail-check <experiment>` measures a stack at shares of its knee with them and with k6's
+  breakdown of a request's time (waiting for the response against blocked before sending), which
+  the campaigns leave out for its cost to k6's CPU (`--no-breakdown` measures as they do); then
+  the echo ladder: k6 against the health endpoint, which does no work, for the latency the testbed
+  and the service's HTTP stack add at each load. No committed figure changes.
 
 - **`judge` applies the rules a model change is judged by
   ([ADR-0126](docs/adr/0126-judge-a-model-by-how-it-reaches-its-knee.md), proposed).** The

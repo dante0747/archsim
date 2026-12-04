@@ -63,6 +63,33 @@ class TailCheckCommandTests {
 		assertThat(check.at("/provenance/machineId").stringValue()).isEqualTo("test-rig");
 	}
 
+	// the steps, a campaign's measurement on the fake machine, are what the breakdown is
+	// for
+	@Test
+	void execute_tailCheck_asksEveryStepsK6RunForTheBreakdown(@TempDir Path root) throws IOException {
+		FakeMachine machine = FakeMachine.checking(root, Map.of());
+		knee(root);
+
+		machine.commandLine(root, new StringWriter(), new StringWriter())
+			.execute("tail-check", "pg-mixed", "--fractions", "0.5");
+
+		assertThat(machine.docker().commands()).filteredOn((command) -> command.contains("OUT=step-"))
+			.hasSize(3)
+			.allMatch((command) -> command.contains(" -e BREAKDOWN=1 "));
+	}
+
+	@Test
+	void execute_tailCheckWithoutTheBreakdown_measuresAsACampaignDoes(@TempDir Path root) throws IOException {
+		FakeMachine machine = FakeMachine.checking(root, Map.of());
+		knee(root);
+
+		machine.commandLine(root, new StringWriter(), new StringWriter())
+			.execute("tail-check", "pg-mixed", "--fractions", "0.5", "--no-breakdown");
+
+		assertThat(ResultFiles.read(root.resolve(WRITTEN)).orElseThrow().get("breakdown").booleanValue()).isFalse();
+		assertThat(machine.docker().commands()).noneMatch((command) -> command.contains("BREAKDOWN"));
+	}
+
 	// the defaults live in TailCheck.FRACTIONS alone
 	@Test
 	void execute_tailCheckHelp_namesTheDefaultShares(@TempDir Path root) throws IOException {

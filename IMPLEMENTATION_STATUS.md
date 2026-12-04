@@ -21,15 +21,16 @@ listed under "Implemented" is a stub or a mock.
 
 ## Implemented and covered by automated tests
 
-**Where the tail comes from, measured (2026-12-03, ADR-0127).** Each measured repeat keeps k6's
-breakdown of a request's time (`K6Measured`: waiting, blocked, connecting) and its own CPU pressure
-(`K6Cpu`: `k6CpuWaitShare`), each container's CPU pressure (`CgroupReading`, `WindowResources`:
-`cpuWaitShare`, `cpuStallShare`) and the service's own timings and garbage-collection pauses
-(`ServerFigures`). Calibration passes record k6's breakdown and the CPU pressure too, and the model
-inputs keep their shape (`K6Measured.withoutBreakdown`). `tail-check` (`TailCheck`) measures an
-experiment's stack at shares of its knee with them, then the echo ladder on the health endpoint, and
-writes `results/investigations/`. Tests: `CgroupReadingTests`, `CgroupsTests`,
-`WindowResourcesTests`, `K6MeasuredTests`, `K6CpuTests`, `ServerFiguresTests`, `ServiceInputsTests`,
+**Where the tail comes from, measured (2026-12-03, ADR-0127).** Each measured repeat keeps k6's own
+CPU pressure (`K6Cpu`: `k6CpuWaitShare`), each container's CPU pressure (`CgroupReading`,
+`WindowResources`: `cpuWaitShare`, `cpuStallShare`) and the service's own timings and
+garbage-collection pauses (`ServerFigures`); calibration passes record the CPU pressure too.
+`tail-check` (`TailCheck`) measures an experiment's stack at shares of its knee with them and with
+k6's breakdown of a request's time (`K6.withBreakdown`, `K6Measured`: waiting, blocked, connecting),
+which campaigns leave out for its cost to k6's CPU; the model inputs keep their shape
+(`K6Measured.withoutBreakdown`). Then it runs the echo ladder on the health endpoint and writes
+`results/investigations/`. Tests: `CgroupReadingTests`, `CgroupsTests`, `WindowResourcesTests`,
+`K6MeasuredTests`, `K6CpuTests`, `K6Tests`, `ServerFiguresTests`, `ServiceInputsTests`,
 `MeasurementTests`, `TailCheckTests`, `TailCheckCommandTests` and `HarnessSetupTests`.
 
 **A model change judged by its rules (2026-12-03).** The harness's `judge` (package `judgement`)

@@ -4,7 +4,8 @@
 //
 // Environment: TARGET (base URL), MIX ("read:0.9,write:0.1"; endpoints read, write, cached,
 // event, hot, health), RATE (req/s), WARMUP_S, DURATION_S, KEYS, SKEW, TIMEOUT_MS, VUS (virtual users,
-// all of them ready before the first request), OUT (file name).
+// all of them ready before the first request), OUT (file name), BREAKDOWN ("1": also where each
+// request's time went, at some cost to k6's own CPU; investigations ask for it, campaigns do not).
 import exec from "k6/execution";
 import http from "k6/http";
 
@@ -24,6 +25,7 @@ const TIMEOUT_MS = Number(__ENV.TIMEOUT_MS || 2000);
 // (compose.yaml relaxes it).
 if (!__ENV.VUS) throw new Error("VUS: how many virtual users k6 holds ready (the harness's Traffic)");
 const VUS = Number(__ENV.VUS);
+const BREAKDOWN = __ENV.BREAKDOWN === "1";
 const MIX = (__ENV.MIX || "read:1").split(",").map((p) => {
   const [name, share] = p.split(":");
   return { name, share: Number(share) };
@@ -85,6 +87,21 @@ const arrival = (startTime, duration, gracefulStop) => ({
 });
 const MEASURED_STOP_S = Math.ceil(TIMEOUT_MS / 1000) + 1;
 
+// thresholds that always pass, only to get per-scenario sub-metrics in the summary
+const thresholds = {
+  "http_req_duration{scenario:measure,expected_response:true}": ["max>=0"],
+  "http_reqs{scenario:measure}": ["count>=0"],
+  "http_req_failed{scenario:measure}": ["rate>=0"],
+  "dropped_iterations{scenario:measure}": ["count>=0"],
+};
+if (BREAKDOWN) {
+  // where the latency went: the response's wait (waiting), k6 before sending (blocked,
+  // connecting); three more sub-metrics fed by every request, so only when asked
+  thresholds["http_req_waiting{scenario:measure,expected_response:true}"] = ["max>=0"];
+  thresholds["http_req_blocked{scenario:measure}"] = ["max>=0"];
+  thresholds["http_req_connecting{scenario:measure}"] = ["max>=0"];
+}
+
 export const options = {
   discardResponseBodies: true,
   scenarios:
@@ -92,17 +109,7 @@ export const options = {
       ? { warm: arrival(0, WARMUP_S, 0), measure: arrival(WARMUP_S, DURATION_S, MEASURED_STOP_S) }
       : { measure: arrival(0, DURATION_S, MEASURED_STOP_S) },
   summaryTrendStats: ["avg", "min", "med", "p(95)", "p(99)", "max", "count"],
-  // thresholds that always pass, only to get per-scenario sub-metrics in the summary
-  thresholds: {
-    "http_req_duration{scenario:measure,expected_response:true}": ["max>=0"],
-    "http_reqs{scenario:measure}": ["count>=0"],
-    "http_req_failed{scenario:measure}": ["rate>=0"],
-    "dropped_iterations{scenario:measure}": ["count>=0"],
-    // where the latency went: the server and the network (waiting), k6 before sending
-    "http_req_waiting{scenario:measure,expected_response:true}": ["max>=0"],
-    "http_req_blocked{scenario:measure}": ["max>=0"],
-    "http_req_connecting{scenario:measure}": ["max>=0"],
-  },
+  thresholds,
 };
 
 const PATHS = {
