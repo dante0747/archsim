@@ -10,6 +10,15 @@ for when that version changes.
 
 ### Added
 
+- **Every measured repeat records what PostgreSQL did over it
+  ([ADR-0131](docs/adr/0131-record-postgresqls-own-time-in-every-measured-repeat.md),
+  proposed).** A repeat in `measured.json` now keeps PostgreSQL's own window, over the same
+  requests as the service's own figures: each kind of statement's calls and executor time
+  (`pg_stat_statements`), the WAL, the commits and each kind of process's CPU, read with the
+  calibration's probe before k6 starts and after its run. A database call's time can then be split
+  into PostgreSQL's work and the wait for it. No service changes, nothing is read inside the
+  measured window, and no committed figure changes.
+
 - **A third held-out set, registered and sealed before the accuracy programme's model changes
   ([ADR-0129](docs/adr/0129-register-a-third-held-out-set-before-the-model-changes-p4-to-p8.md), proposed).**
   Five experiments, each one difference from one already measured: java-small-heap (java-mixed on

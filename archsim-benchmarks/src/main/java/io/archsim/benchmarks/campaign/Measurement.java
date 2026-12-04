@@ -3,6 +3,7 @@ package io.archsim.benchmarks.campaign;
 import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.Executor;
 
 import tools.jackson.databind.JsonNode;
@@ -22,6 +23,8 @@ import io.archsim.benchmarks.load.K6;
 import io.archsim.benchmarks.load.K6Cpu;
 import io.archsim.benchmarks.load.K6Measured;
 import io.archsim.benchmarks.load.Traffic;
+import io.archsim.benchmarks.probes.PostgresProbe;
+import io.archsim.benchmarks.probes.PostgresSnapshot;
 import io.archsim.benchmarks.results.Timestamps;
 import io.archsim.benchmarks.values.PythonValues;
 import io.archsim.engine.numeric.PythonRound;
@@ -32,10 +35,10 @@ import io.archsim.model.text.PythonText;
  * A step of the load ladder measured on the running stack: three repeats of k6's 5 s
  * warm-up and 20 s window, each container's CPU, memory and CPU pressure and k6's own CPU
  * and CPU pressure read through the window, where each request's time went in k6, the
- * service's own timings and garbage-collection pauses, the cache's hit ratio or Kafka's
- * queue, and the stack drained before the next repeat. The step keeps how many virtual
- * users k6 held ready, and in how many of its repeats k6 had none free and dropped
- * requests.
+ * service's own timings and garbage-collection pauses, PostgreSQL's own time on its
+ * statements (ADR-0131), the cache's hit ratio or Kafka's queue, and the stack drained
+ * before the next repeat. The step keeps how many virtual users k6 held ready, and in how
+ * many of its repeats k6 had none free and dropped requests.
  */
 public final class Measurement {
 
@@ -81,6 +84,8 @@ public final class Measurement {
 
 	private final HarnessLog log;
 
+	private final PostgresProbe postgres;
+
 	/**
 	 * Measurements on a running stack.
 	 * @param stack what drives and reads it
@@ -94,6 +99,7 @@ public final class Measurement {
 		this.k6 = k6;
 		this.watches = watches;
 		this.log = log;
+		this.postgres = new PostgresProbe(stack.compose(), log);
 	}
 
 	/**
@@ -132,6 +138,7 @@ public final class Measurement {
 	// one repeat of a step
 	private ObjectNode once(Experiment experiment, long rps, int run) {
 		this.log.line("measuring " + experiment.id() + " at " + rps + " req/s (run " + run + ")");
+		Optional<PostgresSnapshot> postgresBefore = this.postgres.begin();
 		JsonNode consumerBefore = prepare(experiment);
 		List<String> services = Stacks.standard().containers(experiment.stack());
 		Map<String, Long> cpuBefore = this.stack.cgroups().usageUsec(services);
@@ -146,17 +153,26 @@ public final class Measurement {
 		}
 		sampler.failure().ifPresent((why) -> this.log.line("  reading the containers failed: " + why));
 		double elapsed = this.stack.ticker().now() - start;
+		// read before PostgreSQL's snapshot, whose CPU is not the repeat's
+		Map<String, Long> cpuAfter = this.stack.cgroups().usageUsec(services);
 		ObjectNode row = NODES.objectNode().put("offeredRps", rps);
 		row.setAll(K6Measured.of(summary, Protocol.DURATION_S));
 		JsonNode service = this.stack.services().get(ServiceHttp.API + "/stats");
 		row.set("serviceCpuMsPerRequest", service.get("cpuMsPerRequest"));
-		ServerFigures.of(service).ifPresent((server) -> row.set("server", server));
-		row.set("containerCpuShare", shares(services, cpuBefore, this.stack.cgroups().usageUsec(services), elapsed));
+		ownFigures(row, service, postgresBefore);
+		row.set("containerCpuShare", shares(services, cpuBefore, cpuAfter, elapsed));
 		k6Cpu.cores().ifPresent((cores) -> row.put("k6Cores", cores));
 		k6Cpu.waitShare().ifPresent((share) -> row.put("k6CpuWaitShare", share));
 		sampler.result().ifPresent((resources) -> row.set("resources", resources));
 		new StepAfterwards(experiment, service, consumerBefore).record(row);
 		return finish(row);
+	}
+
+	// the service's own timings and pauses, then PostgreSQL's own time on its statements,
+	// both over the same requests: k6's warm-up as well as its window
+	private void ownFigures(ObjectNode row, JsonNode service, Optional<PostgresSnapshot> postgresBefore) {
+		ServerFigures.of(service).ifPresent((server) -> row.set("server", server));
+		postgresBefore.flatMap(this.postgres::end).ifPresent((window) -> row.set("postgres", window));
 	}
 
 	private static Traffic traffic(Experiment experiment, long rps) {

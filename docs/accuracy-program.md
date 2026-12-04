@@ -56,8 +56,8 @@ requests per second (26,000 to 300,000).
 | P2 | Evaluation criteria beyond the knee: CPU per step, latency shape, bottleneck | P1 | merged | `feat/mechanism-checks`, `feat/judge-model-change` | [#56](https://github.com/dante0747/archsim/pull/56), [#57](https://github.com/dante0747/archsim/pull/57) | `e2f00d8f`, `6e629aa4` |
 | P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | merged | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image`, `docs/tail-evidence`, `feat/breakdown-in-investigations-only` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60), [#61](https://github.com/dante0747/archsim/pull/61), [#62](https://github.com/dante0747/archsim/pull/62), [#63](https://github.com/dante0747/archsim/pull/63) | `dbdf7a58`, `e2d5f567`, `b21b8e65`, `a1793535`, `a779dfd0`, `12edf520` |
 | H3 | Third held-out set, registered and sealed | P3 | merged | `feat/bursty-arrivals`, `feat/register-third-held-out-set`, `chore/record-third-set-commit` | [#64](https://github.com/dante0747/archsim/pull/64), [#65](https://github.com/dante0747/archsim/pull/65), [#67](https://github.com/dante0747/archsim/pull/67) | `a223cb2a`, `1410bcab`, `028cafcb` |
-| P4 | Host contention model fitted per part | H3, P3 | evidence and decision in review (ADR-0130): the switch comes with P5 | `docs/p4-part-contention` | [#68](https://github.com/dante0747/archsim/pull/68) | - |
-| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | planned | - | - | - |
+| P4 | Host contention model fitted per part | H3, P3 | merged: evidence and decision (ADR-0130); the switch comes with P5 | `docs/p4-part-contention` | [#68](https://github.com/dante0747/archsim/pull/68) | `a1650542` |
+| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | the first instrument in review (ADR-0131): PostgreSQL's own time per repeat | `feat/postgres-time-per-repeat` | [#69](https://github.com/dante0747/archsim/pull/69) | - |
 | P6 | Critical-path CPU apart from background CPU | H3 | planned | - | - | - |
 | P7 | Mechanistic wake-up overhead in place of the rate-indexed cost curve | H3 | planned | - | - | - |
 | P8 | Client connection pools per caller replica, CPU in segments around calls | H3 | planned | - | - | - |
@@ -516,7 +516,36 @@ its `comparison.json`, and the rest from `judge` and `report --dev` on the two l
 | Nothing merged that regresses | met: the default stays on the host, and the switch is P5's, judged with it |
 | Simulator performance | unchanged: no engine or harness change; the speed baseline is recorded |
 
-## P5 to P10, S1-S5
+## P5: the tail, in the model
+
+**Finding (P3, and P4's judgement).** Without the host's penalty (ADR-0130) the model saturates
+only when a part's CPUs fill, and its knees come late: the measured knees come with the busiest
+container at 56% to 94% of its CPUs. There P3 found the tasks waiting ahead of the handler, for a
+CPU, a thread or a connection (java-mixed, go-mixed, python-wide, chain), and pg-mixed's tail in
+its database calls. The services' own timings cannot split a database call into PostgreSQL's work
+and the wait for it, and no service reports its pool.
+
+**Plan.**
+1. **P5a, an instrument ([ADR-0131](adr/0131-record-postgresqls-own-time-in-every-measured-repeat.md)).**
+   PostgreSQL's own time in every measured repeat: each kind of statement's calls and executor
+   time, the WAL, the commits and each kind of process's CPU, read before k6 starts and after its
+   run. It needs no service change: ADR-0129 keeps the images as registered until the third
+   held-out set is measured.
+2. **P5b, evidence.** `tail-check` on the stacks P3 checked, with the instrument. Which waits make
+   the tail of each, by rules fixed before the checks run, as P3's were.
+3. **P5c, the model.** What the evidence names, with the designs off the host. It is judged by
+   ADR-0126's rules against `1.6.4-host`, with P4's targets: the bottleneck check and the knee,
+   and the busy cores kept where `1.6.4-law` has them (84 of 97 runs).
+
+**Acceptance criteria.**
+
+| Criterion | Status |
+| --- | --- |
+| PostgreSQL's own time recorded per repeat, with no service changed and nothing read inside the measured window | in review (P5a) |
+| The tail's waits attributed per stack, by rules fixed before the checks | planned (P5b) |
+| The model judged better on the bottleneck check and the knee, with the busy cores kept, against `1.6.4-host` and with the designs off the host | planned (P5c) |
+
+## P6 to P10, S1-S5
 
 Each section is written when its pull request opens: the finding revalidated against `main`, its
 scope, its acceptance criteria, then its results. The smaller findings:

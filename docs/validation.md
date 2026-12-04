@@ -619,9 +619,12 @@ like ArchSim's clients). Every container is pinned to its own CPUs.
    CPU measures its own queue. Since 3 Dec 2026 each repeat also records the share of that time
    k6's tasks waited for a CPU (`k6CpuWaitShare`), each container's CPU pressure (`cpuWaitShare`,
    `cpuStallShare` in `resources`) and the service's own timings and garbage-collection pauses
-   (`server`), so that a run can show what set its tail. Where each request's time went in k6
-   (`waitingP95`, `blockedP95`, `connectingP95`) is left to investigations (`tail-check`): it costs
-   k6 some of its CPU
+   (`server`), so that a run can show what set its tail. Since 4 Dec 2026 each repeat also
+   records what PostgreSQL did over the same requests (`postgres`: each kind of
+   statement's calls and executor time, the WAL, the commits and each kind of process's CPU;
+   [ADR-0131](adr/0131-record-postgresqls-own-time-in-every-measured-repeat.md)). Where each
+   request's time went in k6 (`waitingP95`, `blockedP95`, `connectingP95`) is left to
+   investigations (`tail-check`): it costs k6 some of its CPU
    ([ADR-0127](adr/0127-record-where-a-requests-time-goes-in-every-measured-repeat.md)). The
    kept runs started each step with virtual users for 50 ms of
    arrivals and fifty more, and k6 added others one at a time, up to 3,000, while dropping
