@@ -24,12 +24,8 @@ class ExperimentsTests {
 	/** The second set's registration (ADR-0090). */
 	private static final HeldOut SECOND_SET = new HeldOut("2026-11-19", "61ceaa32f27e4bfe601edab6922f3c342c3b9580");
 
-	/**
-	 * The third set's registration (ADR-0129). Its commit reads {@code pending} until the
-	 * commit after the registering one records that one's hash, here and in
-	 * {@code experiments.json}.
-	 */
-	private static final HeldOut THIRD_SET = new HeldOut("2026-12-04", "pending");
+	/** The third set's registration (ADR-0129). */
+	private static final HeldOut THIRD_SET = new HeldOut("2026-12-04", "1410bcab337e9a90b61df2037359bc8fce9cd142");
 
 	@Test
 	void standard_theExperiments_areTheTunedOnFourThenTheThreeHeldOutSets() {
