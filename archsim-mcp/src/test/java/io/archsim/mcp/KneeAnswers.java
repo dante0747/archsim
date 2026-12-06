@@ -4,7 +4,6 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import io.archsim.engine.parity.KneeDepartures;
-import io.archsim.model.text.PythonJson;
 
 /**
  * The recorded session's {@code breaking_point} answers, read as the Python server's
@@ -18,6 +17,8 @@ import io.archsim.model.text.PythonJson;
 final class KneeAnswers {
 
 	private static final String BREAKING_POINT = "breaking_point";
+
+	private static final DepartedAnswers ANSWERS = new DepartedAnswers(BREAKING_POINT, KneeDepartures::asRecorded);
 
 	/** The {@code breaking_point} tool's description, as the Java's server gives it. */
 	private static final String DESCRIPTION = "Find the knee, the highest load the design holds within its "
@@ -41,27 +42,7 @@ final class KneeAnswers {
 		if ("tools/list".equals(request.path("method").stringValue(""))) {
 			return withPythonsDescription(python, java);
 		}
-		if (!BREAKING_POINT.equals(request.at("/params/name").stringValue(""))
-				|| !(java.at("/result") instanceof ObjectNode result)) {
-			return java;
-		}
-		JsonNode structured = result.path("structuredContent");
-		if (structured.isObject()) {
-			result.set("structuredContent",
-					KneeDepartures.asRecorded(structured, python.at("/result/structuredContent")));
-		}
-		JsonNode pythonContent = python.at("/result/content");
-		JsonNode content = result.path("content");
-		for (int i = 0; i < content.size() && i < pythonContent.size(); i++) {
-			String text = content.get(i).path("text").stringValue("");
-			String pythons = pythonContent.get(i).path("text").stringValue("");
-			if (text.startsWith("{") && pythons.startsWith("{") && content.get(i) instanceof ObjectNode written) {
-				JsonNode read = KneeDepartures.asRecorded(McpSession.JSON.readTree(text),
-						McpSession.JSON.readTree(pythons));
-				written.put("text", PythonJson.writePydantic(read, 2));
-			}
-		}
-		return java;
+		return ANSWERS.read(request, python, java);
 	}
 
 	// the list of tools with Python's description of breaking_point, once the Java's is

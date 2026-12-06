@@ -971,7 +971,11 @@ Findings (`RunAnalysis`) are rule-based and cite the numbers they use:
 Comparisons (`RunComparer`) diff the two *resolved input snapshots* (so they explain actual
 parameter changes), compute KPI deltas with a 3% "about the same" band, report bottleneck
 shifts and the largest utilization/load/hit-ratio changes, and warn when seeds or engine
-versions differ.
+versions differ. A share of requests (the success, error and timeout rates) is judged on its side
+that was the smaller in the first run, so 99.9% to 97.0% succeeding, thirty times the requests
+that did not, is worse; and it is about the same when it moved within two standard errors of the
+difference between the two runs' shares, pooled over the requests each counted
+([ADR-0136](adr/0136-judge-a-share-of-requests-on-its-smaller-side-and-within-its-noise.md)).
 
 ## Determinism
 
