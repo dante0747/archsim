@@ -4,6 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import { noticeUpgrades } from "@/components/upgrade-notice";
 import { ApiError, api } from "@/lib/api";
 import type { ProjectSummary } from "@/lib/types";
 import { signInPage } from "@/lib/session";
@@ -42,6 +43,7 @@ export function useProjectActions(onChanged?: () => void) {
       const doc = await readJsonFile(file);
       const p = await api.importProject(doc);
       toast.success(`Imported “${p.name}”`);
+      noticeUpgrades("Importing this file changed it", p.upgrades);
       router.push(`/projects/${p.id}`);
     } catch (e) {
       const msg = e instanceof ApiError ? e.message : e instanceof SyntaxError ? "The file is not valid JSON." : String(e);

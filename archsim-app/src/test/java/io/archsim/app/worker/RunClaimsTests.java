@@ -19,6 +19,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 import io.archsim.engine.simulator.SimulationMode;
+import io.archsim.model.upgrade.UpgradeChange;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
@@ -88,7 +89,18 @@ class RunClaimsTests {
 		ClaimedRun claimed = this.claims.claim(new ClaimRequest("a", 1, Set.of()), NOW).getFirst();
 
 		assertThat(claimed).isEqualTo(new ClaimedRun(run, QueueParts.JSON.readTree("{\"n\": 1}"), null, 1, 1000L, 20.0,
-				1, SimulationMode.FULL));
+				1, SimulationMode.FULL, List.of()));
+	}
+
+	@Test
+	void claim_aRunOfADesignStoredUpgraded_hasWhatTheUpgradeChanged() {
+		String run = this.queue.queue("ws", 1).getFirst();
+		UpgradeChange raised = new UpgradeChange("api", "eager", "scaleIntervalS", "raised");
+		this.queue.upgraded(run, UpgradeChange.toJson(List.of(raised)).toString());
+
+		ClaimedRun claimed = this.claims.claim(new ClaimRequest("a", 1, Set.of()), NOW).getFirst();
+
+		assertThat(claimed.upgrades()).containsExactly(raised);
 	}
 
 	@Test

@@ -11,6 +11,7 @@ import type {
   ProjectSummary,
   Report,
   Run,
+  UpgradeChange,
 } from "./types";
 import { notifyUnauthorized, requestHeaders } from "./session";
 
@@ -94,7 +95,7 @@ export const api = {
   analyze: (document: ArchitectureDocument, scenarioId?: string | null) =>
     request<Analysis>("/analyze", { method: "POST", body: json({ document, scenarioId: scenarioId ?? null }) }),
   validate: (document: ArchitectureDocument, scenarioId?: string | null) =>
-    request<{ valid: boolean; issues: Issue[] }>("/validate", {
+    request<{ valid: boolean; issues: Issue[]; upgrades?: UpgradeChange[] }>("/validate", {
       method: "POST",
       body: json({ document, scenarioId: scenarioId ?? null }),
     }),

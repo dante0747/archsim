@@ -504,6 +504,19 @@ export interface ProjectSummary {
 
 export interface Project extends ProjectSummary {
   document: ArchitectureDocument;
+  /** What upgrading the design the request carried to the current schema changed; absent when nothing (ADR-0139). */
+  upgrades?: UpgradeChange[];
+}
+
+/** A value upgrading a design to the current schema changed, by part and setting, and why (ADR-0139). */
+export interface UpgradeChange {
+  /** The part whose setting changed; null for the design's own. */
+  nodeId: string | null;
+  /** The scenario whose override changed; null for the part's or the design's setting itself. */
+  scenarioId: string | null;
+  setting: string;
+  /** What changed and why, in the engine's words. */
+  message: string;
 }
 
 export interface ExampleSummary {

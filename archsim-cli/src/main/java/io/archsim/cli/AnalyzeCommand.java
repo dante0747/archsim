@@ -46,6 +46,7 @@ final class AnalyzeCommand implements Callable<Integer> {
 	public Integer call() {
 		PrintWriter stdout = this.spec.commandLine().getOut();
 		JsonNode design = CommandFiles.readJson(Objects.requireNonNull(this.file));
+		UpgradeLines.print(design, this.spec.commandLine().getErr());
 		JsonNode analysis;
 		try {
 			analysis = new DesignAnalyzer(StandardComponents.registry(), PriceSnapshots.shipped())

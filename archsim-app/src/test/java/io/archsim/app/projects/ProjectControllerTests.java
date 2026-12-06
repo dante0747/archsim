@@ -1,6 +1,7 @@
 package io.archsim.app.projects;
 
 import java.time.Instant;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +34,7 @@ class ProjectControllerTests {
 
 	private static final ProjectView PROJECT = new ProjectView("p1", "Checkout", null, 1,
 			Instant.parse("2026-11-03T01:02:03.120Z"), Instant.parse("2026-11-03T01:02:03Z"), 0, 0,
-			JSON.createObjectNode());
+			JSON.createObjectNode(), List.of());
 
 	@Autowired
 	private MockMvcTester mvc;

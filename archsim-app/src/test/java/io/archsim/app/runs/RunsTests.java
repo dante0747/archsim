@@ -12,6 +12,7 @@ import io.archsim.app.support.StoredDesigns;
 import io.archsim.engine.run.SimulationLimitException;
 import io.archsim.model.issue.DocumentInvalidException;
 import io.archsim.model.issue.Issue;
+import io.archsim.model.upgrade.UpgradeChange;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
@@ -74,6 +75,35 @@ class RunsTests extends RunTestSupport {
 		then(preparation()).should()
 			.prepare(argThat(
 					(PrepareRequest request) -> request.maxRequests() == 200_000 && request.maxWallSeconds() == 20.0));
+	}
+
+	@Test
+	void create_aDesignItsUpgradeChanged_storesWhatTheUpgradeChangedWithTheRun() {
+		UpgradeChange raised = new UpgradeChange("api", null, "scaleIntervalS", "raised");
+		prepares(42, (seed) -> new PlannedRun(null, null, seed, PREPARED, prepared(seed, null, true).quickCheck(),
+				List.of(raised)));
+		String project = project("team", "editor");
+
+		String run = started(start(project, "{}")).path("id").asString();
+
+		String stored = jdbc().sql("SELECT CAST(upgrades AS text) FROM simulation_runs WHERE id = :id")
+			.param("id", run)
+			.query(String.class)
+			.single();
+		assertThat(UpgradeChange.readAll(JSON.readTree(stored))).containsExactly(raised);
+	}
+
+	@Test
+	void create_aDesignItsUpgradeLeftAlone_storesNoChanges() {
+		prepares(42, null, true);
+		String project = project("team", "editor");
+
+		String run = started(start(project, "{}")).path("id").asString();
+
+		assertThat(jdbc().sql("SELECT upgrades IS NULL FROM simulation_runs WHERE id = :id")
+			.param("id", run)
+			.query(Boolean.class)
+			.single()).isTrue();
 	}
 
 	@Test

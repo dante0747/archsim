@@ -228,6 +228,14 @@ values:
   One written as text stays as written, and is refused when under 0.1 s: a design ArchSim saved
   writes its numbers as numbers.
 
+Each of the three notes every value it changes, by part and setting (`Upgraded.changes`,
+[ADR-0139](adr/0139-say-what-upgrading-a-design-changed.md)), and ArchSim says so where the design
+is loaded: the web app in a notice when it opens or imports one; the API as `upgrades`
+(`{nodeId, scenarioId, setting, message}`) on `/validate`, valid or not, and on a project made or
+saved; the CLI on standard error, a `note:` line each, as each command reads the design; the MCP
+server's `validate_design` and `simulate` as `upgrades`; and a run's report, queued through the
+API or not, at the end of `assumptions.modelNotes`.
+
 A schema change bumps `ArchitectureDocument.SCHEMA_VERSION`, adds an `Upgrade` step at the end of
 `Upgrades.CHAIN` that upgrades the raw JSON, and adds a test that an old document still loads
 ([CONTRIBUTING.md](../CONTRIBUTING.md#changing-simulation-semantics)). Never change the meaning of

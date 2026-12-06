@@ -94,6 +94,36 @@ class AnalysisServiceTests {
 	}
 
 	@Test
+	void validate_aDesignSavedBeforeOnePointTwelve_answersWhatItsUpgradeChanged() throws IOException {
+		ObjectNode design = starter().put("schemaVersion", "1.11");
+		// the starter's service, api
+		((ObjectNode) design.at("/architecture/nodes/2/config")).put("autoscaling", true).put("scaleIntervalS", 0.05);
+
+		JsonNode answer = JSON.readTree(this.service.validate(new AnalysisRequest(design, null)).json());
+
+		assertThat(answer.at("/upgrades/0/nodeId").asString()).isEqualTo("api");
+		assertThat(answer.at("/upgrades/0/setting").asString()).isEqualTo("scaleIntervalS");
+	}
+
+	@Test
+	void validate_anOlderDesignThatCannotBeResolved_answersItsIssuesAndWhatItsUpgradeChanged() throws IOException {
+		ObjectNode design = starter().put("schemaVersion", "1.11");
+		((ObjectNode) design.at("/architecture/nodes/2/config")).put("autoscaling", true).put("scaleIntervalS", 0.05);
+
+		JsonNode answer = JSON.readTree(this.service.validate(new AnalysisRequest(design, "nope")).json());
+
+		assertThat(answer.path("valid").asBoolean()).isFalse();
+		assertThat(answer.at("/upgrades/0/setting").asString()).isEqualTo("scaleIntervalS");
+	}
+
+	@Test
+	void validate_aCurrentDesign_answersNoUpgrades() throws IOException {
+		JsonNode answer = JSON.readTree(this.service.validate(new AnalysisRequest(starter(), null)).json());
+
+		assertThat(answer.has("upgrades")).isFalse();
+	}
+
+	@Test
 	void analyze_starterDesign_answersItsAnalysis() throws IOException {
 		JsonNode answer = JSON.readTree(this.service.analyze(new AnalysisRequest(starter(), null)).json());
 

@@ -69,6 +69,7 @@ final class CheckRun {
 
 	private int check(PrintWriter stdout, PrintWriter stderr) {
 		JsonNode document = PythonFiles.readJson(this.options.design());
+		UpgradeLines.print(document, stderr);
 		JsonNode baseline = baseline(stderr);
 		CheckResult result = this.checks.check(document, baseline, new CheckRequest(this.options.scenario(),
 				this.options.settings(), this.options.knee(), SimulationLimits.DEFAULT));

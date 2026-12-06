@@ -19,6 +19,7 @@ import type {
   Pricing,
   ReplayCheck,
   Scenario,
+  UpgradeChange,
   Workload,
 } from "./types";
 
@@ -98,24 +99,51 @@ export function schemaBefore(version: string, than: string): boolean {
   return false;
 }
 
+/** A design as a newer schema reads it, and what reading it so changed, by part and setting (ADR-0139). */
+export interface Upgraded {
+  document: ArchitectureDocument;
+  upgrades: UpgradeChange[];
+}
+
+/**
+ * A design of any schema as the current one reads it: the model's upgrade steps that change a value, in order, each
+ * noting what it changed in the engine's words (`upgrade-cases.json` holds the two to the same). The other steps only
+ * add settings. The document keeps its schemaVersion: the editor writes the current one when it saves.
+ */
+export function upgradeDesign(design: ArchitectureDocument): Upgraded {
+  const priced = withUnsetApiPrices(design);
+  const pinned = withWholeCores(priced.document);
+  const floored = withIntervalFloors(pinned.document);
+  return { document: floored.document, upgrades: [...priced.upgrades, ...pinned.upgrades, ...floored.upgrades] };
+}
+
 /**
  * A design from before schema 1.9 as 1.9 reads it: a third-party API's price per million calls of 0 is left unset,
  * for a saved design wrote the old default out (the model's upgrade step `UnsetApiPrices`, ADR-0081), unless the
  * design's provenance says a person stated it. A design of 1.9 or later, and every other setting, is kept as it is.
  */
-export function withUnsetApiPrices(doc: ArchitectureDocument): ArchitectureDocument {
-  if (!schemaBefore(doc.schemaVersion, "1.9")) return doc;
+export function withUnsetApiPrices(doc: ArchitectureDocument): Upgraded {
+  if (!schemaBefore(doc.schemaVersion, "1.9")) return { document: doc, upgrades: [] };
   const stated = (id: string) => {
     const kind = doc.provenance?.[`nodes/${id}/costPerMillionRequests`]?.kind;
     return kind != null && kind !== "illustrative";
   };
+  const upgrades: UpgradeChange[] = [];
   const nodes = doc.architecture.nodes.map((n) => {
     if (n.type !== "external_api" || n.config?.costPerMillionRequests !== 0 || stated(n.id)) return n;
     const config = { ...n.config };
     delete config.costPerMillionRequests;
+    upgrades.push({
+      nodeId: n.id,
+      scenarioId: null,
+      setting: "costPerMillionRequests",
+      message:
+        `${n.id}.costPerMillionRequests: 0 left unset by the upgrade to schema 1.9, which reads an older design's 0 as no ` +
+        "price set; the API now costs its technology preset's price, or is left out of the cost. Set 0 again if it is free.",
+    });
     return { ...n, config };
   });
-  return { ...doc, architecture: { ...doc.architecture, nodes } };
+  return { document: { ...doc, architecture: { ...doc.architecture, nodes } }, upgrades };
 }
 
 /**
@@ -124,11 +152,20 @@ export function withUnsetApiPrices(doc: ArchitectureDocument): ArchitectureDocum
  * architecture gets a sibling speed of 1 unless it sets one; its parts are left as they are. A design of 1.11
  * or later, and a document without an architecture, is kept as it is.
  */
-export function withWholeCores(doc: ArchitectureDocument): ArchitectureDocument {
+export function withWholeCores(doc: ArchitectureDocument): Upgraded {
   const architecture: unknown = doc.architecture;
-  if (!schemaBefore(doc.schemaVersion, "1.11")) return doc;
-  if (!architecture || typeof architecture !== "object" || Array.isArray(architecture) || "siblingSpeed" in architecture) return doc;
-  return { ...doc, architecture: { ...doc.architecture, siblingSpeed: 1 } };
+  const kept = { document: doc, upgrades: [] };
+  if (!schemaBefore(doc.schemaVersion, "1.11")) return kept;
+  if (!architecture || typeof architecture !== "object" || Array.isArray(architecture) || "siblingSpeed" in architecture) return kept;
+  const pinned: UpgradeChange = {
+    nodeId: null,
+    scenarioId: null,
+    setting: "siblingSpeed",
+    message:
+      "siblingSpeed: set to 1 for the design by the upgrade to schema 1.11, so its vCPUs stay whole cores, as before; " +
+      "clear it to count them as hyperthread pairs, the default from 1.11.",
+  };
+  return { document: { ...doc, architecture: { ...doc.architecture, siblingSpeed: 1 } }, upgrades: [pinned] };
 }
 
 /** The intervals schema 1.12 gives a floor: an autoscaler's evaluation, a cluster autoscaler's scan, a cache's snapshots. */
@@ -140,24 +177,47 @@ const INTERVAL_FLOOR_S = 0.1;
 /**
  * A design from before schema 1.12 as 1.12 reads it: a periodic loop's interval above 0 and under 0.1 s, in a part's
  * settings or a scenario's override of them, is raised to 0.1 s (the model's upgrade step `RaiseIntervalFloors`,
- * ADR-0121). An interval 1.11 refused, 0 or less, stays as written, so it stays refused. A design of 1.12 or later,
- * and every other setting, is kept as it is, and a design with nothing to raise is returned as it is.
+ * ADR-0121), and each raise is noted. An interval 1.11 refused, 0 or less, stays as written, so it stays refused. A
+ * design of 1.12 or later, and every other setting, is kept as it is, and a design with nothing to raise is returned
+ * as it is.
  */
-export function withIntervalFloors(doc: ArchitectureDocument): ArchitectureDocument {
-  if (!schemaBefore(doc.schemaVersion, "1.12")) return doc;
-  const underTheFloor = (value: unknown) => typeof value === "number" && value > 0 && value < INTERVAL_FLOOR_S;
+export function withIntervalFloors(doc: ArchitectureDocument): Upgraded {
+  if (!schemaBefore(doc.schemaVersion, "1.12")) return { document: doc, upgrades: [] };
+  const underTheFloor = (value: unknown): value is number => typeof value === "number" && value > 0 && value < INTERVAL_FLOOR_S;
   const raises = (o: Override) => o.target?.kind === "node" && FLOORED_INTERVALS.includes(o.path) && underTheFloor(o.value);
   const nodeRaises = (n: NodeSpec) => FLOORED_INTERVALS.some((key) => underTheFloor(n.config?.[key]));
   const scenarioRaises = (s: Scenario) => (s.overrides ?? []).some(raises);
-  if (!doc.architecture.nodes.some(nodeRaises) && !(doc.scenarios ?? []).some(scenarioRaises)) return doc;
+  if (!doc.architecture.nodes.some(nodeRaises) && !(doc.scenarios ?? []).some(scenarioRaises)) return { document: doc, upgrades: [] };
+  const raised = (where: string, was: number) =>
+    `${where}: ${plainSeconds(was)} s raised to ${INTERVAL_FLOOR_S} s by the upgrade to schema 1.12, the shortest interval a periodic loop may have.`;
+  const upgrades: UpgradeChange[] = [];
   const nodes = doc.architecture.nodes.map((n) => {
     const floored = FLOORED_INTERVALS.filter((key) => underTheFloor(n.config?.[key]));
+    floored.forEach((key) =>
+      upgrades.push({ nodeId: n.id, scenarioId: null, setting: key, message: raised(`${n.id}.${key}`, n.config?.[key] as number) }),
+    );
     return floored.length === 0 ? n : { ...n, config: { ...n.config, ...Object.fromEntries(floored.map((key) => [key, INTERVAL_FLOOR_S])) } };
   });
-  const scenarios = doc.scenarios?.map((s) =>
-    scenarioRaises(s) ? { ...s, overrides: s.overrides.map((o) => (raises(o) ? { ...o, value: INTERVAL_FLOOR_S } : o)) } : s,
-  );
-  return { ...doc, architecture: { ...doc.architecture, nodes }, ...(scenarios ? { scenarios } : {}) };
+  const scenarios = doc.scenarios?.map((s) => {
+    if (!scenarioRaises(s)) return s;
+    const overrides = s.overrides.map((o) => {
+      if (!raises(o)) return o;
+      const nodeId = o.target.id ?? "";
+      upgrades.push({ nodeId, scenarioId: s.id, setting: o.path, message: raised(`${nodeId}.${o.path} in scenario ${s.id}`, o.value as number) });
+      return { ...o, value: INTERVAL_FLOOR_S };
+    });
+    return { ...s, overrides };
+  });
+  return { document: { ...doc, architecture: { ...doc.architecture, nodes }, ...(scenarios ? { scenarios } : {}) }, upgrades };
+}
+
+/** Seconds as the shortest decimal that reads back as the same number, without an exponent: 0.05, 0.0000001. */
+function plainSeconds(value: number): string {
+  const text = String(value);
+  const exponent = /e-(\d+)$/.exec(text);
+  if (!exponent) return text;
+  const mantissaDecimals = (text.slice(0, exponent.index).split(".")[1] ?? "").length;
+  return value.toFixed(Number(exponent[1]) + mantissaDecimals);
 }
 
 /** The provenance of an input, or undefined (then it is assumed or illustrative). */
@@ -267,8 +327,12 @@ export function isValidId(id: string): boolean {
   return ID_RE.test(id);
 }
 
-export function fromDocument(design: ArchitectureDocument): GraphState & { viewport: Viewport | null } {
-  const doc = withIntervalFloors(withWholeCores(withUnsetApiPrices(design)));
+/**
+ * The editor's state of a design of any schema, upgraded to the current one as the API upgrades it, with what the
+ * upgrade changed (ADR-0139).
+ */
+export function fromDocument(design: ArchitectureDocument): GraphState & { viewport: Viewport | null; upgrades: UpgradeChange[] } {
+  const { document: doc, upgrades } = upgradeDesign(design);
   const positions = doc.layout?.nodes ?? {};
   const nodes: ArchNode[] = doc.architecture.nodes.map((n, i) => ({
     id: n.id,
@@ -307,6 +371,7 @@ export function fromDocument(design: ArchitectureDocument): GraphState & { viewp
       pricing: doc.pricing ?? null,
     },
     viewport: doc.layout?.viewport ?? null,
+    upgrades,
   };
 }
 

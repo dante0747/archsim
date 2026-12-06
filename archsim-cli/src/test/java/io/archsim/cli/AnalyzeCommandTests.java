@@ -17,6 +17,7 @@ import io.archsim.engine.analysis.DesignAnalyzer;
 import io.archsim.model.component.standard.StandardComponents;
 import io.archsim.model.pricing.PriceSnapshots;
 import io.archsim.parity.JsonDiff;
+import io.archsim.parity.UpgradeNoteDepartures;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -52,7 +53,8 @@ class AnalyzeCommandTests {
 
 		Ran java = RecordedCases.run(recorded, folder);
 
-		assertThat(List.of(java.exitCode(), java.err())).containsExactly(0, "");
+		assertThat(List.of(java.exitCode(), UpgradeNoteDepartures.errorAsRecorded(java.err(), recorded.get("design"))))
+			.containsExactly(0, "");
 		assertThat(JsonDiff.differences(analysis, JSON.readTree(java.out()))).isEmpty();
 	}
 

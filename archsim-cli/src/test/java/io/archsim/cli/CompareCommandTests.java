@@ -7,8 +7,10 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.JsonNode;
 
 import io.archsim.cli.RecordedCases.Ran;
+import io.archsim.parity.UpgradeNoteDepartures;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -46,7 +48,7 @@ class CompareCommandTests {
 
 				Ran java = RecordedCases.run(recorded, folder);
 
-				assertThat(List.of(java.exitCode(), java.err())).containsExactly(1,
+				assertThat(List.of(java.exitCode(), errorAsRecorded(java, recorded))).containsExactly(1,
 						"Cannot compare: document is invalid\n");
 				assertThat(java.out()).contains(firstError);
 			}));
@@ -69,9 +71,14 @@ class CompareCommandTests {
 
 				Ran java = RecordedCases.run(recorded, folder);
 
-				assertThat(List.of(java.exitCode(), java.out(), java.err())).containsExactly(1, "",
+				assertThat(List.of(java.exitCode(), java.out(), errorAsRecorded(java, recorded))).containsExactly(1, "",
 						"Cannot compare: " + limit + "\n");
 			}));
+	}
+
+	// standard error after the notes on what upgrading the recorded design changed
+	private static String errorAsRecorded(Ran java, JsonNode recorded) {
+		return UpgradeNoteDepartures.errorAsRecorded(java.err(), recorded.path("design"));
 	}
 
 }

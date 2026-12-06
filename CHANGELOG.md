@@ -111,6 +111,15 @@ for when that version changes.
 
 ### Fixed
 
+- **Loading an older design says what its upgrade changed (engine 1.6.9,
+  [ADR-0139](docs/adr/0139-say-what-upgrading-a-design-changed.md), proposed).** Three upgrade
+  steps change a value as an older design is read: an API price of 0 left unset (schema 1.9), the
+  vCPUs pinned to whole cores (1.11) and a periodic loop's interval raised to 0.1 s (1.12). Each now
+  says what it changed, by part and setting, where the design is loaded: the web app when it opens
+  or imports one, the API (`upgrades` on a project made or saved from it, and on `/validate`), the
+  CLI on standard error, the MCP server's `validate_design` and `simulate`, and a run's report at
+  the end of its model notes.
+
 - **A part's periodic loop runs at most ten times a second (schema 1.12,
   [ADR-0121](docs/adr/0121-run-a-periodic-loop-at-most-ten-times-a-second.md), proposed).** A
   service's autoscaler evaluation interval, a Kubernetes cluster's autoscaler scan interval and a

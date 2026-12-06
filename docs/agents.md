@@ -27,9 +27,9 @@ For Claude Desktop, Cursor and other clients, configure a stdio server with that
 | --- | --- |
 | `list_part_types` | Part types with their presets and technology tiers; with a type, its settings, ports and presets (read only). |
 | `list_templates` / `get_template` | Ready-made designs and their documents (read only). |
-| `validate_design` | Errors and warnings, each with a code, the part or link, and how to fix it. |
+| `validate_design` | Errors and warnings, each with a code, the part or link, and how to fix it; for a design at an older schema, `upgrades`, what its upgrade changed. |
 | `analyze_design` | Without simulating: auto sizes, monthly cost, design review, technology tiers, input provenance counts. |
-| `simulate` | Runs the design or a scenario: verdict against the objectives, throughput, success, p50/p95/p99, findings, per-part status, cost, run id and result digest (deterministic). `mode: "sampled"` answers a long steady run from a steady sample ([performance.md](performance.md)). |
+| `simulate` | Runs the design or a scenario: verdict against the objectives, throughput, success, p50/p95/p99, findings, per-part status, cost, run id and result digest (deterministic), and `upgrades` for a design at an older schema. `mode: "sampled"` answers a long steady run from a steady sample ([performance.md](performance.md)). |
 | `get_results` | A run of this session again, as a summary or the full report. |
 | `compare` | Two scenarios side by side: KPI deltas and the input changes behind them. |
 | `breaking_point` | Steps the load to find the knee, the highest load that meets the objectives (interpolated between the steps either side of it), where the design saturates and at what throughput, and the bottleneck (the steps run in parallel). |

@@ -84,6 +84,19 @@ final class QueueFixture {
 	}
 
 	/**
+	 * Stores with a run what upgrading its design changed before it was queued, as the
+	 * API stores it (ADR-0139).
+	 * @param runId the run
+	 * @param upgrades the changes, as JSON
+	 */
+	void upgraded(String runId, String upgrades) {
+		this.jdbc.sql("UPDATE simulation_runs SET upgrades = CAST(:upgrades AS jsonb) WHERE id = :id")
+			.param("upgrades", upgrades)
+			.param("id", runId)
+			.update();
+	}
+
+	/**
 	 * Gives a workspace a cap of its own on runs at once.
 	 * @param workspace the workspace
 	 * @param maxConcurrentRuns its cap

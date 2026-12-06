@@ -17,6 +17,7 @@ import io.archsim.engine.sweep.BreakingPoint;
 import io.archsim.engine.sweep.SweepRange;
 import io.archsim.engine.sweep.SweepRequest;
 import io.archsim.model.DesignDocuments;
+import io.archsim.model.LoadedDesign;
 import io.archsim.model.codec.RecordCodec;
 import io.archsim.model.component.standard.StandardComponents;
 import io.archsim.model.issue.DocumentInvalidException;
@@ -45,16 +46,16 @@ final class RunTools {
 
 	/**
 	 * {@code simulate}: a run of the design or one of its scenarios, summarized, and
-	 * kept.
+	 * kept, with what upgrading a design at an older schema changed (ADR-0139).
 	 * @param arguments {@code document}, {@code scenario_id}, {@code mode}
-	 * @return the run's summary
+	 * @return the run's summary, and {@code upgrades} when the upgrade changed a value
 	 * @throws ToolRefusal when the document cannot be used or the run is over its limits
 	 */
 	JsonNode simulate(Arguments arguments) {
 		SimulationMode mode = "sampled".equals(arguments.text("mode")) ? SimulationMode.SAMPLED : SimulationMode.FULL;
 		Run run = run(arguments.document(), arguments.text("scenario_id"), mode);
 		keep(run);
-		return run.summary();
+		return run.design().withUpgrades(run.summary());
 	}
 
 	/**
@@ -147,7 +148,8 @@ final class RunTools {
 			throw new ToolRefusal("The run hit a limit: " + ex.getMessage() + ". Shorten durationS or lower the load.",
 					ex);
 		}
-		return new Run(report, RunSummaries.of(report, DesignDocuments.load(document).objectives()));
+		LoadedDesign design = DesignDocuments.loadWithUpgrades(document);
+		return new Run(report, RunSummaries.of(report, design.document().objectives()), design);
 	}
 
 	private void keep(Run run) {
@@ -159,8 +161,9 @@ final class RunTools {
 	 *
 	 * @param report its report
 	 * @param summary its summary
+	 * @param design the design it ran, and what upgrading it changed
 	 */
-	private record Run(JsonNode report, ObjectNode summary) {
+	private record Run(JsonNode report, ObjectNode summary, LoadedDesign design) {
 
 	}
 

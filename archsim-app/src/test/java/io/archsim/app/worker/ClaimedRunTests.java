@@ -1,10 +1,13 @@
 package io.archsim.app.worker;
 
+import java.util.List;
+
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import io.archsim.engine.simulation.SimulationLimits;
 import io.archsim.engine.simulator.SimulationMode;
+import io.archsim.model.upgrade.UpgradeChange;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,9 +35,18 @@ class ClaimedRunTests {
 		assertThat(run.limits(WORKER)).isEqualTo(WORKER);
 	}
 
+	@Test
+	void request_aRunOfADesignStoredUpgraded_carriesWhatTheUpgradeChanged() {
+		UpgradeChange raised = new UpgradeChange("api", null, "scaleIntervalS", "raised");
+		ClaimedRun run = new ClaimedRun("r", QueueParts.JSON.createObjectNode(), null, 1, null, null, 7,
+				SimulationMode.FULL, List.of(raised));
+
+		assertThat(run.request(WORKER).upgrades()).containsExactly(raised);
+	}
+
 	private static ClaimedRun run(@Nullable Long maxRequests, @Nullable Double maxWallSeconds) {
 		return new ClaimedRun("r", QueueParts.JSON.createObjectNode(), null, 1, maxRequests, maxWallSeconds, 7,
-				SimulationMode.FULL);
+				SimulationMode.FULL, List.of());
 	}
 
 }

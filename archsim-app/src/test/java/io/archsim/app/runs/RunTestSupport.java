@@ -105,7 +105,7 @@ abstract class RunTestSupport {
 			PrepareRequest request = invocation.getArgument(0);
 			PlannedRun prepared = preparation.apply((request.seed() != null) ? request.seed() : seed);
 			return new PlannedRun(request.scenarioId(), prepared.scenarioName(), prepared.seed(), prepared.document(),
-					prepared.quickCheck());
+					prepared.quickCheck(), prepared.upgrades());
 		}).given(this.preparation).prepare(any());
 	}
 
@@ -118,7 +118,7 @@ abstract class RunTestSupport {
 	 */
 	static PlannedRun prepared(long seed, @Nullable String scenarioName, boolean quickCheck) {
 		return new PlannedRun(null, scenarioName, seed, PREPARED, new QuickCheck(quickCheck,
-				quickCheck ? "simulates 30 s" : "the traffic is not constant", 60.0, null, null));
+				quickCheck ? "simulates 30 s" : "the traffic is not constant", 60.0, null, null), List.of());
 	}
 
 	/**

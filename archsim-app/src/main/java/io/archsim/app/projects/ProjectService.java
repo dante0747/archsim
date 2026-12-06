@@ -60,7 +60,8 @@ public class ProjectService {
 	 * @param principal who is asking
 	 * @param id the project
 	 * @param update what changes
-	 * @return the project as saved
+	 * @return the project as saved, with what upgrading a design at an older schema
+	 * changed
 	 * @throws ApiException {@code 409} when it was saved elsewhere since the revision the
 	 * update expects, or when it sends a design to a workspace that stores its quota or
 	 * more
@@ -72,10 +73,14 @@ public class ProjectService {
 		if (expected != null && expected != project.revision()) {
 			throw ProjectChanges.modifiedElsewhere(project.revision(), expected);
 		}
-		Revision revision = revision(project, update);
-		Project saved = (update.document() != null) ? this.changes.updateDesign(project, revision, principal)
-				: this.changes.update(project, revision, principal);
-		return ProjectView.of(saved);
+		ObjectNode document = update.document();
+		if (document == null) {
+			Revision renaming = revision(project, update, renamed(project, update));
+			return ProjectView.of(this.changes.update(project, renaming, principal));
+		}
+		NormalizedDesign design = this.designs.normalize(document, nameOf(project, update));
+		return ProjectView.of(this.changes.updateDesign(project, revision(project, update, design.json()), principal))
+			.withUpgrades(design.upgrades());
 	}
 
 	@Transactional
@@ -94,7 +99,7 @@ public class ProjectService {
 	@Transactional
 	ProjectView duplicate(Principal principal, String id) {
 		Project project = accessible(principal, id, WorkspaceRole.EDITOR);
-		ObjectNode design = this.designs.normalize(project.document().deepCopy(), copyName(project.name()));
+		ObjectNode design = this.designs.normalize(project.document().deepCopy(), copyName(project.name())).json();
 		NewProject copy = new NewProject(project.workspaceId(), design, project.description(), null);
 		return ProjectView.of(this.changes.create(copy, principal));
 	}
@@ -112,25 +117,31 @@ public class ProjectService {
 	}
 
 	/**
-	 * What an update saves: a new name is the design's name too, and a new design is
-	 * normalized first.
+	 * What an update saves.
 	 * @param project the project as stored
 	 * @param update what changes
+	 * @param design the design to save: a new one normalized, else the stored one
 	 * @return the next revision
 	 */
-	private Revision revision(Project project, ProjectUpdate update) {
-		String name = (update.name() != null) ? update.name() : project.name();
-		ObjectNode design = project.document();
-		if (update.document() != null) {
-			design = this.designs.normalize(update.document(), name);
-		}
-		else if (update.name() != null) {
-			design = project.document().deepCopy();
-			design.withObjectProperty("metadata").put("name", name);
-		}
+	private static Revision revision(Project project, ProjectUpdate update, ObjectNode design) {
 		String description = (update.description() != null) ? update.description() : project.description();
 		int expected = (update.expectedRevision() != null) ? update.expectedRevision() : project.revision();
-		return new Revision(name, description, design, expected);
+		return new Revision(nameOf(project, update), description, design, expected);
+	}
+
+	// the project's name once updated, which is its design's too
+	private static String nameOf(Project project, ProjectUpdate update) {
+		return (update.name() != null) ? update.name() : project.name();
+	}
+
+	// the stored design, under the update's new name if it gives one
+	private static ObjectNode renamed(Project project, ProjectUpdate update) {
+		if (update.name() == null) {
+			return project.document();
+		}
+		ObjectNode design = project.document().deepCopy();
+		design.withObjectProperty("metadata").put("name", update.name());
+		return design;
 	}
 
 	/**

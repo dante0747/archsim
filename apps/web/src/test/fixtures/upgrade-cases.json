@@ -1,0 +1,388 @@
+[
+  {
+    "name": "API prices of 0 left unset, but for one a person stated",
+    "design": {
+      "schemaVersion": "1.8",
+      "architecture": {
+        "siblingSpeed": 1,
+        "nodes": [
+          {
+            "id": "mail",
+            "type": "external_api",
+            "config": {
+              "costPerMillionRequests": 0
+            }
+          },
+          {
+            "id": "sms",
+            "type": "external_api",
+            "config": {
+              "costPerMillionRequests": 7500
+            }
+          },
+          {
+            "id": "push",
+            "type": "external_api",
+            "config": {
+              "costPerMillionRequests": 0
+            }
+          },
+          {
+            "id": "api",
+            "type": "service",
+            "config": {
+              "costPerMillionRequests": 0
+            }
+          }
+        ],
+        "edges": []
+      },
+      "provenance": {
+        "nodes/push/costPerMillionRequests": {
+          "kind": "assumed"
+        }
+      }
+    },
+    "document": {
+      "schemaVersion": "1.12",
+      "architecture": {
+        "siblingSpeed": 1,
+        "nodes": [
+          {
+            "id": "mail",
+            "type": "external_api",
+            "config": {}
+          },
+          {
+            "id": "sms",
+            "type": "external_api",
+            "config": {
+              "costPerMillionRequests": 7500
+            }
+          },
+          {
+            "id": "push",
+            "type": "external_api",
+            "config": {
+              "costPerMillionRequests": 0
+            }
+          },
+          {
+            "id": "api",
+            "type": "service",
+            "config": {
+              "costPerMillionRequests": 0
+            }
+          }
+        ],
+        "edges": []
+      },
+      "provenance": {
+        "nodes/push/costPerMillionRequests": {
+          "kind": "assumed"
+        }
+      }
+    },
+    "upgrades": [
+      {
+        "nodeId": "mail",
+        "scenarioId": null,
+        "setting": "costPerMillionRequests",
+        "message": "mail.costPerMillionRequests: 0 left unset by the upgrade to schema 1.9, which reads an older design's 0 as no price set; the API now costs its technology preset's price, or is left out of the cost. Set 0 again if it is free."
+      }
+    ]
+  },
+  {
+    "name": "vCPUs pinned to whole cores",
+    "design": {
+      "schemaVersion": "1.10",
+      "architecture": {
+        "nodes": [
+          {
+            "id": "api",
+            "type": "service",
+            "config": {
+              "cpuCores": 4
+            }
+          }
+        ],
+        "edges": []
+      }
+    },
+    "document": {
+      "schemaVersion": "1.12",
+      "architecture": {
+        "nodes": [
+          {
+            "id": "api",
+            "type": "service",
+            "config": {
+              "cpuCores": 4
+            }
+          }
+        ],
+        "edges": [],
+        "siblingSpeed": 1
+      }
+    },
+    "upgrades": [
+      {
+        "nodeId": null,
+        "scenarioId": null,
+        "setting": "siblingSpeed",
+        "message": "siblingSpeed: set to 1 for the design by the upgrade to schema 1.11, so its vCPUs stay whole cores, as before; clear it to count them as hyperthread pairs, the default from 1.11."
+      }
+    ]
+  },
+  {
+    "name": "a sibling speed of the design's own kept",
+    "design": {
+      "schemaVersion": "1.10",
+      "architecture": {
+        "siblingSpeed": 0.5,
+        "nodes": [],
+        "edges": []
+      }
+    },
+    "document": {
+      "schemaVersion": "1.12",
+      "architecture": {
+        "siblingSpeed": 0.5,
+        "nodes": [],
+        "edges": []
+      }
+    },
+    "upgrades": []
+  },
+  {
+    "name": "intervals under a tenth of a second raised",
+    "design": {
+      "schemaVersion": "1.11",
+      "architecture": {
+        "siblingSpeed": 1,
+        "nodes": [
+          {
+            "id": "api",
+            "type": "service",
+            "config": {
+              "autoscaling": true,
+              "scaleIntervalS": 0.05
+            }
+          },
+          {
+            "id": "pool",
+            "type": "kubernetes_cluster",
+            "config": {
+              "scanIntervalS": 0.01
+            }
+          },
+          {
+            "id": "cache",
+            "type": "cache",
+            "config": {
+              "snapshotIntervalS": 1e-07
+            }
+          },
+          {
+            "id": "slow",
+            "type": "service",
+            "config": {
+              "scaleIntervalS": 15
+            }
+          },
+          {
+            "id": "off",
+            "type": "service",
+            "config": {
+              "scaleIntervalS": 0
+            }
+          },
+          {
+            "id": "text",
+            "type": "service",
+            "config": {
+              "scaleIntervalS": "0.05"
+            }
+          }
+        ],
+        "edges": []
+      },
+      "scenarios": [
+        {
+          "id": "eager",
+          "name": "Eager",
+          "overrides": [
+            {
+              "target": {
+                "kind": "node",
+                "id": "api"
+              },
+              "path": "scaleIntervalS",
+              "value": 0.075
+            },
+            {
+              "target": {
+                "kind": "node",
+                "id": "api"
+              },
+              "path": "replicas",
+              "value": 0.05
+            },
+            {
+              "target": {
+                "kind": "edge",
+                "id": "api-db"
+              },
+              "path": "scaleIntervalS",
+              "value": 0.05
+            }
+          ]
+        }
+      ]
+    },
+    "document": {
+      "schemaVersion": "1.12",
+      "architecture": {
+        "siblingSpeed": 1,
+        "nodes": [
+          {
+            "id": "api",
+            "type": "service",
+            "config": {
+              "autoscaling": true,
+              "scaleIntervalS": 0.1
+            }
+          },
+          {
+            "id": "pool",
+            "type": "kubernetes_cluster",
+            "config": {
+              "scanIntervalS": 0.1
+            }
+          },
+          {
+            "id": "cache",
+            "type": "cache",
+            "config": {
+              "snapshotIntervalS": 0.1
+            }
+          },
+          {
+            "id": "slow",
+            "type": "service",
+            "config": {
+              "scaleIntervalS": 15
+            }
+          },
+          {
+            "id": "off",
+            "type": "service",
+            "config": {
+              "scaleIntervalS": 0
+            }
+          },
+          {
+            "id": "text",
+            "type": "service",
+            "config": {
+              "scaleIntervalS": "0.05"
+            }
+          }
+        ],
+        "edges": []
+      },
+      "scenarios": [
+        {
+          "id": "eager",
+          "name": "Eager",
+          "overrides": [
+            {
+              "target": {
+                "kind": "node",
+                "id": "api"
+              },
+              "path": "scaleIntervalS",
+              "value": 0.1
+            },
+            {
+              "target": {
+                "kind": "node",
+                "id": "api"
+              },
+              "path": "replicas",
+              "value": 0.05
+            },
+            {
+              "target": {
+                "kind": "edge",
+                "id": "api-db"
+              },
+              "path": "scaleIntervalS",
+              "value": 0.05
+            }
+          ]
+        }
+      ]
+    },
+    "upgrades": [
+      {
+        "nodeId": "api",
+        "scenarioId": null,
+        "setting": "scaleIntervalS",
+        "message": "api.scaleIntervalS: 0.05 s raised to 0.1 s by the upgrade to schema 1.12, the shortest interval a periodic loop may have."
+      },
+      {
+        "nodeId": "pool",
+        "scenarioId": null,
+        "setting": "scanIntervalS",
+        "message": "pool.scanIntervalS: 0.01 s raised to 0.1 s by the upgrade to schema 1.12, the shortest interval a periodic loop may have."
+      },
+      {
+        "nodeId": "cache",
+        "scenarioId": null,
+        "setting": "snapshotIntervalS",
+        "message": "cache.snapshotIntervalS: 0.0000001 s raised to 0.1 s by the upgrade to schema 1.12, the shortest interval a periodic loop may have."
+      },
+      {
+        "nodeId": "api",
+        "scenarioId": "eager",
+        "setting": "scaleIntervalS",
+        "message": "api.scaleIntervalS in scenario eager: 0.075 s raised to 0.1 s by the upgrade to schema 1.12, the shortest interval a periodic loop may have."
+      }
+    ]
+  },
+  {
+    "name": "a design at the current schema left as it is",
+    "design": {
+      "schemaVersion": "1.12",
+      "architecture": {
+        "nodes": [
+          {
+            "id": "mail",
+            "type": "external_api",
+            "config": {
+              "costPerMillionRequests": 0
+            }
+          }
+        ],
+        "edges": []
+      }
+    },
+    "document": {
+      "schemaVersion": "1.12",
+      "architecture": {
+        "nodes": [
+          {
+            "id": "mail",
+            "type": "external_api",
+            "config": {
+              "costPerMillionRequests": 0
+            }
+          }
+        ],
+        "edges": []
+      }
+    },
+    "upgrades": []
+  }
+]

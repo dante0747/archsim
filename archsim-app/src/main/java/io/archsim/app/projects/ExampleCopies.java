@@ -55,7 +55,7 @@ class ExampleCopies {
 	 * @return the copy, if there is one
 	 */
 	Optional<Project> uneditedCopy(String workspaceId, String userId, String exampleId) {
-		ObjectNode current = this.designs.normalize(example(exampleId), null);
+		ObjectNode current = this.designs.normalize(example(exampleId), null).json();
 		return this.projects.uneditedCopy(workspaceId, userId, exampleId)
 			.filter((copy) -> copy.document().equals(NUMBERS_BY_VALUE, current));
 	}

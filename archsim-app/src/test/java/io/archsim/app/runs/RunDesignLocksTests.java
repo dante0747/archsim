@@ -2,6 +2,7 @@ package io.archsim.app.runs;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import javax.sql.DataSource;
@@ -39,8 +40,8 @@ class RunDesignLocksTests {
 			{"schemaVersion": "1.7", "kind": "archsim.architecture", "metadata": {"name": "Shop"}}""");
 
 	private static final NewRun RUN = new NewRun(new Destination("p1", "w1", new WorkspaceLimits.RunLimits(1000, 20.0)),
-			new PlannedRun(null, null, 7, DESIGN, new QuickCheck(true, "simulates 30 s", 60.0, null, null)), "Baseline",
-			RunMode.FULL);
+			new PlannedRun(null, null, 7, DESIGN, new QuickCheck(true, "simulates 30 s", 60.0, null, null), List.of()),
+			"Baseline", RunMode.FULL);
 
 	private final String url = TestDatabases.migratedJdbcUrl();
 

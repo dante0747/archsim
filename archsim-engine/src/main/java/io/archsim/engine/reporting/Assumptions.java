@@ -28,9 +28,10 @@ import io.archsim.model.pricing.PriceSnapshots;
 
 /**
  * A report's {@code assumptions}: what the model leaves out, the parts whose technology
- * is experimental and whose vCPUs counted as the default or as pods, each part's
- * technology tier, every input with where it came from, the design's calibration, what
- * each part's type models and does not, and the design's warnings.
+ * is experimental and whose vCPUs counted as the default or as pods, what upgrading the
+ * design to the current schema changed (ADR-0139), each part's technology tier, every
+ * input with where it came from, the design's calibration, what each part's type models
+ * and does not, and the design's warnings.
  */
 final class Assumptions {
 
@@ -71,6 +72,7 @@ final class Assumptions {
 		tierNotes(technologies).forEach(notes::add);
 		VcpuNotes.of(resolved.architecture(), this.siblingSpeeds.asRun(prepared.document(), resolved))
 			.forEach(notes::add);
+		prepared.upgrades().forEach((upgrade) -> notes.add(upgrade.message()));
 		assumptions.set("technologies", records(technologies));
 		assumptions.set("userInputs", records(inputs));
 		ObjectNode counts = assumptions.putObject("provenanceCounts");

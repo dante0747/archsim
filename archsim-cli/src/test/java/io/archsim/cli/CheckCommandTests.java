@@ -17,8 +17,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
+import tools.jackson.databind.JsonNode;
 
 import io.archsim.engine.version.EngineVersions;
+import io.archsim.parity.UpgradeNoteDepartures;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -76,8 +78,8 @@ class CheckCommandTests {
 
 	@Test
 	void check_anErrorNobodyExpected_isOneLineWithExitCode2NotAStackTrace(@TempDir Path folder) throws IOException {
-		Path design = Files.writeString(folder.resolve("d.json"),
-				RecordedCases.named("check", "aDesignMeetingItsObjectives").get("design").toString());
+		JsonNode recorded = RecordedCases.named("check", "aDesignMeetingItsObjectives").get("design");
+		Path design = Files.writeString(folder.resolve("d.json"), recorded.toString());
 		Checks failing = (document, baseline, request) -> {
 			throw new IllegalStateException("something nobody expected");
 		};
@@ -90,7 +92,8 @@ class CheckCommandTests {
 			.execute("check", design.toString());
 
 		assertThat(List.of(exitCode, out.toString())).containsExactly(2, "");
-		assertThat(err.toString().lines()).containsExactly("cannot check: unexpected error: something nobody expected");
+		assertThat(UpgradeNoteDepartures.errorAsRecorded(err.toString(), recorded).lines())
+			.containsExactly("cannot check: unexpected error: something nobody expected");
 	}
 
 	@Test

@@ -8,6 +8,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 import io.archsim.app.web.ApiException;
 import io.archsim.model.DesignDocuments;
+import io.archsim.model.LoadedDesign;
 import io.archsim.model.document.ArchitectureDocument;
 import io.archsim.model.issue.DocumentInvalidException;
 import io.archsim.model.pricing.PriceSnapshots;
@@ -29,27 +30,28 @@ class Designs {
 	}
 
 	/**
-	 * A design as a project saves it: upgraded, with its defaults written out.
+	 * A design as a project saves it: upgraded, with its defaults written out, and what
+	 * the upgrade changed.
 	 * @param raw the design as the request carries it
 	 * @param name the project's name, which becomes the design's; {@code null} to keep
 	 * its own
-	 * @return the design
+	 * @return the design, and what upgrading it changed
 	 * @throws ApiException {@code 422} with the issues when it is not an ArchSim design
 	 */
-	ObjectNode normalize(ObjectNode raw, @Nullable String name) {
-		ArchitectureDocument design;
+	NormalizedDesign normalize(ObjectNode raw, @Nullable String name) {
+		LoadedDesign design;
 		try {
-			design = DesignDocuments.load(raw);
+			design = DesignDocuments.loadWithUpgrades(raw);
 		}
 		catch (DocumentInvalidException ex) {
 			throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT,
 					"The document is not a valid ArchSim document: " + ex.getMessage(), ex.issues());
 		}
-		ObjectNode json = DesignDocuments.toJson(design);
+		ObjectNode json = DesignDocuments.toJson(design.document());
 		if (name != null && !name.isEmpty()) {
 			json.withObjectProperty("metadata").put("name", name);
 		}
-		return json;
+		return new NormalizedDesign(json, design.upgrades());
 	}
 
 	/**

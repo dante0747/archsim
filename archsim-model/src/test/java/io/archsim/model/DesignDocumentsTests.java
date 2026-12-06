@@ -17,6 +17,7 @@ import io.archsim.model.document.ArchitectureDocument;
 import io.archsim.model.issue.DocumentInvalidException;
 import io.archsim.model.issue.Issue;
 import io.archsim.model.issue.Severity;
+import io.archsim.model.upgrade.UpgradeChange;
 import io.archsim.model.upgrade.Upgrades;
 import io.archsim.parity.Repository;
 
@@ -111,6 +112,27 @@ class DesignDocumentsTests {
 		assertThat(invalid.issues()).extracting(Issue::code, Issue::message)
 			.containsExactly(tuple("document.version",
 					"this document uses schema 9, newer than the supported 1.12. Upgrade ArchSim to open it."));
+	}
+
+	@Test
+	void loadWithUpgrades_anOlderDesign_givesTheDesignAndWhatItsUpgradeChanged() {
+		JsonNode raw = JSON.readTree("""
+				{"schemaVersion": "1.11", "architecture": {"siblingSpeed": 1, "nodes": [
+				 {"id": "api", "type": "service", "config": {"autoscaling": true, "scaleIntervalS": 0.05}}],
+				 "edges": []}}""");
+
+		LoadedDesign loaded = DesignDocuments.loadWithUpgrades(raw);
+
+		assertThat(loaded.document()).isEqualTo(DesignDocuments.load(raw));
+		assertThat(loaded.upgrades()).extracting(UpgradeChange::nodeId, UpgradeChange::setting)
+			.containsExactly(tuple("api", "scaleIntervalS"));
+	}
+
+	@Test
+	void loadWithUpgrades_aCurrentDesign_notesNothing() {
+		JsonNode raw = JSON.readTree("{\"schemaVersion\": \"%s\"}".formatted(ArchitectureDocument.SCHEMA_VERSION));
+
+		assertThat(DesignDocuments.loadWithUpgrades(raw).upgrades()).isEmpty();
 	}
 
 	@Test

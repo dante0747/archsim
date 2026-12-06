@@ -28,6 +28,7 @@ import { openDecide } from "@/components/editor/workflow";
 import { ExperimentPanel } from "@/components/stress/ExperimentPanel";
 import { PlaybackClock, TimelineDock } from "@/components/timeline/TimelineDock";
 import { DesktopOnly } from "@/components/editor/DesktopOnly";
+import { noticeUpgrades } from "@/components/upgrade-notice";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/misc";
 import { ApiError, api } from "@/lib/api";
@@ -58,7 +59,7 @@ export function EditorApp({ projectId }: { projectId: string }) {
         if (cancelled) return;
         const [project, catalog] = await Promise.all([api.getProject(projectId), api.components()]);
         if (cancelled) return;
-        useEditor.getState().load(project, catalog);
+        noticeUpgrades("Opening this design changed it", useEditor.getState().load(project, catalog));
         useUi.getState().resetForProject();
         void useRuns.getState().reset(projectId);
         setState({ kind: "ready" });

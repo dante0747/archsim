@@ -18,7 +18,8 @@ import io.archsim.model.text.PythonText;
  * step to 1.9 leaves a third-party API's price of 0 unset ({@link UnsetApiPrices}), the
  * step to 1.11 pins a design's vCPUs to whole cores ({@link PinWholeCores}), and the step
  * to 1.12 raises a periodic loop's interval above 0 and under a tenth of a second to a
- * tenth ({@link RaiseIntervalFloors}).
+ * tenth ({@link RaiseIntervalFloors}). Each of those three notes the values it changes
+ * (ADR-0139).
  *
  * <p>
  * A document newer than the current schema, or with no path to it, is refused with a
@@ -85,7 +86,8 @@ public final class Upgrades {
 	/**
 	 * The document upgraded to the current schema.
 	 * @param raw the document's JSON, as read; it is not changed
-	 * @return a copy of the document at the current schema, and the steps it took
+	 * @return a copy of the document at the current schema, the steps it took and the
+	 * values they changed
 	 * @throws UpgradeException when it cannot be
 	 */
 	public static Upgraded toCurrent(JsonNode raw) {
@@ -93,11 +95,28 @@ public final class Upgrades {
 	}
 
 	/**
+	 * What upgrading a document to the current schema changes, for whoever reads it to
+	 * say so (ADR-0139).
+	 * @param raw the document's JSON, as read; it is not changed
+	 * @return each value the upgrade changes, in order; none for a document that cannot
+	 * be upgraded, which whatever reads it refuses in its own words
+	 */
+	public static List<UpgradeChange> changesOf(JsonNode raw) {
+		try {
+			return toCurrent(raw).changes();
+		}
+		catch (UpgradeException ex) {
+			return List.of();
+		}
+	}
+
+	/**
 	 * The document upgraded to {@code target} along {@code chain}.
 	 * @param raw the document's JSON, as read; it is not changed
 	 * @param target the schema version to upgrade to
 	 * @param chain the upgrade steps, oldest first
-	 * @return a copy of the document at {@code target}, and the steps it took
+	 * @return a copy of the document at {@code target}, the steps it took and the values
+	 * they changed
 	 * @throws UpgradeException when it cannot be
 	 */
 	public static Upgraded upgrade(JsonNode raw, String target, List<Upgrade> chain) {
@@ -109,26 +128,32 @@ public final class Upgrades {
 			throw new UpgradeException("missing 'schemaVersion'; is this an ArchSim architecture document?");
 		}
 		String version = PythonText.str(stamped);
-		if (SchemaVersion.parse(version).isNewerThan(SchemaVersion.parse(target))) {
-			throw new UpgradeException(
-					("this document uses schema %s, newer than the supported %s. Upgrade ArchSim" + " to open it.")
-						.formatted(version, target));
-		}
+		refuseNewer(version, target);
 		Map<String, Upgrade> steps = new LinkedHashMap<>();
 		chain.forEach((step) -> steps.put(step.from(), step));
 		ObjectNode document = object.deepCopy();
 		List<String> notes = new ArrayList<>();
+		List<UpgradeChange> changes = new ArrayList<>();
 		while (!version.equals(target)) {
 			Upgrade step = steps.get(version);
 			if (step == null || notes.size() > chain.size()) {
 				throw new UpgradeException("no migration path from schema %s to %s".formatted(version, target));
 			}
-			document = step.apply().apply(document);
+			document = step.apply().apply(document, changes::add);
 			document.put("schemaVersion", step.to());
 			notes.add("migrated schema %s -> %s".formatted(version, step.to()));
 			version = step.to();
 		}
-		return new Upgraded(document, notes);
+		return new Upgraded(document, notes, changes);
+	}
+
+	// a document newer than the target is refused rather than guessed at
+	private static void refuseNewer(String version, String target) {
+		if (SchemaVersion.parse(version).isNewerThan(SchemaVersion.parse(target))) {
+			throw new UpgradeException(
+					("this document uses schema %s, newer than the supported %s. Upgrade ArchSim" + " to open it.")
+						.formatted(version, target));
+		}
 	}
 
 }

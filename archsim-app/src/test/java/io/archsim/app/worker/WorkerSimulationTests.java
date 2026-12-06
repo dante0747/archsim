@@ -10,6 +10,7 @@ import tools.jackson.databind.JsonNode;
 
 import io.archsim.engine.simulator.Simulator;
 import io.archsim.model.component.standard.StandardComponents;
+import io.archsim.model.document.ArchitectureDocument;
 import io.archsim.model.pricing.PriceSnapshots;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -66,6 +67,20 @@ class WorkerSimulationTests {
 		simulate(1);
 
 		assertThat(report(run).path("simulationMode").path("kind").stringValue()).isEqualTo("sampled");
+	}
+
+	@Test
+	void start_aRunOfADesignStoredUpgraded_endsItsReportsModelNotesWithWhatTheUpgradeChanged() {
+		// stored as the API stores it, at the current schema
+		String stored = DESIGN.formatted(SHORT).replace("\"1.7\"", "\"" + ArchitectureDocument.SCHEMA_VERSION + "\"");
+		String run = this.queue.queueDesign(stored, 7, "full");
+		this.queue.upgraded(run, """
+				[{"nodeId": "api", "scenarioId": null, "setting": "scaleIntervalS", "message": "api raised"}]""");
+
+		simulate(1);
+
+		JsonNode notes = report(run).at("/assumptions/modelNotes");
+		assertThat(notes.get(notes.size() - 1).stringValue()).isEqualTo("api raised");
 	}
 
 	@Test

@@ -16,6 +16,7 @@ import io.archsim.engine.export.DesignExporter;
 import io.archsim.engine.export.ExportFormat;
 import io.archsim.model.component.standard.StandardComponents;
 import io.archsim.model.pricing.PriceSnapshots;
+import io.archsim.parity.UpgradeNoteDepartures;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -52,7 +53,9 @@ class ExportCommandTests {
 
 		Ran java = RecordedCases.run(recorded, folder);
 
-		assertThat(List.of(java.exitCode(), java.out(), java.err())).containsExactly(0, exported, "");
+		assertThat(List.of(java.exitCode(), java.out(),
+				UpgradeNoteDepartures.errorAsRecorded(java.err(), recorded.get("design"))))
+			.containsExactly(0, exported, "");
 	}
 
 }

@@ -25,6 +25,7 @@ import io.archsim.model.text.PythonJson;
 import io.archsim.parity.ApiPriceDepartures;
 import io.archsim.parity.JsonDiff;
 import io.archsim.parity.SchemaDepartures;
+import io.archsim.parity.UpgradeNoteDepartures;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -101,13 +102,16 @@ final class Replays {
 		String stdout = asJavaPrints.apply(recorded.get("stdout").stringValue());
 		// a check's failure names its breaking point on standard error, and the step
 		// of its load grid on standard output
-		String err = KneeTextDepartures.asRecorded(SchemaDepartures.asRecordedText(java.err()), stderr,
+		// and what upgrading the recorded design changed comes first on standard error
+		JsonNode design = recorded.path("design");
+		String err = KneeTextDepartures.asRecorded(
+				SchemaDepartures.asRecordedText(UpgradeNoteDepartures.errorAsRecorded(java.err(), design)), stderr,
 				KneeTextDepartures.gridStep(stdout));
 
 		assertThat(List.of(java.exitCode(), err)).containsExactly(recorded.get("exitCode").intValue(), stderr);
-		UnaryOperator<String> digests = withoutDepartingDigests(recorded.path("design"));
-		assertSameText(stdout, java.out(), digests);
-		assertSameFiles(recorded.path("files"), java.written(), asJavaPrints, digests);
+		Departing departing = new Departing(withoutDepartingDigests(design), design);
+		assertSameText(stdout, java.out(), departing);
+		assertSameFiles(recorded.path("files"), java.written(), asJavaPrints, departing);
 	}
 
 	/**
@@ -154,22 +158,25 @@ final class Replays {
 			}));
 	}
 
-	// JSON (a design, a report) by its values and Python's layout, a Kafka broker's size
-	// read as the frozen engine sized it, the estimate of a database that flushes its
-	// commits and of a cache as the frozen engine counted them, and a sweep's knee as it
-	// found it (KneeDepartures); anything else word for word, with Python's line ends,
-	// without the digests a run prints where they depart and a check's breaking point
-	// read as Python's where it departs (KneeTextDepartures)
-	private static void assertSameText(String python, String java, UnaryOperator<String> digests) {
+	// JSON (a design, a report without its notes on the upgrade of the design it ran) by
+	// its values and Python's layout, a Kafka broker's size read as the frozen engine
+	// sized it, the estimate of a database that flushes its commits and of a cache as the
+	// frozen engine counted them, and a sweep's knee as it found it (KneeDepartures);
+	// anything else word for word, with Python's line ends, without the digests a run
+	// prints where they depart and a check's breaking point read as Python's where it
+	// departs (KneeTextDepartures)
+	private static void assertSameText(String python, String java, Departing departing) {
 		String text = java.replace("\r\n", "\n");
 		if (!python.startsWith("{") && !python.startsWith("[")) {
 			String read = KneeTextDepartures.asRecorded(SchemaDepartures.asRecordedText(text), python);
-			assertThat(digests.apply(read)).isEqualTo(digests.apply(python));
+			assertThat(departing.digests().apply(read)).isEqualTo(departing.digests().apply(python));
 			return;
 		}
 		JsonNode expected = JSON.readTree(python);
 		JsonNode printed = JSON.readTree(text);
-		JsonNode estimated = EstimateDepartures.asRecorded(printed, expected);
+		JsonNode withoutUpgrades = printed.has("reportVersion")
+				? UpgradeNoteDepartures.reportAsRecorded(printed, departing.design()) : printed;
+		JsonNode estimated = EstimateDepartures.asRecorded(withoutUpgrades, expected);
 		JsonNode sized = KafkaSizingDepartures.asRecorded(estimated, expected);
 		JsonNode departed = SchemaDepartures.asRecorded(KneeDepartures.asRecorded(sized, expected), expected);
 		JsonNode compared = withCostAsFrozen(expected, departed);
@@ -221,12 +228,23 @@ final class Replays {
 	}
 
 	private static void assertSameFiles(JsonNode recorded, Map<String, String> written,
-			UnaryOperator<String> asJavaPrints, UnaryOperator<String> digests) {
+			UnaryOperator<String> asJavaPrints, Departing departing) {
 		assertThat(written.keySet()).containsAll(recorded.propertyNames());
 		for (Map.Entry<String, JsonNode> file : recorded.properties()) {
 			assertSameText(asJavaPrints.apply(file.getValue().stringValue()), written.getOrDefault(file.getKey(), ""),
-					digests);
+					departing);
 		}
+	}
+
+	/**
+	 * How a case's text departs by design from what Python printed.
+	 *
+	 * @param digests leaves out of a text the digests that depart
+	 * @param design the design the case ran, as recorded, whose upgrade's notes a report
+	 * it wrote leaves out ({@link UpgradeNoteDepartures})
+	 */
+	private record Departing(UnaryOperator<String> digests, JsonNode design) {
+
 	}
 
 }

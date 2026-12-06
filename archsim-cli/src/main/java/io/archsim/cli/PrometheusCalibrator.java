@@ -3,6 +3,8 @@ package io.archsim.cli;
 import java.io.PrintWriter;
 import java.time.Clock;
 
+import tools.jackson.databind.JsonNode;
+
 import io.archsim.engine.calibration.CalibrationOutcome;
 import io.archsim.engine.calibration.PrometheusCalibration;
 import io.archsim.engine.calibration.PrometheusRequest;
@@ -40,7 +42,8 @@ final class PrometheusCalibrator {
 
 	/**
 	 * Calibrates the design, and records the responses when asked to.
-	 * @param stderr where the recording is reported
+	 * @param stderr where the recording is reported, and what upgrading the design
+	 * changed
 	 * @return the calibration
 	 * @throws PythonFileException when a file cannot be read, is not UTF-8, is not JSON
 	 * or nests deeper than it is read
@@ -65,20 +68,23 @@ final class PrometheusCalibrator {
 			PrintWriter stderr) {
 		String recordTo = this.options.recordTo();
 		if (recordTo == null) {
-			return calibrated(mapping, client);
+			return calibrated(mapping, client, stderr);
 		}
 		RecordingPrometheus recorder = RecordingPrometheus.of(client);
-		CalibrationOutcome outcome = calibrated(mapping, recorder);
+		CalibrationOutcome outcome = calibrated(mapping, recorder, stderr);
 		PrometheusClients.save(recorder, recordTo);
 		stderr.println("recorded the responses to " + recordTo);
 		return outcome;
 	}
 
-	private CalibrationOutcome calibrated(CalibrationMapping mapping, PrometheusClient client) {
+	// the design read, what upgrading it changed said on standard error (ADR-0139), and
+	// calibrated
+	private CalibrationOutcome calibrated(CalibrationMapping mapping, PrometheusClient client, PrintWriter stderr) {
 		String range = this.options.range();
 		TimeRange asked = (range != null) ? TimeRange.parse(range, this.options.step()) : null;
-		PrometheusRequest request = new PrometheusRequest(PythonFiles.readJson(this.options.design()), mapping, client,
-				asked, this.options.replay(), null);
+		JsonNode design = PythonFiles.readJson(this.options.design());
+		UpgradeLines.print(design, stderr);
+		PrometheusRequest request = new PrometheusRequest(design, mapping, client, asked, this.options.replay(), null);
 		return new PrometheusCalibration(StandardComponents.registry(), CalibrateCommand.replay(), this.clock)
 			.calibrate(request);
 	}

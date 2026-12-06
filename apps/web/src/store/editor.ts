@@ -40,6 +40,7 @@ import type {
   Pricing,
   Project,
   Scenario,
+  UpgradeChange,
   Workload,
 } from "@/lib/types";
 
@@ -86,8 +87,10 @@ export interface EditorState extends GraphState {
   rightTab: RightTab;
   layoutVersion: number;
 
-  load: (project: Project, catalog: Catalog) => void;
-  replaceDocument: (doc: ArchitectureDocument) => void;
+  /** Opens a project; gives what upgrading its design to the current schema changed (ADR-0139). */
+  load: (project: Project, catalog: Catalog) => UpgradeChange[];
+  /** Replaces the design, undoably; gives what upgrading it to the current schema changed (ADR-0139). */
+  replaceDocument: (doc: ArchitectureDocument) => UpgradeChange[];
   pushHistory: (key?: string) => void;
   undo: () => void;
   redo: () => void;
@@ -203,6 +206,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
       analysis: null,
       rightTab: "inspect",
     }));
+    return g.upgrades;
   },
 
   replaceDocument: (doc) => {
@@ -219,6 +223,7 @@ export const useEditor = create<EditorState>()((set, get) => ({
       dirty: true,
       layoutVersion: s.layoutVersion + 1,
     }));
+    return g.upgrades;
   },
 
   pushHistory: (key) => {

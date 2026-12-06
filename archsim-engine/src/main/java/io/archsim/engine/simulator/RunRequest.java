@@ -1,8 +1,11 @@
 package io.archsim.engine.simulator;
 
+import java.util.List;
+
 import org.jspecify.annotations.Nullable;
 
 import io.archsim.engine.simulation.SimulationLimits;
+import io.archsim.model.upgrade.UpgradeChange;
 
 /**
  * What a run simulates of a design, and how.
@@ -15,9 +18,25 @@ import io.archsim.engine.simulation.SimulationLimits;
  * @param reportsCpuQueues whether a whole run's report gives each part with a CPU size
  * its CPU queue, how much of its CPU work waits for a free executor ({@code cpuQueues},
  * ADR-0133)
+ * @param upgrades what upgrading the design to the current schema changed before it was
+ * given to the run, as a queued run's design, stored upgraded, no longer shows: the
+ * report notes them before what upgrading it now changes (ADR-0139)
  */
 public record RunRequest(@Nullable String scenarioId, @Nullable Long seed, SimulationMode mode, SimulationLimits limits,
-		boolean reportsCpuQueues) {
+		boolean reportsCpuQueues, List<UpgradeChange> upgrades) {
+
+	/**
+	 * Copies what the design's upgrade changed, so the request does not change.
+	 * @param scenarioId the scenario
+	 * @param seed the seed
+	 * @param mode whole or sampled
+	 * @param limits the limits
+	 * @param reportsCpuQueues whether the report gives the CPU queues
+	 * @param upgrades what upgrading the design changed before the run
+	 */
+	public RunRequest {
+		upgrades = List.copyOf(upgrades);
+	}
 
 	/**
 	 * The whole run of a design or one of its scenarios, with the workload's seed, within
@@ -26,7 +45,7 @@ public record RunRequest(@Nullable String scenarioId, @Nullable Long seed, Simul
 	 * @return the request
 	 */
 	public static RunRequest of(@Nullable String scenarioId) {
-		return new RunRequest(scenarioId, null, SimulationMode.FULL, SimulationLimits.DEFAULT, false);
+		return new RunRequest(scenarioId, null, SimulationMode.FULL, SimulationLimits.DEFAULT, false, List.of());
 	}
 
 	/**
@@ -35,7 +54,8 @@ public record RunRequest(@Nullable String scenarioId, @Nullable Long seed, Simul
 	 * @return the request
 	 */
 	public RunRequest withSeed(long replacement) {
-		return new RunRequest(this.scenarioId, replacement, this.mode, this.limits, this.reportsCpuQueues);
+		return new RunRequest(this.scenarioId, replacement, this.mode, this.limits, this.reportsCpuQueues,
+				this.upgrades);
 	}
 
 	/**
@@ -44,7 +64,8 @@ public record RunRequest(@Nullable String scenarioId, @Nullable Long seed, Simul
 	 * @return the request
 	 */
 	public RunRequest withMode(SimulationMode simulation) {
-		return new RunRequest(this.scenarioId, this.seed, simulation, this.limits, this.reportsCpuQueues);
+		return new RunRequest(this.scenarioId, this.seed, simulation, this.limits, this.reportsCpuQueues,
+				this.upgrades);
 	}
 
 	/**
@@ -53,7 +74,7 @@ public record RunRequest(@Nullable String scenarioId, @Nullable Long seed, Simul
 	 * @return the request
 	 */
 	public RunRequest withLimits(SimulationLimits bounds) {
-		return new RunRequest(this.scenarioId, this.seed, this.mode, bounds, this.reportsCpuQueues);
+		return new RunRequest(this.scenarioId, this.seed, this.mode, bounds, this.reportsCpuQueues, this.upgrades);
 	}
 
 	/**
@@ -62,7 +83,16 @@ public record RunRequest(@Nullable String scenarioId, @Nullable Long seed, Simul
 	 * @return the request
 	 */
 	public RunRequest withCpuQueues() {
-		return new RunRequest(this.scenarioId, this.seed, this.mode, this.limits, true);
+		return new RunRequest(this.scenarioId, this.seed, this.mode, this.limits, true, this.upgrades);
+	}
+
+	/**
+	 * This run of a design stored upgraded, with what the upgrade changed (ADR-0139).
+	 * @param changes what upgrading the design changed before it was stored
+	 * @return the request
+	 */
+	public RunRequest withUpgrades(List<UpgradeChange> changes) {
+		return new RunRequest(this.scenarioId, this.seed, this.mode, this.limits, this.reportsCpuQueues, changes);
 	}
 
 }

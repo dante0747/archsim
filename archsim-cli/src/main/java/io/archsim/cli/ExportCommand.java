@@ -50,6 +50,7 @@ final class ExportCommand implements Callable<Integer> {
 	public Integer call() {
 		PrintWriter stdout = this.spec.commandLine().getOut();
 		JsonNode design = CommandFiles.readJson(Objects.requireNonNull(this.file));
+		UpgradeLines.print(design, this.spec.commandLine().getErr());
 		String text;
 		try {
 			text = new DesignExporter(StandardComponents.registry(), PriceSnapshots.shipped()).export(design,

@@ -14,6 +14,7 @@ import io.archsim.cli.RecordedCases.Ran;
 import io.archsim.engine.parity.ReportComparison;
 import io.archsim.engine.parity.WordingDepartures;
 import io.archsim.model.text.PythonJson;
+import io.archsim.parity.UpgradeNoteDepartures;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,7 +46,9 @@ class RunCommandTests {
 				Ran ran = RecordedCases.run(recorded, folder);
 
 				JsonNode written = JSON.readTree(Files.readString(ran.report()));
-				assertThat(ReportComparison.differences(recorded.get("report"), written)).isEmpty();
+				assertThat(ReportComparison.differences(recorded.get("report"),
+						UpgradeNoteDepartures.reportAsRecorded(written, recorded.get("design"))))
+					.isEmpty();
 			}));
 	}
 

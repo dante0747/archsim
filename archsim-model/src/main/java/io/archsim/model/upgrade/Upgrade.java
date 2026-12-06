@@ -1,9 +1,6 @@
 package io.archsim.model.upgrade;
 
 import java.util.Objects;
-import java.util.function.UnaryOperator;
-
-import tools.jackson.databind.node.ObjectNode;
 
 /**
  * One step of the upgrade chain: it turns a document of schema {@code from} into one of
@@ -13,10 +10,10 @@ import tools.jackson.databind.node.ObjectNode;
  * @param from the schema version it reads
  * @param to the schema version it writes
  * @param change what the newer schema adds, and what the step does about it
- * @param apply the step itself; it may change the document it is given and returns the
- * result
+ * @param apply the step itself; it may change the document it is given, notes each value
+ * it changes, and returns the result
  */
-public record Upgrade(String from, String to, String change, UnaryOperator<ObjectNode> apply) {
+public record Upgrade(String from, String to, String change, UpgradeStep apply) {
 
 	public Upgrade {
 		Objects.requireNonNull(from, "from");
@@ -30,6 +27,6 @@ public record Upgrade(String from, String to, String change, UnaryOperator<Objec
 	 * unchanged.
 	 */
 	static Upgrade additive(String from, String to, String change) {
-		return new Upgrade(from, to, change, UnaryOperator.identity());
+		return new Upgrade(from, to, change, (document, _) -> document);
 	}
 }
