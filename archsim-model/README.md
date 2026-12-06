@@ -60,12 +60,12 @@ page says its vCPUs are cores.
 ```
 
 `GoldenParityTests` replays every recorded call in the [golden files](../parity/README.md) and
-expects the same output or error. The schema has moved on since they were recorded, so every
-comparison goes through `SchemaDepartures`, which reads the Java output as the recorded schema
-would have written it. When an intended change breaks a golden comparison, see
-[When a parity test fails](../docs/development.md#when-a-parity-test-fails). The other tests
-specify each part, with jqwik properties feeding random and mutated documents. `ArchitectureTests`
-checks that the model uses no framework, database or engine class.
+expects the same output or error. The schema has moved on since they were recorded, and so has
+some of the catalog's text, so every comparison goes through `SchemaDepartures`, which reads the
+Java output as the frozen engine would have written it. When an intended change breaks a golden
+comparison, see [When a parity test fails](../docs/development.md#when-a-parity-test-fails). The
+other tests specify each part, with jqwik properties feeding random and mutated documents.
+`ArchitectureTests` checks that the model uses no framework, database or engine class.
 
 The golden-file reader, `io.archsim.parity`, is in this module's test fixtures, for the other
 modules' tests ([ADR-0028](../docs/adr/0028-golden-file-reader-as-test-fixtures.md)).

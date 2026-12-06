@@ -48,7 +48,8 @@ inference...).
   second per partition. Elasticsearch sends every search to every shard.
 - Redis runs commands on one thread per shard and stalls while forking for snapshots. Kafka keeps
   each key in order on one partition and one consumer; RabbitMQ blocks publishers at its memory
-  watermark; SQS delivers slow messages twice after the visibility timeout.
+  watermark; SQS delivers a slow message again after its visibility timeout, each delivery counting
+  toward its max deliveries.
 - Envoy answers 503 past 1,024 requests per target and nginx gives up after 60 s. Node.js runs CPU
   work on one event loop; JVMs pause for garbage collection and start slow until the JIT warms up;
   Lambda cold starts depend on the runtime and scale-out is rate limited.
