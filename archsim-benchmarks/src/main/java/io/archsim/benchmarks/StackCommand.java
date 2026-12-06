@@ -76,19 +76,28 @@ final class StackCommand implements Callable<Integer>, HarnessRules.JavaEngineOn
 
 	@Override
 	public Integer call() {
-		List<String> names = Experiments.standard().all().stream().map(Experiment::id).toList();
 		if (this.runs < 1) {
 			throw new ParameterException(this.spec.commandLine(), "--runs: at least 1, not " + this.runs);
 		}
+		List<String> names = experiments();
 		if (this.only != null && !names.contains(this.only)) {
-			throw new ParameterException(this.spec.commandLine(),
-					"--only: no experiment '" + this.only + "' (one of " + String.join(", ", names) + ")");
+			String onStack = (this.stack != null) ? " on " + this.stack : "";
+			throw new ParameterException(this.spec.commandLine(), "--only: no experiment '" + this.only + "'" + onStack
+					+ " (one of " + String.join(", ", names) + ")");
 		}
 		Campaign campaign = DockerCampaign.of(this.setup);
 		Map<String, List<String>> plan = (this.stack != null) ? campaign.plan(List.of(this.stack), this.only)
 				: campaign.planAll(this.only);
 		campaign.run(plan, new Campaign.Options(this.archive, this.runs, this.keep));
 		return 0;
+	}
+
+	// the experiments --only may name: the stack's, or every stack's for all
+	private List<String> experiments() {
+		if (this.stack != null) {
+			return Experiments.standard().stacks().getOrDefault(this.stack, List.of());
+		}
+		return Experiments.standard().all().stream().map(Experiment::id).toList();
 	}
 
 }
