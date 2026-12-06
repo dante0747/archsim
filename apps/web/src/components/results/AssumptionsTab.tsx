@@ -194,7 +194,8 @@ export function AssumptionsTab() {
           )}
           <p className="text-xs text-ink-3">
             Simulation-derived values (utilization, queueing, latency, throughput) are shown in the other tabs and labeled
-            as such. Calibration from Prometheus metrics is on the roadmap, not implemented.
+            as such. To replace your assumptions with measured values, calibrate the design from Prometheus metrics or
+            OpenTelemetry traces: Ctrl/⌘ K → Calibrate from telemetry.
           </p>
         </Section>
         {report && report.assumptions.validationWarnings.length > 0 && (
