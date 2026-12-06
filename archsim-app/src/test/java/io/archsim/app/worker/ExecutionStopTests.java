@@ -1,6 +1,7 @@
 package io.archsim.app.worker;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 
@@ -67,7 +68,8 @@ class ExecutionStopTests {
 	@Test
 	void start_aRunPastItsHardDeadline_failsAndIsAskedToStop() {
 		ClaimedRun claimed = this.executions.claimed();
-		ClaimedRun run = new ClaimedRun(claimed.id(), claimed.document(), null, 1, null, 0.2, 0, claimed.mode());
+		ClaimedRun run = new ClaimedRun(claimed.id(), claimed.document(), null, 1, null, 0.2, 0, claimed.mode(),
+				List.of());
 
 		this.executions.execution(run, StandIns.untilAskedToStop(), Duration.ZERO, System::nanoTime).start().join();
 

@@ -12,10 +12,14 @@ import io.archsim.app.web.JsonText;
 import io.archsim.engine.analysis.DesignAnalyzer;
 import io.archsim.engine.scenario.ScenarioResolver;
 import io.archsim.model.DesignDocuments;
+import io.archsim.model.LoadedDesign;
 import io.archsim.model.document.ArchitectureDocument;
 import io.archsim.model.issue.DocumentInvalidException;
 import io.archsim.model.issue.Issue;
+import io.archsim.model.upgrade.UpgradeChange;
+import io.archsim.model.upgrade.Upgrades;
 import io.archsim.model.validation.DocumentValidator;
+import io.archsim.model.validation.ValidationResult;
 
 /**
  * Checks a design without saving or simulating it: a design, and one of its scenarios,
@@ -44,9 +48,11 @@ class AnalysisService {
 	 * design is resolved as a run resolves it (auto sizes, pinned prices, the scenario's
 	 * overrides); the resolved scenario is validated, or the design as written when there
 	 * is none. A design that cannot be read or resolved is invalid with the reasons, not
-	 * refused.
+	 * refused. A design at an older schema answers with what upgrading it changed, valid
+	 * or not (ADR-0139).
 	 * @param request the design and the scenario, if any
-	 * @return {@code {valid, issues}}
+	 * @return {@code {valid, issues}}, and {@code upgrades} when the upgrade changed a
+	 * value
 	 */
 	JsonText validate(AnalysisRequest request) {
 		return new JsonText(
@@ -72,21 +78,22 @@ class AnalysisService {
 	}
 
 	private ObjectNode validation(ObjectNode document, @Nullable String scenario) {
-		ArchitectureDocument design;
+		LoadedDesign loaded;
 		ArchitectureDocument resolved;
 		try {
-			design = DesignDocuments.load(document);
+			loaded = DesignDocuments.loadWithUpgrades(document);
 			// Resolved even without a scenario, as the Python API did: a design
 			// that cannot be resolved (auto-sized, priced) cannot run, so it is
 			// invalid, with the reasons.
-			resolved = this.resolver.resolve(design, scenario).document();
+			resolved = this.resolver.resolve(loaded.document(), scenario).document();
 		}
 		catch (DocumentInvalidException ex) {
 			ObjectNode invalid = JsonNodeFactory.instance.objectNode().put("valid", false);
 			ex.issues().stream().map(Issue::toJson).forEach(invalid.putArray("issues")::add);
-			return invalid;
+			return UpgradeChange.noted(invalid, Upgrades.changesOf(document));
 		}
-		return this.validator.validate((scenario != null) ? resolved : design).toJson();
+		ValidationResult result = this.validator.validate((scenario != null) ? resolved : loaded.document());
+		return loaded.withUpgrades(result.toJson());
 	}
 
 }

@@ -13,10 +13,13 @@ import io.archsim.engine.export.ExportFormat;
 import io.archsim.engine.imports.DesignImporter;
 import io.archsim.engine.imports.ImportFormat;
 import io.archsim.model.DesignDocuments;
+import io.archsim.model.LoadedDesign;
 import io.archsim.model.component.standard.StandardComponents;
 import io.archsim.model.issue.DocumentInvalidException;
 import io.archsim.model.issue.Issue;
 import io.archsim.model.pricing.PriceSnapshots;
+import io.archsim.model.upgrade.UpgradeChange;
+import io.archsim.model.upgrade.Upgrades;
 import io.archsim.model.validation.DocumentValidator;
 
 /**
@@ -27,20 +30,23 @@ import io.archsim.model.validation.DocumentValidator;
 final class DesignTools {
 
 	/**
-	 * {@code validate_design}: whether the document can be run, and each issue.
+	 * {@code validate_design}: whether the document can be run, each issue, and what
+	 * upgrading a document at an older schema changed, valid or not (ADR-0139).
 	 * @param arguments {@code document}
-	 * @return {@code {valid, issues}}
+	 * @return {@code {valid, issues}}, and {@code upgrades} when the upgrade changed a
+	 * value
 	 */
 	JsonNode validate(Arguments arguments) {
 		JsonNode document = arguments.document();
 		try {
-			return DocumentValidator.standard().validate(DesignDocuments.load(document)).toJson();
+			LoadedDesign loaded = DesignDocuments.loadWithUpgrades(document);
+			return loaded.withUpgrades(DocumentValidator.standard().validate(loaded.document()).toJson());
 		}
 		catch (DocumentInvalidException ex) {
 			ObjectNode refused = JsonNodeFactory.instance.objectNode().put("valid", false);
 			ArrayNode issues = refused.putArray("issues");
 			ex.issues().stream().map(Issue::toJson).forEach(issues::add);
-			return refused;
+			return UpgradeChange.noted(refused, Upgrades.changesOf(document));
 		}
 	}
 

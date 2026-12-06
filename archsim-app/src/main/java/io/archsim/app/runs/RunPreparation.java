@@ -11,7 +11,8 @@ import io.archsim.model.issue.DocumentInvalidException;
 
 /**
  * Prepares a run to be queued, in Java (archsim-engine's {@code RunPreparer}): the design
- * to store with it, its scenario and seed, and whether a quick check can answer it.
+ * to store with it, its scenario and seed, whether a quick check can answer it, and what
+ * upgrading the design changed.
  */
 @Component
 class RunPreparation {
@@ -33,7 +34,7 @@ class RunPreparation {
 		PreparedRun run = this.preparer.prepare(request.document(), request.scenarioId(),
 				new SimulationLimits(request.maxRequests(), request.maxWallSeconds()), request.seed());
 		return new PlannedRun(run.scenarioId(), run.scenarioName(), run.seed(), DesignDocuments.toJson(run.document()),
-				run.quickCheck());
+				run.quickCheck(), run.upgrades());
 	}
 
 }

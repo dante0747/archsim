@@ -16,6 +16,7 @@ import io.archsim.model.issue.DocumentInvalidException;
 import io.archsim.model.issue.Issue;
 import io.archsim.model.issue.SchemaIssues;
 import io.archsim.model.upgrade.UpgradeException;
+import io.archsim.model.upgrade.Upgraded;
 import io.archsim.model.upgrade.Upgrades;
 
 /**
@@ -24,6 +25,7 @@ import io.archsim.model.upgrade.Upgrades;
  *
  * <pre>{@code
  * ArchitectureDocument design = DesignDocuments.load(json); // any schema from 1.0 on
+ * LoadedDesign loaded = DesignDocuments.loadWithUpgrades(json); // and what upgrading it changed
  * ObjectNode written = DesignDocuments.toJson(design);       // schema 1.11, every default filled in
  * }</pre>
  */
@@ -41,15 +43,28 @@ public final class DesignDocuments {
 	 * cannot be upgraded, or a {@code document.schema} issue per thing wrong with it
 	 */
 	public static ArchitectureDocument load(JsonNode raw) {
-		ObjectNode current;
+		return loadWithUpgrades(raw).document();
+	}
+
+	/**
+	 * A document of any supported schema version, upgraded to the current one and read,
+	 * with each value the upgrade changed (ADR-0139): what a person who loads an older
+	 * design is told.
+	 * @param raw the document's JSON, of schema 1.0 or later
+	 * @return the document, in the current schema, and the values its upgrade changed
+	 * @throws DocumentInvalidException with a {@code document.version} issue when it
+	 * cannot be upgraded, or a {@code document.schema} issue per thing wrong with it
+	 */
+	public static LoadedDesign loadWithUpgrades(JsonNode raw) {
+		Upgraded upgraded;
 		try {
-			current = Upgrades.toCurrent(raw).document();
+			upgraded = Upgrades.toCurrent(raw);
 		}
 		catch (UpgradeException ex) {
 			throw new DocumentInvalidException(
 					List.of(Issue.error("document.version", String.valueOf(ex.getMessage()))));
 		}
-		return parse(current);
+		return new LoadedDesign(parse(upgraded.document()), upgraded.changes());
 	}
 
 	/**

@@ -141,18 +141,18 @@ describe("withUnsetApiPrices", () => {
       workload: {},
     }) as unknown as ArchitectureDocument;
   it("reads an older design's API price of 0 as unset, as the model's upgrade to 1.9 does", () => {
-    const doc = withUnsetApiPrices(design("1.8", 0));
+    const doc = withUnsetApiPrices(design("1.8", 0)).document;
     expect(doc.architecture.nodes[0].config).toEqual({});
     expect(doc.architecture.nodes[1].config).toEqual({ costPerMillionRequests: 0 });
   });
   it("keeps a 0 the design's provenance says a person stated", () => {
     const doc = { ...design("1.8", 0), provenance: { "nodes/mail/costPerMillionRequests": { kind: "assumed" } } } as unknown as ArchitectureDocument;
-    expect(withUnsetApiPrices(doc).architecture.nodes[0].config).toEqual({ costPerMillionRequests: 0 });
+    expect(withUnsetApiPrices(doc).document.architecture.nodes[0].config).toEqual({ costPerMillionRequests: 0 });
   });
   it("keeps a price that is not 0, and any price in a design of 1.9 or later", () => {
-    expect(withUnsetApiPrices(design("1.8", 100)).architecture.nodes[0].config).toEqual({ costPerMillionRequests: 100 });
-    expect(withUnsetApiPrices(design("1.9", 0)).architecture.nodes[0].config).toEqual({ costPerMillionRequests: 0 });
-    expect(withUnsetApiPrices(design("1.10", 0)).architecture.nodes[0].config).toEqual({ costPerMillionRequests: 0 });
+    expect(withUnsetApiPrices(design("1.8", 100)).document.architecture.nodes[0].config).toEqual({ costPerMillionRequests: 100 });
+    expect(withUnsetApiPrices(design("1.9", 0)).document.architecture.nodes[0].config).toEqual({ costPerMillionRequests: 0 });
+    expect(withUnsetApiPrices(design("1.10", 0)).document.architecture.nodes[0].config).toEqual({ costPerMillionRequests: 0 });
   });
 });
 
@@ -175,17 +175,17 @@ describe("withIntervalFloors", () => {
     }) as unknown as ArchitectureDocument;
 
   it("raises an older design's intervals under a tenth of a second to a tenth, as the model's upgrade to 1.12 does", () => {
-    expect(withIntervalFloors(design("1.11", 0.05))).toEqual(design("1.11", 0.1));
+    expect(withIntervalFloors(design("1.11", 0.05)).document).toEqual(design("1.11", 0.1));
   });
 
   it("keeps an older design's intervals of a tenth of a second or more", () => {
     const doc = design("1.11", 0.5);
-    expect(withIntervalFloors(doc)).toBe(doc);
+    expect(withIntervalFloors(doc).document).toBe(doc);
   });
 
   it("leaves an older design's intervals of 0 or less as written, for 1.11 refused them", () => {
-    expect(withIntervalFloors(design("1.11", 0))).toEqual(design("1.11", 0));
-    expect(withIntervalFloors(design("1.11", -15))).toEqual(design("1.11", -15));
+    expect(withIntervalFloors(design("1.11", 0)).document).toEqual(design("1.11", 0));
+    expect(withIntervalFloors(design("1.11", -15)).document).toEqual(design("1.11", -15));
   });
 
   it("keeps an older design's other settings under a tenth, and a link's override of an interval", () => {
@@ -207,18 +207,18 @@ describe("withIntervalFloors", () => {
         },
       ],
     } as unknown as ArchitectureDocument;
-    expect(withIntervalFloors(doc)).toBe(doc);
+    expect(withIntervalFloors(doc).document).toBe(doc);
   });
 
   it("adds no scenarios to an older design that has none", () => {
     const doc = design("1.11", 0.05) as unknown as Record<string, unknown>;
     delete doc.scenarios;
-    expect(withIntervalFloors(doc as unknown as ArchitectureDocument)).not.toHaveProperty("scenarios");
+    expect(withIntervalFloors(doc as unknown as ArchitectureDocument).document).not.toHaveProperty("scenarios");
   });
 
   it("leaves a design of 1.12 as it is", () => {
     const doc = design("1.12", 0.05);
-    expect(withIntervalFloors(doc)).toBe(doc);
+    expect(withIntervalFloors(doc).document).toBe(doc);
   });
 });
 
@@ -233,22 +233,22 @@ describe("withWholeCores", () => {
     }) as unknown as ArchitectureDocument;
 
   it("pins an older design's vCPUs to whole cores, as the model's upgrade to 1.11 does", () => {
-    expect(withWholeCores(design("1.10")).architecture.siblingSpeed).toBe(1);
-    expect(withWholeCores(design("1.7")).architecture.siblingSpeed).toBe(1);
+    expect(withWholeCores(design("1.10")).document.architecture.siblingSpeed).toBe(1);
+    expect(withWholeCores(design("1.7")).document.architecture.siblingSpeed).toBe(1);
   });
 
   it("keeps a sibling speed an older design sets", () => {
-    expect(withWholeCores(design("1.10", { siblingSpeed: 0.7 })).architecture.siblingSpeed).toBe(0.7);
+    expect(withWholeCores(design("1.10", { siblingSpeed: 0.7 })).document.architecture.siblingSpeed).toBe(0.7);
   });
 
   it("leaves a 1.11 design on the default", () => {
-    expect(withWholeCores(design("1.11")).architecture).not.toHaveProperty("siblingSpeed");
+    expect(withWholeCores(design("1.11")).document.architecture).not.toHaveProperty("siblingSpeed");
   });
 
   it("gives a document without an architecture none", () => {
     const doc = { ...design("1.10"), architecture: undefined } as unknown as ArchitectureDocument;
 
-    expect(withWholeCores(doc)).toEqual(doc);
+    expect(withWholeCores(doc).document).toEqual(doc);
   });
 
   it("returns a new document and leaves the one it reads as it was", () => {

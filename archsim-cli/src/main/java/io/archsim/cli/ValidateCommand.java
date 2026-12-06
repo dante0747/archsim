@@ -10,6 +10,7 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
+import tools.jackson.databind.JsonNode;
 
 import io.archsim.model.DesignDocuments;
 import io.archsim.model.document.ArchitectureDocument;
@@ -42,9 +43,11 @@ final class ValidateCommand implements Callable<Integer> {
 	@Override
 	public Integer call() {
 		PrintWriter stdout = this.spec.commandLine().getOut();
+		JsonNode raw = CommandFiles.readJson(Objects.requireNonNull(this.file));
+		UpgradeLines.print(raw, this.spec.commandLine().getErr());
 		ArchitectureDocument design;
 		try {
-			design = DesignDocuments.load(CommandFiles.readJson(Objects.requireNonNull(this.file)));
+			design = DesignDocuments.load(raw);
 		}
 		catch (DocumentInvalidException ex) {
 			stdout.println(INVALID);

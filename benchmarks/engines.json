@@ -105,5 +105,14 @@
     "tag": null,
     "tunedOn": ["pg-mixed", "pg-hot-row", "cache-aside", "kafka", "java-mixed", "go-mixed", "python-mixed", "chain", "cache-ttl"],
     "note": "1.6.8 says what did not finish: a finding names the measured requests a run's drain ended before, a group of seeds gives no verdict until every run has finished, a sweep claims no headroom above a step without a result, and the kernel refuses a delay that is not a number (ADR-0138). No benchmark run sets a drain shorter than its clients' deadlines, so none changes; the inputs, the range and the host fit stay 1.6.0's, and so does tunedOn. Not frozen."
+  },
+  {
+    "version": "1.6.9",
+    "engine": "java",
+    "engineTree": null,
+    "frozenAt": null,
+    "tag": null,
+    "tunedOn": ["pg-mixed", "pg-hot-row", "cache-aside", "kafka", "java-mixed", "go-mixed", "python-mixed", "chain", "cache-ttl"],
+    "note": "1.6.9 ends a report's model notes with what upgrading the design it was given to the current schema changed, by part and setting (ADR-0139). It changes no figure: the benchmarks' designs, written at schemas 1.0 and 1.7, now say their vCPUs were pinned to whole cores, as they were; the inputs, the range and the host fit stay 1.6.0's, and so does tunedOn. Not frozen."
   }
 ]

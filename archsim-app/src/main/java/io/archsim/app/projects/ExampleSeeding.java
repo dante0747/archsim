@@ -54,7 +54,7 @@ class ExampleSeeding implements ApplicationRunner {
 		Instant now = Times.now(this.clock);
 		int made = 0;
 		for (String id : this.examples.ids()) {
-			ObjectNode design = this.designs.normalize(this.examples.design(id), null);
+			ObjectNode design = this.designs.normalize(this.examples.design(id), null).json();
 			if (taken.contains(design.path("metadata").path("name").asString())) {
 				continue;
 			}

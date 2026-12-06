@@ -20,6 +20,9 @@ archsim check archsim/design.json --baseline-ref origin/main \
 | 1 | Fails: an objective is missed (`--fail-on objectives`, the default) or a metric regressed past its threshold (`--fail-on regression`). Nothing else exits 1. |
 | 2 | The check could not run: unreadable JSON, an invalid design (the issues are printed to stderr), a run over the limits, a `--baseline-ref` that cannot be read, a design outside a git repository with `--baseline-ref`, or any unexpected error. |
 
+A design at an older schema also gets a `note:` line on stderr per value its upgrade changed, before
+anything else the check prints there.
+
 Regressions compare the design with a baseline: `--baseline other.json`, or the same file at a
 git ref with `--baseline-ref origin/main`. A design that does not exist at that ref (a new
 design) has no baseline and is checked against its objectives only. A ref that cannot be read —

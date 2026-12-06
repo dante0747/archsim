@@ -219,9 +219,11 @@ small denormalised `summary` for fast listing, timestamps, the `design_digest` o
 simulates, plus one large **deferred** column, `report` (the full result), which is not loaded
 when listing runs. The report is written once, when the run finishes. Deleting a project deletes
 its runs (`ON DELETE CASCADE`). Queue columns: `attempts`, `lease_owner`, `lease_expires_at`,
-`cancel_requested_at`, with an index on `(status, created_at)`.
+`cancel_requested_at`, with an index on `(status, created_at)`. `upgrades` keeps what upgrading
+the run's design to the current schema changed, which the worker notes in the report; NULL when
+nothing changed ([ADR-0139](adr/0139-say-what-upgrading-a-design-changed.md)).
 
-**`run_designs`** - each design a run simulates, exactly as it was submitted, stored once under
+**`run_designs`** - each design a run simulates, upgraded to the current schema, stored once under
 its `digest` (SHA-256 of its `jsonb` text) however many runs refer to it. A trigger deletes a
 design with the last run that refers to it, whatever deletes the runs
 ([ADR-0110](adr/0110-store-a-runs-design-once-per-digest-and-delete-it-with-its-last-run.md)).

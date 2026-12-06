@@ -19,9 +19,10 @@ import io.archsim.parity.Repository;
 
 /**
  * The repository's files the engine generates, so that what reads them reads the engine's
- * own output: the web app's engine fixtures and the run its landing page states figures
- * from, each written as Python's {@code json.dumps(value, indent=2)} wrote it, and the
- * assumptions page. {@link GeneratedFileTests} holds the committed files to them;
+ * own output: the web app's engine fixtures (the upgrade cases among them) and the run
+ * its landing page states figures from, each written as Python's
+ * {@code json.dumps(value, indent=2)} wrote it, and the assumptions page.
+ * {@link GeneratedFileTests} holds the committed files to them;
  * {@code ./gradlew :archsim-engine:generate} writes them ({@link #main()}).
  */
 enum GeneratedFile {
@@ -58,6 +59,18 @@ enum GeneratedFile {
 		@Override
 		String text() {
 			return json(SweepCases.all());
+		}
+
+	},
+
+	/**
+	 * The upgrade cases the web app's editor is held to ({@link UpgradeCases}, ADR-0139).
+	 */
+	UPGRADE_CASES("apps/web/src/test/fixtures/upgrade-cases.json") {
+
+		@Override
+		String text() {
+			return json(UpgradeCases.all());
 		}
 
 	},

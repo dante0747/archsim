@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { expectedArrivals, rateAt } from "@/components/editor/WorkloadPanel";
 import catalogJson from "@/test/fixtures/catalog.json";
 import starterJson from "@/test/fixtures/starter.json";
+import { SCHEMA_VERSION } from "@/lib/document";
 import type { ArchitectureDocument, Catalog, Project } from "@/lib/types";
 import { contentKey, useEditor } from "./editor";
 
@@ -162,5 +163,23 @@ describe("opening a project saved before schema 1.11", () => {
     expect(s.extras?.siblingSpeed).toBe(1);
     expect(s.dirty).toBe(false);
     expect(s.toDocument().architecture.siblingSpeed).toBe(1);
+  });
+});
+
+describe("opening a project saved before schema 1.12 (ADR-0139)", () => {
+  it("says what its upgrade changed, by part and setting", () => {
+    const saved = structuredClone(starterJson) as unknown as ArchitectureDocument;
+    saved.schemaVersion = "1.11";
+    saved.architecture.nodes = saved.architecture.nodes.map((n) => (n.id === "api" ? { ...n, config: { ...n.config, scaleIntervalS: 0.05 } } : n));
+
+    const upgrades = useEditor.getState().load({ ...structuredClone(project), document: saved }, catalog);
+
+    expect(upgrades.map((u) => [u.nodeId, u.setting])).toEqual([["api", "scaleIntervalS"]]);
+  });
+
+  it("says nothing of a project at the current schema", () => {
+    const current = { ...structuredClone(starterJson), schemaVersion: SCHEMA_VERSION } as unknown as ArchitectureDocument;
+
+    expect(useEditor.getState().load({ ...structuredClone(project), document: current }, catalog)).toEqual([]);
   });
 });

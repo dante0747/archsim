@@ -79,13 +79,15 @@ final class Rules {
 		// writes (the fixtures, the breaking-point cases, the landing page's
 		// run) from the starter; archsim-model's DesignDocumentsTests reads the
 		// starter too. The website's home page shows the catalog; only the
-		// sweep's tests read the breaking-point cases.
+		// sweep's tests read the breaking-point cases, and only the editor's
+		// the upgrade cases.
 		.rule("apps/web/src/data/accuracy.json", union(WEB_APP, JAVA_ONLY))
 		.rule("apps/web/src/data/landing-run.json", union(WEB_APP, JAVA_ONLY))
 		.rule("apps/web/src/test/fixtures/starter.json", WEB_FIXTURES)
 		.rule("apps/web/src/test/fixtures/catalog.json", union(WEB_FIXTURES, SITE))
 		.rule("apps/web/src/test/fixtures/analysis-starter.json", WEB_FIXTURES)
 		.rule("apps/web/src/test/fixtures/sweep-cases.json", union(WEB_ONLY, JAVA_ONLY))
+		.rule("apps/web/src/test/fixtures/upgrade-cases.json", union(WEB_ONLY, JAVA_ONLY))
 		// the files outside the web app its tests may read: its tests' setup
 		// holds them to the list, and RulesTests holds these rules to it
 		.rule("apps/web/src/test/repository-reads.txt", union(WEB_ONLY, JAVA_ONLY))

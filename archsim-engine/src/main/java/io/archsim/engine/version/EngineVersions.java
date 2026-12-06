@@ -43,14 +43,15 @@ package io.archsim.engine.version;
  * 1.6.8 says what did not finish: a finding names the measured requests a run's drain
  * ended before, a group of seeds gives no verdict until every run has finished, a sweep
  * claims no headroom above a step without a result, and the kernel refuses a delay that
- * is not a number (ADR-0138). The report's version is the Java simulator's own too
- * (ADR-0050). The design schema's is the model's
- * ({@code ArchitectureDocument.SCHEMA_VERSION}).
+ * is not a number (ADR-0138); 1.6.9 ends a report's model notes with what upgrading the
+ * design it was given to the current schema changed, by part and setting (ADR-0139). The
+ * report's version is the Java simulator's own too (ADR-0050). The design schema's is the
+ * model's ({@code ArchitectureDocument.SCHEMA_VERSION}).
  */
 public final class EngineVersions {
 
 	/** The engine every run records. Bump it when what a simulation means changes. */
-	public static final String ENGINE = "1.6.8";
+	public static final String ENGINE = "1.6.9";
 
 	/**
 	 * The version of the report format the Java simulator writes: 1.21 adds a sized

@@ -107,7 +107,7 @@ public final class Simulator {
 	}
 
 	private ObjectNode runWhole(JsonNode document, RunRequest request, RunObserver observer, RunBudget budget) {
-		PreparedRun prepared = this.preparer.prepare(document, request.scenarioId(), request.limits(), request.seed());
+		PreparedRun prepared = prepare(document, request);
 		SimulatedRun run = new RunSimulation(this.registry, prepared, budget, observer).simulate();
 		ObjectNode report = this.writer.write(run, budget.elapsedS());
 		if (request.reportsCpuQueues()) {
@@ -120,7 +120,7 @@ public final class Simulator {
 	// the warm-up and a steady sample simulated whole, answering for the run when the
 	// sample is steady; else the run simulated whole, saying why
 	private ObjectNode runSampled(JsonNode document, RunRequest request, RunObserver observer, RunBudget budget) {
-		PreparedRun prepared = this.preparer.prepare(document, request.scenarioId(), request.limits(), request.seed());
+		PreparedRun prepared = prepare(document, request);
 		Double simulatedS = prepared.quickCheck().simulatedS();
 		if (simulatedS == null) {
 			return runWhole(document, request, observer, budget);
@@ -128,8 +128,10 @@ public final class Simulator {
 		// a sibling speed the run's resolution wrote is left for the sample's to write
 		// again, so the sample's report says why its parts' vCPUs counted as they did
 		Set<String> written = this.siblingSpeeds.writtenIn(prepared.document(), prepared.resolved());
+		// the shortened design is current: what upgrading the run's design changed goes
+		// with it, so the sample's report notes it
 		ObjectNode sample = runWhole(Sampling.shortened(prepared.resolved(), simulatedS, written),
-				RunRequest.of(null).withLimits(request.limits()), observer, budget);
+				RunRequest.of(null).withLimits(request.limits()).withUpgrades(prepared.upgrades()), observer, budget);
 		SteadyState steady = Stationarity.judge(RunReport.read(sample), prepared.resolved().workload().durationS());
 		if (!steady.reached()) {
 			ObjectNode full = runWhole(document, request, observer, budget);
@@ -137,6 +139,12 @@ public final class Simulator {
 			return full;
 		}
 		return Sampling.answer(sample, prepared, simulatedS, steady);
+	}
+
+	// the run prepared, with what upgrading its design changed before the request
+	private PreparedRun prepare(JsonNode document, RunRequest request) {
+		return this.preparer.prepare(document, request.scenarioId(), request.limits(), request.seed())
+			.withUpgradesBefore(request.upgrades());
 	}
 
 }

@@ -111,6 +111,15 @@ for when that version changes.
 
 ### Fixed
 
+- **Loading an older design says what its upgrade changed (engine 1.6.9,
+  [ADR-0139](docs/adr/0139-say-what-upgrading-a-design-changed.md), proposed).** Three upgrade
+  steps change a value as an older design is read: an API price of 0 left unset (schema 1.9), the
+  vCPUs pinned to whole cores (1.11) and a periodic loop's interval raised to 0.1 s (1.12). Each now
+  says what it changed, by part and setting, where the design is loaded: the web app when it opens
+  or imports one, the API (`upgrades` on a project made or saved from it, and on `/validate`), the
+  CLI on standard error, the MCP server's `validate_design` and `simulate`, and a run's report at
+  the end of its model notes.
+
 - **A run is called healthy only when it meets its objectives, and a decision report says when the
   design changed since its run.** The top bar and the Results overview judge a run as the Answer
   page does.

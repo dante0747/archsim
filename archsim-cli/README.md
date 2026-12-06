@@ -45,7 +45,9 @@ empty counts as not given: `-o ""` prints instead of writing.
 | 2 | A usage error; for `check`, anything that stopped the check (`cannot check: ...`); for `import`, text it refuses |
 
 A design's issues go to standard output and the refusal to standard error, except for `check`,
-which writes both to standard error.
+which writes both to standard error. A command that reads a design at an older schema first prints
+on standard error a `note:` line for each value its upgrade changed
+([schema.md](../docs/schema.md#versioning-and-migrations)).
 
 ## `archsim run`
 

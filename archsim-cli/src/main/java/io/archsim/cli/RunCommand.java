@@ -72,6 +72,7 @@ final class RunCommand implements Callable<Integer> {
 		PrintWriter stderr = this.spec.commandLine().getErr();
 		RunRequest request = request();
 		JsonNode document = readDesign();
+		UpgradeLines.print(document, stderr);
 		ObjectNode report;
 		try {
 			report = new Simulator(StandardComponents.registry(), PriceSnapshots.shipped()).run(document, request);
