@@ -78,9 +78,15 @@ same sampling rules over (`benchmarks/perf/sampled-validation.json`):
 | kubernetes-shared-pool | 100 | whole run (same) | 82.2 ms | - | - | 40 / 40 s |
 | serverless-burst | 150 | whole run (same) | 92.6 ms | - | - | 31 / 30 s |
 
-Every sampled answer is within ±5% of the full run; the largest p95 difference
-is 2%. Two runs were refused because their samples were not steady (Kafka's backlog grows;
-mongodb-hot-shard is overloaded), which costs the sample's time on top of the full run (7 to 19%
-here). Sampled mode stays **opt-in**: the web app offers it as "Quick check (estimated)" and
-labels its reports "Estimated", with charts that say they cover only the sample; full runs stay
-the default.
+On that engine every sampled answer was within ±5% of the full run, and the largest p95 difference
+was 2%. Two runs were refused because their samples were not steady (kafka-order-pipeline's backlog
+grew; mongodb-hot-shard was overloaded), which cost the sample's time on top of the full run (7 to
+19% there).
+
+The table has not been measured again on the Java engine, and one row no longer holds. On engine
+1.6.4, kafka-order-pipeline at 400 req/s for 10 minutes is answered from a 125 s sample: its busiest
+part, the orders topic, is 61% busy, and the p95 is the full run's, 28.2 ms. mongodb-hot-shard is
+still simulated whole, now at its base rate of 2,800 req/s.
+
+Sampled mode stays **opt-in**: the web app offers it as "Quick check (estimated)" and labels its
+reports "Estimated", with charts that say they cover only the sample; full runs stay the default.
