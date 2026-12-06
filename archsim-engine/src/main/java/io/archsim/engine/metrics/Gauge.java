@@ -8,7 +8,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A level that changes over time (a queue's depth, busy workers), integrated exactly: the
- * area under it in each bucket and over the measurement window, and its highest value.
+ * area under it in each bucket and over the measurement window, and its highest and
+ * lowest values.
  */
 public final class Gauge {
 
@@ -23,6 +24,8 @@ public final class Gauge {
 	private double lastTime;
 
 	private long windowPeak;
+
+	private long runLow;
 
 	private double finishedAt;
 
@@ -46,6 +49,7 @@ public final class Gauge {
 			advance(time);
 		}
 		this.value += delta;
+		this.runLow = Math.min(this.runLow, this.value);
 		if (delta > 0) {
 			int bucket = this.timeline.index(time);
 			this.maxes[bucket] = Math.max(this.maxes[bucket], this.value);
@@ -115,6 +119,14 @@ public final class Gauge {
 	 */
 	public long runPeak() {
 		return Arrays.stream(this.maxes).max().orElseThrow();
+	}
+
+	/**
+	 * The lowest level the gauge held over the run.
+	 * @return its lowest level, at most zero, where it started
+	 */
+	public long runLow() {
+		return this.runLow;
 	}
 
 	/**
