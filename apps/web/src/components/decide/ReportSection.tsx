@@ -1,14 +1,17 @@
 "use client";
 
 import { Copy, Download, FileText } from "lucide-react";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { changedSince } from "@/lib/design-change";
 import { slugify, toDocument } from "@/lib/document";
 import { type ReviewItem, decisionReportMarkdown } from "@/lib/report-md";
+import { getRunInput } from "@/lib/seed-groups";
 import { analyzeSweep } from "@/lib/sweep";
 import { cn } from "@/lib/utils";
 import { useDecide } from "@/store/decide";
+import type { ArchitectureDocument } from "@/lib/types";
 import { useEditor } from "@/store/editor";
 import { useRuns } from "@/store/runs";
 import { useSeedGroup } from "@/store/seed-groups";
@@ -43,6 +46,24 @@ const splitRow = (line: string) =>
     .replace(/\|$/, "")
     .split(/(?<!\\)\|/)
     .map((c) => c.trim());
+
+/** The design a run was submitted with, once it is fetched; null without a run, or when it cannot be fetched. */
+function useSubmittedDesign(runId: string | null): ArchitectureDocument | null {
+  const [fetched, setFetched] = useState<{ runId: string; doc: ArchitectureDocument } | null>(null);
+  useEffect(() => {
+    if (!runId) return;
+    let current = true;
+    getRunInput(runId)
+      .then((doc) => current && setFetched({ runId, doc }))
+      .catch(() => {
+        /* without it, the report says nothing of a change */
+      });
+    return () => {
+      current = false;
+    };
+  }, [runId]);
+  return fetched && fetched.runId === runId ? fetched.doc : null;
+}
 
 /** Renders the subset of Markdown the decision report uses (headings, lists, tables, quotes). */
 function MarkdownPreview({ md }: { md: string }) {
@@ -167,12 +188,15 @@ export function ReportSection({ review }: { review?: ReviewItem[] }) {
   const { run, report } = useDecideRun();
   const seedRuns = useSeedGroup(run?.groupId)?.runs ?? null;
   const [view, setView] = useState<"preview" | "markdown">("preview");
+  const doc = useMemo(() => toDocument({ nodes, edges, workload, scenarios, objectives, metadata }), [nodes, edges, workload, scenarios, objectives, metadata]);
+  const submitted = useSubmittedDesign(run?.id ?? null);
+  // the report pairs the current design with the run's results: say so when the design changed since the run
+  const designChanged = submitted != null && changedSince(submitted, doc);
 
   const md = useMemo(() => {
-    const doc = toDocument({ nodes, edges, workload, scenarios, objectives, metadata });
     const sweepAnalysis = sweep.projectId === projectId && sweep.rows.some((r) => r.throughput != null) ? analyzeSweep(sweep.rows, objectives) : null;
-    return decisionReportMarkdown({ doc, catalog, objectives, run, report, review, designCost, designConfidence, designEstimate, sweep: sweepAnalysis, seedRuns });
-  }, [nodes, edges, workload, scenarios, metadata, objectives, catalog, run, report, review, designCost, designConfidence, designEstimate, sweep, projectId, seedRuns]);
+    return decisionReportMarkdown({ doc, catalog, objectives, run, report, review, designCost, designConfidence, designEstimate, sweep: sweepAnalysis, seedRuns, designChanged });
+  }, [doc, objectives, catalog, run, report, review, designCost, designConfidence, designEstimate, sweep, projectId, seedRuns, designChanged]);
 
   const fileName = `${slugify(metadata.name || "architecture")}-decision-report.md`;
   const download = () => {
