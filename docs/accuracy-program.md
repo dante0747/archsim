@@ -60,7 +60,7 @@ requests per second (26,000 to 300,000).
 | P3 | Tail-latency mechanisms: instrumentation, experiments, evidence | P2 | merged | `feat/tail-instruments`, `docs/tail-rules`, `fix/tail-check-measured-held-out`, `fix/tail-check-service-image`, `docs/tail-evidence`, `feat/breakdown-in-investigations-only` | [#58](https://github.com/dante0747/archsim/pull/58), [#59](https://github.com/dante0747/archsim/pull/59), [#60](https://github.com/dante0747/archsim/pull/60), [#61](https://github.com/dante0747/archsim/pull/61), [#62](https://github.com/dante0747/archsim/pull/62), [#63](https://github.com/dante0747/archsim/pull/63) | `dbdf7a58`, `e2d5f567`, `b21b8e65`, `a1793535`, `a779dfd0`, `12edf520` |
 | H3 | Third held-out set, registered and sealed | P3 | merged | `feat/bursty-arrivals`, `feat/register-third-held-out-set`, `chore/record-third-set-commit` | [#64](https://github.com/dante0747/archsim/pull/64), [#65](https://github.com/dante0747/archsim/pull/65), [#67](https://github.com/dante0747/archsim/pull/67) | `a223cb2a`, `1410bcab`, `028cafcb` |
 | P4 | Host contention model fitted per part | H3, P3 | merged: evidence and decision (ADR-0130); the switch comes with P5 | `docs/p4-part-contention` | [#68](https://github.com/dante0747/archsim/pull/68) | `a1650542` |
-| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | in progress: P5a to P5d merged (two instruments, ADR-0131 and ADR-0132, and P5b's and P5d's evidence); P5e-a, the model's own CPU queue (ADR-0133), merged; P5e-b next | `feat/postgres-time-per-repeat`, `docs/p5b-rules`, `docs/p5b-evidence`, `feat/thread-waits-per-repeat`, `docs/p5d-rules`, `docs/cpu-pressure-share`, `docs/p5d-evidence`, `feat/model-cpu-queue` | [#69](https://github.com/dante0747/archsim/pull/69), [#70](https://github.com/dante0747/archsim/pull/70), [#71](https://github.com/dante0747/archsim/pull/71), [#72](https://github.com/dante0747/archsim/pull/72), [#73](https://github.com/dante0747/archsim/pull/73), [#74](https://github.com/dante0747/archsim/pull/74), [#75](https://github.com/dante0747/archsim/pull/75), [#76](https://github.com/dante0747/archsim/pull/76) | `2421a2ac`, `6e89b4f1`, `5ac6d0fc`, `c5e16b4b`, `650bd617`, `1254e62e`, `4a9f3d74`, `b0bb86f7` |
+| P5 | The tail mechanisms P3 finds, in the model | H3, P3, P4 | in progress: P5a to P5d merged (two instruments, ADR-0131 and ADR-0132, and P5b's and P5d's evidence); P5e-a, the model's own CPU queue (ADR-0133), merged; P5e-b's rules in review | `feat/postgres-time-per-repeat`, `docs/p5b-rules`, `docs/p5b-evidence`, `feat/thread-waits-per-repeat`, `docs/p5d-rules`, `docs/cpu-pressure-share`, `docs/p5d-evidence`, `feat/model-cpu-queue`, `feat/model-cpu-waits-comparison` | [#69](https://github.com/dante0747/archsim/pull/69), [#70](https://github.com/dante0747/archsim/pull/70), [#71](https://github.com/dante0747/archsim/pull/71), [#72](https://github.com/dante0747/archsim/pull/72), [#73](https://github.com/dante0747/archsim/pull/73), [#74](https://github.com/dante0747/archsim/pull/74), [#75](https://github.com/dante0747/archsim/pull/75), [#76](https://github.com/dante0747/archsim/pull/76), [#77](https://github.com/dante0747/archsim/pull/77) | `2421a2ac`, `6e89b4f1`, `5ac6d0fc`, `c5e16b4b`, `650bd617`, `1254e62e`, `4a9f3d74`, `b0bb86f7` |
 | P6 | Critical-path CPU apart from background CPU | H3 | planned | - | - | - |
 | P7 | Mechanistic wake-up overhead in place of the rate-indexed cost curve | H3 | planned | - | - | - |
 | P8 | Client connection pools per caller replica, CPU in segments around calls | H3 | planned | - | - | - |
@@ -409,8 +409,8 @@ and the wait for it, and no service reports its pool.
      A run that asks gets, for each part with a CPU size, how much of its CPU work waits for a
      core, so the model's CPU wait per request can be held against P5d's.
    - **P5e-b, the comparison,** by rules fixed before it runs: the five experiments' kept runs
-     resimulated with the designs off the host, and the model's CPU wait per request held
-     against P5d's at the same busy cores.
+     resimulated with the designs off the host, and the model's CPU queue held against the
+     threads' mean number waiting, which P5d's waits give, at the same busy cores.
    - **P5e-c, the model change** the evidence names, judged as above.
 
 **Acceptance criteria.**
@@ -422,6 +422,7 @@ and the wait for it, and no service reports its pool.
 | How long each container's threads wait for a CPU recorded per repeat, with no service changed and nothing read inside the measured window | met: merged (#72, `c5e16b4b`) |
 | Whether the threads wait for a CPU more, in total, than a plain queue at the same busy cores, judged per container by rules fixed before the checks | met: the rules merged at 16:29:26 UTC (#73, `650bd617`), and the first check's file is dated 16:30:14; the verdicts below (#75, `4a9f3d74`) |
 | The model's own CPU wait per request given for every part with a CPU size, with no other figure changed | met: merged (P5e-a, #76, `b0bb86f7`) |
+| Whether the model's CPU queue holds far fewer waiting than the threads at the same busy cores, judged per container by rules fixed before the comparison runs | the rules in review (P5e-b, #77) |
 | The model judged better on the bottleneck check and the knee, with the busy cores kept, against `1.6.4-host` and with the designs off the host | planned (P5e) |
 
 ### P5a: PostgreSQL's own time
@@ -850,6 +851,93 @@ the work that finds no executor free, and a run that asks gets it
 
 P5e-b's rules, fixed before any run asks for the section, come next, with the harness's reading of
 it.
+
+**P5e-b's decision rules, fixed before its comparison runs.** This part, with
+`benchmarks/results/investigations/p5e_analysis.py` which applies it and the harness's
+`resimulate --cpu-queues`, was merged before the model's CPU queues were asked for on P5d's five
+experiments. Every check under the label is dated after the merge, and its provenance names a
+commit that contains these rules.
+
+- **What runs.** For each of P5d's five experiments, from the repository's root:
+
+      BENCH_HOST=off ./gradlew :archsim-benchmarks:run \
+        --args="resimulate --only <experiment> --label 1.6.4-law-cpu-queues --cpu-queues"
+
+  The designs are off the host, as `1.6.4-law`'s are. Asking for the CPU queues changes no other
+  figure of a step (`SimulationsTests`; the engine's `CpuQueueTests`). Nothing is tuned on it.
+- **Which check.** The experiment's latest kept run, the one whose knee P5d's checks used: the check
+  whose `results` is the experiment's own folder. The script stops, judging nothing, unless:
+  - that check is under the label, and its inputs name no host;
+  - each of its steps carries the CPU queue of each judged container's part;
+  - its inputs and each of its steps, `cpuQueues` aside, are `1.6.4-law`'s check of the same
+    calibration.
+
+  The last shows that the run was off the host, that asking changed nothing, and that nothing else
+  moved since `1.6.4-law` was simulated. If the script stops, no verdict is drawn: the cause is
+  recorded, and these rules are amended in a pull request of their own before the comparison runs
+  again.
+- **The model's queue at the same busy cores.** Each simulated step gives each container's part
+  (`ContainerNodes`: a service is `api` or `gateway`, PostgreSQL `db`) its busy cores and its CPU
+  queue, the mean number of pieces of its CPU work waiting for a free executor (ADR-0133).
+  - Qm, for a repeat of P5d's, is that queue interpolated linearly at the container's busy cores in
+    the repeat, between the two steps that bracket them.
+  - Only the steps from the lowest load are used, while the part's busy cores rise and the model
+    keeps up: its throughput within 1% of the offered load, since a mean queue describes a steady
+    state.
+  - A repeat outside those steps is not compared.
+- **The threads' queue.** L = W × X / 1,000 is the mean number of the container's threads waiting
+  for a CPU: P5d's W, in milliseconds per request, times k6's throughput X in the repeat.
+- **The ratio.** G = L / Qm is how many times the model's queue the threads' was, at the same busy
+  cores. It is R's counterpart: R is L over a plain queue's mean number waiting. A ratio of
+  numbers waiting leaves out the CPU each request costs, which differs between the testbed and the
+  model.
+  - This departs on purpose from the words of P5d's rules, which hold W against the model's CPU
+    wait per request. At the same busy cores that ratio is G times the testbed's CPU per request
+    over the model's, so it would judge the calibration as well as the queue.
+  - W stays what a model of the threads' waits must match, once its CPU per request is the
+    testbed's.
+
+  Where Qm is 0 to the report's four decimals and L is not, G is infinite; where both are 0,
+  the repeat is not compared.
+- **Where it is judged.** On the repeats P5d judged, at 0.75 and 0.9 of the knee, for the
+  containers P5d judged; a step and the experiment take their verdicts as P5d's rules do. Every
+  other repeat is printed and marked with why it is not judged: another point, not judged by P5d's
+  rules, or not compared. Node.js's and Go's services are printed without a verdict.
+
+| | Hypothesis | Supported when | Refuted when |
+| --- | --- | --- | --- |
+| H10 | The model's CPU queue holds far fewer waiting than the container's threads, at the same busy cores | G ≥ 3 | G ≤ 1.5 |
+
+Anything else is inconclusive, and the page says so.
+
+- **What is already known.**
+  - The lines are H9's. Where the model's queue is no longer than a plain queue's at the same busy
+    cores, G is at least R. The rules expect that, from the model's evenly spaced arrivals and one
+    burst a request. So where H9 was supported, H10 will be too, unless the model's queue proves
+    longer than a plain one.
+  - What the comparison adds is how large G is, the factor a model of the threads' waits must
+    close, and verdicts where H9 was inconclusive.
+  - One judged step falls outside the model's steps already. One of the two repeats P5d judged at
+    0.9 of python-wide's knee ran PostgreSQL at 0.538 busy cores, above the highest step `1.6.4-law`
+    simulated while its database's busy cores rose (0.532, at 2,793 req/s). That step will not be
+    judged.
+- **What P5e-c takes from it,** at each step judged, as P5d's rules read a step:
+  - **H10 supported, where P5d found W above a fortieth of the p95** (java-mixed's service and
+    PostgreSQL, python-wide's service and go-mixed's PostgreSQL, at 0.75): the model's queue holds
+    far too little where the waits could make the p95.
+    - P5e-c gives the model's CPU queue the threads' kind of wait: their several runs a request
+      (P5d: 3.9 to 7.5 on the services), or a scheduler that shares a core (S2). P5e-c's own rules,
+      fixed before it runs, choose between them.
+    - It first rules out the testbed's own mechanisms where P5d's rules ask it to: java-mixed's
+      PostgreSQL and python-wide's service, at 0.75.
+  - **H10 supported, where W was at most a fortieth of the p95:** a gap too small to move the p95
+    or the knee. It is recorded against P2's latency shape, and not modelled for the knee.
+  - **H10 refuted at a step:** the model's queue holds about as many as the threads at that load.
+    There P5e-c looks elsewhere for what sets the knee.
+  - **Inconclusive, or not judged, at a step:** no verdict for that step.
+  - **Load-dependent:** each point's verdict is read for its own load.
+  - **At every step,** judged or not, the page sets L beside Qm, half the knee included. There
+    P5d found the threads waiting 3.6 to 21 times a plain queue's.
 
 ## P6 to P10, S1-S5
 
