@@ -49,8 +49,8 @@ final class Descriptions {
 			+ "so messages that arrive meanwhile wait for the next poll. Empty = each message is taken as soon as "
 			+ "a consumer is free.";
 
-	static final String MAX_DELIVERIES = "Delivery attempts per message; after the last failure it goes to the "
-			+ "dead-letter queue.";
+	static final String MAX_DELIVERIES = "Delivery attempts per message, including one whose visibility timeout runs "
+			+ "out; after the last fails or runs out, the message goes to the dead-letter queue.";
 
 	static final String PARTITIONING = "key: messages with the same key go to the same partition and are consumed in "
 			+ "order by its one consumer (Kafka). round_robin: spread evenly, still one consumer per partition. "
@@ -68,8 +68,9 @@ final class Descriptions {
 			+ "overflow is dropped silently and the publisher still gets an ack.";
 
 	static final String VISIBILITY_TIMEOUT_S = "A message being processed longer than this is delivered again to "
-			+ "another consumer (SQS visibility timeout, Pub/Sub ack deadline). Empty = technology default (SQS "
-			+ "30 s, Pub/Sub 10 s, none for brokers with consumer acks).";
+			+ "another consumer, and the delivery that ran out counts toward max deliveries (SQS visibility timeout, "
+			+ "Pub/Sub ack deadline). Empty = technology default (SQS 30 s, Pub/Sub 10 s, none for brokers with "
+			+ "consumer acks).";
 
 	static final String FIFO = "FIFO queue (SQS): ordered, exactly-once, and limited to the publish rate below.";
 

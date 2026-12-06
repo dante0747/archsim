@@ -33,7 +33,8 @@ import io.archsim.model.distribution.LogNormal;
  * {@code null}: one
  * @param fetchOverheadMs a consumer's fetch-and-commit time per poll (schema 1.6);
  * {@code null}: no fetch cycles
- * @param maxDeliveries deliveries of a failing message before it is dead-lettered
+ * @param maxDeliveries the deliveries, failed or run out, before a message is
+ * dead-lettered
  * @param partitioning how messages are spread over partitions; auto follows the
  * technology
  * @param acks what a publish waits for; auto follows the technology
