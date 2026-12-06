@@ -178,3 +178,4 @@ what the repository shows.
 | [0131](0131-record-postgresqls-own-time-in-every-measured-repeat.md) | Record PostgreSQL's own time in every measured repeat | Proposed | 2026-12-04 |
 | [0132](0132-record-how-long-each-containers-threads-wait-for-a-cpu-in-every-measured-repeat.md) | Record how long each container's threads wait for a CPU in every measured repeat | Proposed | 2026-12-04 |
 | [0133](0133-report-how-much-of-each-parts-cpu-work-waits-for-a-core-when-a-run-asks.md) | Report how much of each part's CPU work waits for a core, when a run asks | Proposed | 2026-12-04 |
+| [0134](0134-judge-a-quick-checks-queues-by-the-series-parts-write-and-the-wait-they-add.md) | Judge a quick check's queues by the series parts write, and by the wait they add | Proposed | 2026-12-06 |

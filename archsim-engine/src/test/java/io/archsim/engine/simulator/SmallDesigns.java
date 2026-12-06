@@ -79,6 +79,27 @@ final class SmallDesigns {
 				{"latencyMs": {"kind": "constant", "value": 50}}""", workload);
 	}
 
+	/**
+	 * Clients sending 5,050 requests a second, evenly, to a service of 50 workers that
+	 * each take 10 ms: 1% more than it serves, so its queue grows by 50 requests a
+	 * second. Its 140 s run is long enough for a quick check, whose 10 s sample follows a
+	 * 60 s warm-up whose backlog dwarfs what the sample adds: the sample's halves agree
+	 * within a fifth and its p95 within 15%.
+	 * @return the design
+	 */
+	static JsonNode clientsCallingAServiceFallingBehind() {
+		return JSON.readTree("""
+				{"schemaVersion": "1.7", "kind": "archsim.architecture", "metadata": {"name": "case"},
+				 "architecture": {"autoSize": false,
+				   "nodes": [{"id": "clients", "type": "traffic_source", "config": {"maxAttempts": 1}},
+				             {"id": "api", "type": "service",
+				              "config": {"replicas": 1, "workersPerReplica": 50, "queueCapacity": 100000,
+				                         "serviceTimeMs": {"kind": "constant", "value": 10}}}],
+				   "edges": [{"id": "clients-api", "source": "clients", "target": "api"}]},
+				 "workload": {"seed": 7, "warmupS": 60, "durationS": 140, "rps": 5050,
+				              "arrivalProcess": "deterministic"}}""");
+	}
+
 	private static JsonNode design(String api, String workload) {
 		return design(api, "{}", workload);
 	}
