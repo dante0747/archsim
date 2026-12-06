@@ -253,7 +253,7 @@
     {
       "id": "celebrity",
       "name": "Celebrity post: 7,000 req/s, one author gets 38%",
-      "description": "A celebrity posts: traffic jumps to 7,000 req/s for 15 s and popularity concentrates (Zipf 1.5, so one author gets about 38% of requests). That author's key lives on one Redis shard, whose single command thread cannot keep up, so lookups wait past their 20 ms timeout and fall back to Cassandra, where the same key sits on one partition (the hot-shard finding: 74% of its requests). Feed API threads wait on it and the API's queue overflows: about two requests in three succeed. The cache's own numbers look calm (about 20% busy) because they average the hot shard with five quiet ones.",
+      "description": "A celebrity posts: traffic jumps to 7,000 req/s for 15 s and popularity concentrates (Zipf 1.5, so one author gets about 38% of requests). That author's key lives on one Redis shard, whose single command thread cannot keep up: lookups wait past their 20 ms timeout or are refused when the shard's queue is full, and fall back to Cassandra, where the same key sits on one partition (the hot-shard finding: 78% of its requests). Feed API threads wait on them and the API's queue overflows: about 88% of requests succeed. The cache is the primary bottleneck through the lookups it refuses, yet it averages only 24% busy: its numbers average the hot shard with five quiet ones.",
       "overrides": [
         {
           "target": {
@@ -313,7 +313,7 @@
     {
       "id": "celebrity-fail-fast",
       "name": "Celebrity post, no fallback to Cassandra",
-      "description": "The Feed API now fails a read whose cache lookup fails instead of reading Cassandra. Requests for keys on the hot shard fail at once and the cache tops the findings, but Cassandra stays quiet and the Feed API healthy: success is a little higher (about 72%) and the requests that succeed are as fast as on a normal day. The fallback had turned one cache shard's problem into a database problem.",
+      "description": "The Feed API now fails a read whose cache lookup fails instead of reading Cassandra. Requests for keys on the hot shard fail at once and the cache tops the findings, but Cassandra stays quiet and the Feed API healthy. About 72% of requests succeed, against 88% with the fallback, and those that do are as fast as on a normal day (p95 about 190 ms against 870 ms). The fallback saves about one request in six and makes the feed about four times slower.",
       "overrides": [
         {
           "target": {

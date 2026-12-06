@@ -352,7 +352,7 @@
     {
       "id": "hot-key",
       "name": "One merchant places a sixth of the orders",
-      "description": "Merchant popularity follows Zipf 1.15, so the biggest merchant places about 17% of all orders. Its events all land on one partition, which one consumer works through in order: that partition never catches up (p95 event age about 26 s, events still waiting when the run ends) while the other consumers are mostly idle. Users notice nothing, and the objectives still pass.",
+      "description": "Merchant popularity follows Zipf 1.15, so the biggest merchant places about 17% of all orders. Its events all land on one partition, which one consumer works through in order: that partition never catches up (p95 event age about 25 s, about 1,500 events still waiting when the run ends) while the other partitions keep up. Users notice nothing, but the 10 s message-age objective fails.",
       "overrides": [
         {
           "target": {

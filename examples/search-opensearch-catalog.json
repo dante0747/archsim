@@ -392,8 +392,8 @@
     },
     {
       "id": "overshard",
-      "name": "Oversharded: 12 small shards on the same hardware",
-      "description": "The same six nodes with the index cut into 12 primary shards of about 7.5 GiB instead of 3 of 30 GiB. The engine runs each shard copy as an instance of its own, so each gets a quarter of a node (2 vCPU, 16 GiB, 6 threads) and the hardware stays the same. A shard query searches a quarter of the documents but is not four times cheaper (median 4.5 ms instead of 13 ms), and every search now runs 12 of them: at the same load OpenSearch's CPU goes from about 65% to about 91% and its search time from about 33 to about 61 ms. Shoppers hardly notice yet (p95 about 210 ms), but the headroom is gone: on Breaking point the drawn design serves every request at 2,000 req/s, the oversharded one fails one in five at 1,500.",
+      "name": "Oversharded: 12 small shards on the same CPU",
+      "description": "The index cut into 12 primary shards of about 7.5 GiB instead of 3 of 30 GiB. The engine runs each shard copy as an instance of its own, so the 24 copies get 2 vCPU and 6 threads each: the same 48 vCPU as the six drawn nodes. Each copy keeps 16 GiB, though, a whole drawn node's memory, so OpenSearch is priced as 24 r6g.large (about $1,862 a month) instead of 6 c6g.2xlarge (about $1,215). A shard query searches a quarter of the documents but is not four times cheaper (median 4.5 ms instead of 13 ms), and every search now runs 12 of them: at the same load OpenSearch's CPU goes from about 65% to about 91% and its search time from about 33 to about 61 ms. Shoppers hardly notice yet (p95 about 210 ms), but the headroom is gone: on Breaking point the drawn design serves every request at 2,000 req/s, the oversharded one fails one in five at 1,500.",
       "overrides": [
         {
           "target": {
