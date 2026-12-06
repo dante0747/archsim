@@ -24,6 +24,8 @@ final class Message {
 
 	private @Nullable Lease lease;
 
+	private boolean reappeared;
+
 	/**
 	 * A message just published.
 	 * @param publisher the request that published it, at the queue's depth
@@ -43,14 +45,25 @@ final class Message {
 	}
 
 	/**
-	 * The same message delivered again, as a visibility timeout makes it reappear: its
-	 * deliveries so far, held by no consumer.
-	 * @return the copy
+	 * The same message made visible again by its visibility timeout, held by no consumer:
+	 * the delivery that ran out counts among its deliveries, as a receive counts for SQS.
+	 * The consumer still working on this one now holds a message the queue no longer
+	 * keeps.
+	 * @return the copy the queue keeps
 	 */
-	Message reappeared() {
+	Message reappear() {
 		Message copy = new Message(this.publisher, this.publishedAt, this.createdAt, this.depth);
-		copy.deliveries = this.deliveries;
+		copy.deliveries = this.deliveries + 1;
+		this.reappeared = true;
 		return copy;
+	}
+
+	/**
+	 * Whether the message reappeared while a consumer held it, so its copy stands for it.
+	 * @return {@code true} once its visibility timeout ran out
+	 */
+	boolean reappeared() {
+		return this.reappeared;
 	}
 
 	/**

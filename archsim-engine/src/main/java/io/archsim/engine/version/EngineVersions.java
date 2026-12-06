@@ -35,13 +35,16 @@ package io.archsim.engine.version;
  * quick check read a part's queue from the series every part writes, and count it as
  * growing when its trend would add more to the wait by the end of the run than the p95
  * may drift, so a sample of a part falling behind is no longer answered for the run
- * (ADR-0134). The report's version is the Java simulator's own too (ADR-0050). The design
- * schema's is the model's ({@code ArchitectureDocument.SCHEMA_VERSION}).
+ * (ADR-0134); 1.6.6 makes a message whose visibility timeout runs out reappear as one
+ * message, the delivery that ran out counted among its deliveries, so it is delivered at
+ * most its queue's deliveries in all (ADR-0135). The report's version is the Java
+ * simulator's own too (ADR-0050). The design schema's is the model's
+ * ({@code ArchitectureDocument.SCHEMA_VERSION}).
  */
 public final class EngineVersions {
 
 	/** The engine every run records. Bump it when what a simulation means changes. */
-	public static final String ENGINE = "1.6.5";
+	public static final String ENGINE = "1.6.6";
 
 	/**
 	 * The version of the report format the Java simulator writes: 1.21 adds a sized

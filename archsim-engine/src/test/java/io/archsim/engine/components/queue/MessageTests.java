@@ -33,14 +33,25 @@ class MessageTests {
 	}
 
 	@Test
-	void reappeared_aDeliveredMessage_keepsItsDeliveriesWithoutALease() {
-		Message.Lease lease = this.message.lease();
+	void reappear_aMessageWhoseSecondDeliveryRanOut_countsBothDeliveriesWithoutALease() {
+		this.message.lease();
 		this.message.delivered();
+		Message.Lease lease = this.message.lease();
 
-		Message copy = this.message.reappeared();
+		Message copy = this.message.reappear();
 
-		assertThat(copy.deliveries()).isOne();
+		assertThat(copy.deliveries()).isEqualTo(2);
 		assertThat(copy.leasedUnder(lease)).isFalse();
+	}
+
+	@Test
+	void reappeared_aMessageThatReappeared_isLeftToItsCopy() {
+		this.message.lease();
+
+		Message copy = this.message.reappear();
+
+		assertThat(this.message.reappeared()).isTrue();
+		assertThat(copy.reappeared()).isFalse();
 	}
 
 	@Test

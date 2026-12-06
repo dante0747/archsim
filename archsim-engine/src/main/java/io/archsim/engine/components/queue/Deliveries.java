@@ -23,8 +23,10 @@ import io.archsim.engine.runtime.SpanKind;
  * then calls the queue's links that carry its kind of request, in order, until one fails.
  * A failed delivery goes back to the end of the backlog until the message has been
  * delivered as often as allowed, then it is dead-lettered. With a visibility timeout, a
- * message still being processed when the timeout passes reappears, and another consumer
- * takes it too.
+ * message still being processed when the timeout passes reappears as one message for
+ * another consumer, the delivery that ran out counted among its deliveries, or is
+ * dead-lettered when that delivery was its last (ADR-0135); the consumer still working on
+ * it finishes, and a delivery that then fails puts nothing back.
  */
 final class Deliveries {
 
@@ -34,7 +36,9 @@ final class Deliveries {
 	/** The counter of deliveries that failed. */
 	static final String FAILED_DELIVERIES = "failedDeliveries";
 
-	/** The counter of messages given up on after their last delivery failed. */
+	/**
+	 * The counter of messages given up on after their last delivery failed or ran out.
+	 */
 	static final String DEAD_LETTERED = "deadLettered";
 
 	/** The counter of messages that reappeared after their visibility timeout. */
@@ -139,13 +143,22 @@ final class Deliveries {
 		Message.Lease lease = message.lease();
 		simulation().start((finish) -> simulation().after(visibilityMs.getAsDouble(), () -> {
 			if (message.leasedUnder(lease)) {
-				double now = now();
-				this.metrics.count(REDELIVERIES, now);
-				this.backlog.add(message.reappeared(), now);
+				ranOut(message.reappear(), now());
 			}
 			finish.run();
 		}));
 		return lease;
+	}
+
+	// a message whose visibility timeout ran out: visible again for another consumer, or
+	// dead-lettered once the delivery that ran out was its last
+	private void ranOut(Message copy, double now) {
+		if (copy.deliveries() < this.rules.maxDeliveries()) {
+			this.metrics.count(REDELIVERIES, now);
+			this.backlog.add(copy, now);
+			return;
+		}
+		deadLetter(copy, now);
 	}
 
 	private void callFrom(List<EdgeRuntime> calls, int index, Request request, Consumer<Outcome> done) {
@@ -188,14 +201,22 @@ final class Deliveries {
 	}
 
 	// a failed delivery: back in the backlog while it has deliveries left, else
-	// dead-lettered, which loses it (ADR-0084)
+	// dead-lettered; one whose message reappeared meanwhile leaves that to the copy
 	private void failed(Message message, double end) {
 		this.metrics.count(FAILED_DELIVERIES, end);
+		if (message.reappeared()) {
+			return;
+		}
 		if (message.deliveries() < this.rules.maxDeliveries()) {
 			this.backlog.add(message, end);
 			return;
 		}
-		this.metrics.count(DEAD_LETTERED, end);
+		deadLetter(message, end);
+	}
+
+	// dead-lettered, which loses the message (ADR-0084)
+	private void deadLetter(Message message, double time) {
+		this.metrics.count(DEAD_LETTERED, time);
 		message.lost();
 	}
 
@@ -221,7 +242,8 @@ final class Deliveries {
 	 * how long it stays hidden while a consumer holds it.
 	 *
 	 * @param consumeMs draws a consumer's time on a message, calls excluded
-	 * @param maxDeliveries the deliveries before a failing message is dead-lettered
+	 * @param maxDeliveries the deliveries, failed or run out, before a message is
+	 * dead-lettered
 	 * @param visibilityMs the visibility timeout; empty without one
 	 */
 	record Rules(DoubleSupplier consumeMs, int maxDeliveries, OptionalDouble visibilityMs) {

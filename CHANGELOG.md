@@ -111,6 +111,10 @@ for when that version changes.
 
 ### Fixed
 
+- **A message whose visibility timeout runs out reappears without a duplicate, and that delivery
+  counts (engine 1.6.6, [ADR-0135](docs/adr/0135-count-a-delivery-whose-visibility-timeout-runs-out-and-keep-one-copy.md),
+  proposed).** Consumers that always outlive the timeout now dead-letter every message.
+
 - **A quick check no longer answers for a run in which a part falls behind (engine 1.6.5,
   [ADR-0134](docs/adr/0134-judge-a-quick-checks-queues-by-the-series-parts-write-and-the-wait-they-add.md),
   proposed).** Such a run is now simulated whole. Near a part's capacity it falls back more often.

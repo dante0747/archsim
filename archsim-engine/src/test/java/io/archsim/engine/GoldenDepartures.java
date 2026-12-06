@@ -154,7 +154,6 @@ public final class GoldenDepartures {
 							"131.0 calls/s at the base load", "originals", "209.2 calls/s at the base load", "metadata",
 							"104.3 reads/s × 0.5 unit + 208.7 writes/s × 1 unit at the base load, on demand")),
 			carried("consumersPollingInCycles", Map.of("api", "220.3 calls/s at the base load")),
-			carried("anSqsQueueRedeliveringSlowMessages", Map.of("api", "72.8 calls/s at the base load")),
 			carried("aNatsSubjectDroppingOverflow", Map.of("api", "75.5 calls/s at the base load")));
 
 	private GoldenDepartures() {
