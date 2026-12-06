@@ -53,9 +53,13 @@ final class ReportFunctions {
 	private ReportFunctions() {
 	}
 
-	/** {@code (ok, checks)}. */
+	/**
+	 * {@code (ok, checks)}: the report judged for a run no longer than itself, as the
+	 * Python engine judged every report.
+	 */
 	private static JsonNode stationary(GoldenEntry entry) {
-		SteadyState state = Stationarity.judge(RunReport.read(entry.input("report")));
+		RunReport report = RunReport.read(entry.input("report"));
+		SteadyState state = Stationarity.judge(report, report.window().durationS());
 		JsonNode checks = switch (state) {
 			case SteadyState.Judged judged -> RecordCodec.write(judged);
 			case SteadyState.Unjudged unjudged -> RecordCodec.write(unjudged);

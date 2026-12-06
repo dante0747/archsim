@@ -111,6 +111,10 @@ for when that version changes.
 
 ### Fixed
 
+- **A quick check no longer answers for a run in which a part falls behind (engine 1.6.5,
+  [ADR-0134](docs/adr/0134-judge-a-quick-checks-queues-by-the-series-parts-write-and-the-wait-they-add.md),
+  proposed).** Such a run is now simulated whole. Near a part's capacity it falls back more often.
+
 - **A part's accounting check can fail when its counts do not add up.** `invariantHolds` held by
   construction. It now also fails when a request was answered twice, or when a drained run's
   links made more or fewer calls to a part than it counted. Every recorded run still holds.

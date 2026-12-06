@@ -59,7 +59,7 @@ public record ReportNode(String id, String type, String category, String label, 
 
 	/**
 	 * A time series of the part.
-	 * @param name such as {@code queueLength}
+	 * @param name such as {@code queueMean}
 	 * @return its values; none when the part has no such series
 	 */
 	public List<@Nullable Double> series(String name) {

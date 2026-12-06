@@ -130,7 +130,7 @@ public final class Simulator {
 		Set<String> written = this.siblingSpeeds.writtenIn(prepared.document(), prepared.resolved());
 		ObjectNode sample = runWhole(Sampling.shortened(prepared.resolved(), simulatedS, written),
 				RunRequest.of(null).withLimits(request.limits()), observer, budget);
-		SteadyState steady = Stationarity.judge(RunReport.read(sample));
+		SteadyState steady = Stationarity.judge(RunReport.read(sample), prepared.resolved().workload().durationS());
 		if (!steady.reached()) {
 			ObjectNode full = runWhole(document, request, observer, budget);
 			full.set("simulationMode", Sampling.wholeInstead(prepared.resolved().workload(), simulatedS, steady));

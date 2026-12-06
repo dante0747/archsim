@@ -27,6 +27,12 @@ public sealed interface SteadyState permits SteadyState.Judged, SteadyState.Unju
 	record Judged(double throughputDrift, double keepsUp, double p95Drift,
 			List<String> growing) implements SteadyState {
 
+		/**
+		 * The most the p95 latency may drift in a steady state, and so the most a queue
+		 * still rising may add to the wait by the end of the run ({@link Stationarity}).
+		 */
+		static final double MAX_P95_DRIFT = 0.15;
+
 		/** The most the throughput may drift in a steady state. */
 		private static final double MAX_THROUGHPUT_DRIFT = 0.03;
 
@@ -34,9 +40,6 @@ public sealed interface SteadyState permits SteadyState.Judged, SteadyState.Unju
 		 * The least share of the offered load a steady state serves: nothing piles up.
 		 */
 		private static final double MIN_KEEPS_UP = 0.97;
-
-		/** The most the p95 latency may drift in a steady state. */
-		private static final double MAX_P95_DRIFT = 0.15;
 
 		/**
 		 * Copies the growing series.

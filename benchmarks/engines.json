@@ -69,5 +69,14 @@
     "tag": null,
     "tunedOn": ["pg-mixed", "pg-hot-row", "cache-aside", "kafka", "java-mixed", "go-mixed", "python-mixed", "chain", "cache-ttl"],
     "note": "1.6.4 reports a breaking-point sweep's knee as the highest load that meets the objectives, interpolated between the last step that meets them and the first that does not, as /accuracy's knee is, and where the design stops keeping up as its saturation, at the throughput it plateaus at (ADR-0119); 1.6.3 reported the step where it stopped keeping up. It changes only what a sweep reports, which no benchmark knee reads; the inputs, the range and the host fit stay 1.6.0's, and so does tunedOn. Not frozen."
+  },
+  {
+    "version": "1.6.5",
+    "engine": "java",
+    "engineTree": null,
+    "frozenAt": null,
+    "tag": null,
+    "tunedOn": ["pg-mixed", "pg-hot-row", "cache-aside", "kafka", "java-mixed", "go-mixed", "python-mixed", "chain", "cache-ttl"],
+    "note": "1.6.5 has a quick check read a part's queue from queueMean, which every part writes, where 1.6.4 looked for a queueLength no part writes, and count a queue as growing when its trend, carried to the end of the run, would add more to the wait than the p95 may drift (ADR-0134). It changes only which quick checks are answered from their sample, which no benchmark runs; the inputs, the range and the host fit stay 1.6.0's, and so does tunedOn. Not frozen."
   }
 ]

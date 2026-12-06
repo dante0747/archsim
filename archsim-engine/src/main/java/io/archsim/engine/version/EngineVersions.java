@@ -31,14 +31,17 @@ package io.archsim.engine.version;
  * run, for each message the queue accepts at a load, so a burst's backlog or the queue's
  * own outage no longer moves the bill (ADR-0118); 1.6.4 reports a sweep's knee as the
  * highest load that meets the objectives, interpolated between steps, and where it stops
- * keeping up as its saturation, at the throughput it plateaus at (ADR-0119). The report's
- * version is the Java simulator's own too (ADR-0050). The design schema's is the model's
- * ({@code ArchitectureDocument.SCHEMA_VERSION}).
+ * keeping up as its saturation, at the throughput it plateaus at (ADR-0119); 1.6.5 has a
+ * quick check read a part's queue from the series every part writes, and count it as
+ * growing when its trend would add more to the wait by the end of the run than the p95
+ * may drift, so a sample of a part falling behind is no longer answered for the run
+ * (ADR-0134). The report's version is the Java simulator's own too (ADR-0050). The design
+ * schema's is the model's ({@code ArchitectureDocument.SCHEMA_VERSION}).
  */
 public final class EngineVersions {
 
 	/** The engine every run records. Bump it when what a simulation means changes. */
-	public static final String ENGINE = "1.6.4";
+	public static final String ENGINE = "1.6.5";
 
 	/**
 	 * The version of the report format the Java simulator writes: 1.21 adds a sized

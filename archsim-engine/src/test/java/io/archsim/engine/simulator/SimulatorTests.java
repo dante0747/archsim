@@ -23,8 +23,10 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
  * with a limit of 0 s); a run stopped by its event limit or its limit of calls in flight
  * (ADR-0120), at the same check whatever the clock says; a quick check whose sample is
  * not steady, which simulates the whole run within the same limits and reports the time
- * both took; and a design with a number that is not finite refused before anything is
- * simulated. {@code SimulationCasesTests} checks the reports.
+ * both took, and one of a part falling behind after a long warm-up, whose sample's queue
+ * would add to the wait by the end of the run (ADR-0134); and a design with a number that
+ * is not finite refused before anything is simulated. {@code SimulationCasesTests} checks
+ * the reports.
  */
 class SimulatorTests {
 
@@ -177,6 +179,17 @@ class SimulatorTests {
 			.isThrownBy(() -> this.simulator.run(design, NO_TIME.withMode(SimulationMode.SAMPLED)))
 			.withMessage("Simulation exceeded the wall-clock limit of 0 s at simulated time 0.1 s. "
 					+ "Reduce RPS, duration, fan-out or model size.");
+	}
+
+	@Test
+	void run_aQuickCheckOfAServiceFallingBehindAfterALongWarmUp_simulatesTheWholeRun() {
+		// the sample's halves agree, so only the wait its queue adds by the run's end
+		// finds it
+		JsonNode report = this.simulator.run(SmallDesigns.clientsCallingAServiceFallingBehind(),
+				RunRequest.of(null).withLimits(UNLIMITED_TIME).withMode(SimulationMode.SAMPLED));
+
+		assertThat(report.at("/simulationMode/kind").stringValue()).isEqualTo("full");
+		assertThat(report.at("/simulationMode/checks/growing")).hasToString("[\"api.queueMean\"]");
 	}
 
 	private static JsonNode recorded(String name) {
