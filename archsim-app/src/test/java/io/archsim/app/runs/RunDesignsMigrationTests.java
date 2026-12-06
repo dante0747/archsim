@@ -1,6 +1,7 @@
 package io.archsim.app.runs;
 
 import java.time.Instant;
+import java.util.List;
 
 import javax.sql.DataSource;
 
@@ -142,8 +143,9 @@ class RunDesignsMigrationTests {
 	}
 
 	private static QueuedRun queued(String runId, ObjectNode design) {
-		NewRun run = new NewRun(new Destination("p1", "w1", new WorkspaceLimits.RunLimits(1000, 20.0)),
-				new PlannedRun(null, null, 7, design, new QuickCheck(true, "simulates 30 s", 60.0, null, null)),
+		NewRun run = new NewRun(
+				new Destination("p1", "w1", new WorkspaceLimits.RunLimits(1000, 20.0)), new PlannedRun(null, null, 7,
+						design, new QuickCheck(true, "simulates 30 s", 60.0, null, null), List.of()),
 				"Baseline", RunMode.FULL);
 		return new QueuedRun(runId, run, "local", null, Instant.parse("2026-11-27T09:00:00Z"));
 	}

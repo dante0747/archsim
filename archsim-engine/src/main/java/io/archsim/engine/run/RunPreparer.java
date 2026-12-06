@@ -10,6 +10,7 @@ import io.archsim.engine.scenario.ResolvedDesign;
 import io.archsim.engine.scenario.ScenarioResolver;
 import io.archsim.engine.simulation.SimulationLimits;
 import io.archsim.model.DesignDocuments;
+import io.archsim.model.LoadedDesign;
 import io.archsim.model.component.ComponentRegistry;
 import io.archsim.model.document.ArchitectureDocument;
 import io.archsim.model.document.Scenario;
@@ -22,9 +23,9 @@ import io.archsim.model.validation.DocumentValidator;
 import io.archsim.model.validation.ValidationResult;
 
 /**
- * Prepares a run before it is queued ({@code prepare_run}): the design loaded, the
- * scenario resolved, the seed replaced, the result validated as a run simulates it, and
- * its requests counted against the run's limit.
+ * Prepares a run before it is queued ({@code prepare_run}): the design loaded, with what
+ * upgrading it changed, the scenario resolved, the seed replaced, the result validated as
+ * a run simulates it, and its requests counted against the run's limit.
  */
 public final class RunPreparer {
 
@@ -49,8 +50,8 @@ public final class RunPreparer {
 	 * @param limits the run's limits
 	 * @param seed the seed that replaces the workload's after the scenario is applied;
 	 * {@code null} to keep it
-	 * @return the run: the design to store with it, its scenario, and the document it
-	 * simulates
+	 * @return the run: the design to store with it, its scenario, the document it
+	 * simulates, and what upgrading the design changed
 	 * @throws DocumentInvalidException when the design cannot be read or simulated, or
 	 * the seed is out of range
 	 * @throws SimulationLimitException when the run would generate more requests than its
@@ -58,7 +59,8 @@ public final class RunPreparer {
 	 */
 	public PreparedRun prepare(JsonNode raw, @Nullable String scenarioId, SimulationLimits limits,
 			@Nullable Long seed) {
-		ArchitectureDocument design = DesignDocuments.load(raw);
+		LoadedDesign loaded = DesignDocuments.loadWithUpgrades(raw);
+		ArchitectureDocument design = loaded.document();
 		ResolvedDesign resolution = this.resolver.resolve(design, scenarioId);
 		ArchitectureDocument resolved = withSeed(resolution.document(), seed);
 		ValidationResult result = this.validator.validate(resolved);
@@ -73,7 +75,8 @@ public final class RunPreparer {
 		}
 		return new PreparedRun(design, resolved, resolution.scenario().map(Scenario::id).orElse(null),
 				resolution.scenario().map(Scenario::name).orElse(null),
-				resolution.scenario().map(Scenario::overrides).orElse(List.of()), result, resolution.sizes());
+				resolution.scenario().map(Scenario::overrides).orElse(List.of()), result, resolution.sizes(),
+				loaded.upgrades());
 	}
 
 	/**

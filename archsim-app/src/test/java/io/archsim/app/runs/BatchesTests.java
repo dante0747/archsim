@@ -40,7 +40,7 @@ class BatchesTests extends RunTestSupport {
 			PrepareRequest request = invocation.getArgument(0);
 			String scenario = request.scenarioId();
 			return new PlannedRun(scenario, (scenario != null) ? "Peak" : null, 42, PREPARED,
-					prepared(42, null, true).quickCheck());
+					prepared(42, null, true).quickCheck(), List.of());
 		}).given(preparation()).prepare(any());
 		String project = project("team", "editor");
 

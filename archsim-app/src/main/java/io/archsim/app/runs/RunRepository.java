@@ -14,6 +14,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import io.archsim.engine.version.EngineVersions;
+import io.archsim.model.upgrade.UpgradeChange;
 
 /**
  * The {@code simulation_runs} table, with the designs its runs simulate in
@@ -33,15 +34,15 @@ class RunRepository {
 			group_id, seed_index, mode""";
 
 	/**
-	 * Stores a run and its design in one statement. A new design is stored under the
-	 * digest of its JSON as PostgreSQL writes {@code jsonb} out, as V4 computed it for
-	 * the designs it moved. A stored one is updated to itself instead, which locks its
-	 * row until the transaction ends: under READ COMMITTED, the deletion of the design's
-	 * last other run waits for this run, then keeps the design for it (V4's trigger). So
-	 * any statement that makes a run refer to a design stores the design this way: one
-	 * that only copied a digest would lock the design only in its foreign-key check,
-	 * after its row is written, and would then fail on the foreign key where this stores
-	 * the design again.
+	 * Stores a run, what upgrading its design changed, and its design in one statement. A
+	 * new design is stored under the digest of its JSON as PostgreSQL writes
+	 * {@code jsonb} out, as V4 computed it for the designs it moved. A stored one is
+	 * updated to itself instead, which locks its row until the transaction ends: under
+	 * READ COMMITTED, the deletion of the design's last other run waits for this run,
+	 * then keeps the design for it (V4's trigger). So any statement that makes a run
+	 * refer to a design stores the design this way: one that only copied a digest would
+	 * lock the design only in its foreign-key check, after its row is written, and would
+	 * then fail on the foreign key where this stores the design again.
 	 */
 	private static final String QUEUE_WITH_DESIGN = """
 			WITH design AS (
@@ -52,10 +53,10 @@ class RunRepository {
 			    RETURNING digest)
 			INSERT INTO simulation_runs (id, project_id, workspace_id, created_by, label, scenario_id,
 			    scenario_name, status, progress, seed, engine_version, design_digest, max_requests,
-			    max_wall_seconds, mode, group_id, seed_index, attempts, created_at)
+			    max_wall_seconds, mode, group_id, seed_index, attempts, created_at, upgrades)
 			VALUES (:id, :project, :workspace, :createdBy, :label, :scenarioId, :scenarioName, 'queued', 0,
 			    :seed, :engine, (SELECT digest FROM design), :maxRequests, :maxWallSeconds, :mode, :group,
-			    :index, 0, :now)""";
+			    :index, 0, :now, CAST(:upgrades AS jsonb))""";
 
 	/** Runs, each with the design it simulates. */
 	private static final String RUNS_WITH_DESIGNS = """
@@ -122,7 +123,13 @@ class RunRepository {
 			.param("group", (group != null) ? group.groupId() : null)
 			.param("index", (group != null) ? group.index() : null)
 			.param("now", Timestamp.from(queued.queuedAt()))
+			.param("upgrades", upgrades(run.prepared().upgrades()))
 			.update();
+	}
+
+	// what upgrading the run's design changed, as JSON; none when it changed nothing
+	private @Nullable String upgrades(List<UpgradeChange> changes) {
+		return changes.isEmpty() ? null : this.json.writeValueAsString(UpgradeChange.toJson(changes));
 	}
 
 	Optional<StoredRun> find(String id) {

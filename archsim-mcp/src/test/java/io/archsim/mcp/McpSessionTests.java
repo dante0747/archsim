@@ -18,6 +18,7 @@ import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -108,6 +109,9 @@ class McpSessionTests {
 
 		private String run = "";
 
+		/** The design of the first run, which the requests that name it are about. */
+		private JsonNode runDesign = McpSession.JSON.missingNode();
+
 		private final RunsPricedAtZero pricedAtZero = new RunsPricedAtZero();
 
 		Answers(McpSession session, String fixtures) {
@@ -125,13 +129,33 @@ class McpSessionTests {
 			}
 			if (this.run.isEmpty() && "simulate".equals(request.at("/params/name").stringValue(""))) {
 				this.run = java.at("/result/structuredContent/runId").stringValue("");
+				this.runDesign = designOf(request);
 			}
 			JsonNode python = withJavasEngine(exchange.get("answer"));
 			String text = placeheld(java.toString(), exchange.get("request").toString());
 			this.pricedAtZero.learn(request.at("/params/arguments/document"), python, McpSession.JSON.readTree(text));
+			JsonNode design = exchange.get("request").toString().contains(RUN) ? this.runDesign : designOf(request);
 			JsonNode costed = QueueCarriedCosts.asPython(request, python, this.pricedAtZero.asPython(text));
-			JsonNode answered = KneeAnswers.asPython(request, python, CompareAnswers.asPython(request, python, costed));
+			JsonNode answered = UpgradeAnswers.asPython(request,
+					KneeAnswers.asPython(request, python, CompareAnswers.asPython(request, python, costed)), design);
 			AnswerComparison.assertAnsweredAs(python, answered, request);
+		}
+
+		// the design a request gives, as an object or as its JSON text; a missing node
+		// for a request without one, or with text that is not an object's JSON
+		private static JsonNode designOf(JsonNode request) {
+			JsonNode document = request.at("/params/arguments/document");
+			String text = document.stringValue("");
+			return text.startsWith("{") ? readOrMissing(text) : document;
+		}
+
+		private static JsonNode readOrMissing(String text) {
+			try {
+				return McpSession.JSON.readTree(text);
+			}
+			catch (JacksonException ex) {
+				return McpSession.JSON.missingNode();
+			}
 		}
 
 		// the answer with the files' folder named by its placeholder, and a file

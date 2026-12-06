@@ -59,7 +59,7 @@ Domain errors use one shape:
 | GET | `/schema/architecture` | The design document's JSON Schema. |
 | GET | `/examples` | The bundled example designs (`id`, `name`, `description`, `tags`, `scenarioCount`). |
 | GET | `/examples/{exampleId}` | One example design. |
-| POST | `/validate` | `{document, scenarioId?}` returns `{valid, issues[]}`. Never saves or simulates. |
+| POST | `/validate` | `{document, scenarioId?}` returns `{valid, issues[]}`, and `upgrades[]` when upgrading the document to the current schema changed a value ([schema.md](schema.md#versioning-and-migrations)). Never saves or simulates. |
 | POST | `/export` | `{document, format: "compose" \| "k8s" \| "mermaid"}` returns `{format, text, suffix, mediaType}`: scaffolding the engine writes, with empty specs filled in from its auto sizes. |
 | POST | `/import` | `{format: "compose" \| "k8s" \| "terraform", text, name?}` (Terraform: the JSON of `terraform show -json`) returns `{document, report}`. The report lists `mapped`, `guessed`, `ignored`, `suggestions` (links to confirm) and validation `issues`. Nothing is stored. 422 when the text cannot be read as that format ([import.md](import.md)). |
 | POST | `/calibrate` | Sets a design's inputs from telemetry and checks them by replaying the observed traffic ([below](#post-calibrate)). |
@@ -123,6 +123,11 @@ same. The answer:
 | DELETE | `/projects/{id}` | Deletes the project and its runs. `204`. |
 | POST | `/projects/{id}/duplicate` | A copy named "Name (copy)". `201`. |
 | GET | `/projects/{id}/export` | The document as a download (`Content-Disposition: attachment`). |
+
+A project created, imported or saved from a document at an older schema answers with `upgrades`,
+one `{nodeId, scenarioId, setting, message}` per value the upgrade changed
+([schema.md](schema.md#versioning-and-migrations)); it is left out when the upgrade changed none,
+and from a project read.
 
 Lists and new projects use the request's workspace: `?workspace=<id>` or the
 `X-ArchSim-Workspace` header, else your personal workspace, else `default`. A project or run asked

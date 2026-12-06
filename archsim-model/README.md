@@ -8,6 +8,7 @@ is described in [schema.md](../docs/schema.md).
 
 ```java
 ArchitectureDocument design = DesignDocuments.load(json);          // any schema from 1.0 on
+LoadedDesign loaded = DesignDocuments.loadWithUpgrades(json);      // and each value the upgrade changed
 ValidationResult result = DocumentValidator.standard().validate(design);
 ObjectNode written = DesignDocuments.toJson(design);               // the current schema, defaults filled in
 ObjectNode schema = DesignDocuments.jsonSchema();                  // what GET /schema/architecture serves
@@ -15,7 +16,9 @@ ObjectNode schema = DesignDocuments.jsonSchema();                  // what GET /
 
 `load` throws `DocumentInvalidException` with a `document.version` issue when the document cannot
 be upgraded, or one `document.schema` issue per thing wrong with it. `validate` returns every other
-issue, errors and warnings, each with a stable code.
+issue, errors and warnings, each with a stable code. `loadWithUpgrades` also gives an
+`UpgradeChange` per value an upgrade step changed, by part and setting, to show whoever loaded the
+design ([ADR-0139](../docs/adr/0139-say-what-upgrading-a-design-changed.md)).
 
 ## Packages
 
@@ -30,7 +33,7 @@ Each package uses only those below it in this table; ArchUnit checks it
 | `catalog` | `ComponentCatalog`, which the editor renders (`GET /components`), and `ComponentFacts`, the same facts typed | [0031](../docs/adr/0031-component-catalog-facts-and-presentation.md) |
 | `component` | `ComponentSpec`, `ComponentRegistry`, one package per type; `standard` registers ArchSim's eleven | [0026](../docs/adr/0026-component-specs-and-price-snapshots-in-the-model.md) |
 | `pricing` | price snapshots, and `WholeCoreFamilies` | [0026](../docs/adr/0026-component-specs-and-price-snapshots-in-the-model.md) |
-| `upgrade` | `Upgrades.CHAIN`: one step per schema version, on the JSON | [0023](../docs/adr/0023-upgrade-chain-on-the-json.md) |
+| `upgrade` | `Upgrades.CHAIN`: one step per schema version, on the JSON; a step that changes a value notes it (`UpgradeChange`) | [0023](../docs/adr/0023-upgrade-chain-on-the-json.md), [0139](../docs/adr/0139-say-what-upgrading-a-design-changed.md) |
 | `issue` | `Issue`, `Severity`, `DocumentInvalidException` | [0024](../docs/adr/0024-validation-issues-with-stable-codes.md) |
 | `document`, `distribution` | the records of the current schema | [0022](../docs/adr/0022-records-and-a-pydantic-compatible-codec.md) |
 | `codec` | `RecordCodec`: records to JSON and back, and their JSON Schema | [0022](../docs/adr/0022-records-and-a-pydantic-compatible-codec.md), [0025](../docs/adr/0025-json-schema-generated-from-the-records.md) |
@@ -60,12 +63,14 @@ page says its vCPUs are cores.
 ```
 
 `GoldenParityTests` replays every recorded call in the [golden files](../parity/README.md) and
-expects the same output or error. The schema has moved on since they were recorded, and so has
-some of the catalog's text, so every comparison goes through `SchemaDepartures`, which reads the
-Java output as the frozen engine would have written it. When an intended change breaks a golden
-comparison, see [When a parity test fails](../docs/development.md#when-a-parity-test-fails). The
-other tests specify each part, with jqwik properties feeding random and mutated documents.
-`ArchitectureTests` checks that the model uses no framework, database or engine class.
+expects the same output or error. The schema has moved on since they were recorded, and so has some
+of the catalog's text, so every comparison goes through `SchemaDepartures`, which reads the Java
+output as the frozen engine would have written it; the notes the Java gives on upgrading a recorded
+design, which the frozen engine never wrote, are taken out by `UpgradeNoteDepartures`. When an
+intended change breaks a golden comparison, see [When a parity test
+fails](../docs/development.md#when-a-parity-test-fails). The other tests specify each part, with
+jqwik properties feeding random and mutated documents. `ArchitectureTests` checks that the model
+uses no framework, database or engine class.
 
 The golden-file reader, `io.archsim.parity`, is in this module's test fixtures, for the other
 modules' tests ([ADR-0028](../docs/adr/0028-golden-file-reader-as-test-fixtures.md)).

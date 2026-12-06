@@ -18,6 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import io.archsim.app.limits.WorkspaceLimits;
 import io.archsim.engine.simulator.SimulationMode;
+import io.archsim.model.upgrade.UpgradeChange;
 
 /**
  * The queue as a claim reads and takes it, in {@code simulation_runs}, the designs its
@@ -143,7 +144,8 @@ class ClaimRepository {
 	List<ClaimedRun> claimed(List<String> runIds, String workerId) {
 		return this.jdbc.sql("""
 				SELECT run.id, CAST(design.document AS text) AS document, run.scenario_id, run.attempts,
-				    run.max_requests, run.max_wall_seconds, run.seed, run.mode
+				    run.max_requests, run.max_wall_seconds, run.seed, run.mode,
+				    CAST(run.upgrades AS text) AS upgrades
 				FROM simulation_runs AS run JOIN run_designs AS design ON design.digest = run.design_digest
 				WHERE run.id IN (:ids) AND run.lease_owner = :worker""")
 			.param("ids", runIds)
@@ -155,7 +157,14 @@ class ClaimRepository {
 	private ClaimedRun claimedRun(ResultSet row, int number) throws SQLException {
 		return new ClaimedRun(row.getString("id"), this.json.readTree(row.getString("document")),
 				row.getString("scenario_id"), row.getInt("attempts"), row.getObject("max_requests", Long.class),
-				row.getObject("max_wall_seconds", Double.class), row.getLong("seed"), mode(row.getString("mode")));
+				row.getObject("max_wall_seconds", Double.class), row.getLong("seed"), mode(row.getString("mode")),
+				upgrades(row.getString("upgrades")));
+	}
+
+	// what upgrading the run's design changed before it was queued; none for a run
+	// whose upgrade changed nothing
+	private List<UpgradeChange> upgrades(@Nullable String stored) {
+		return (stored != null) ? UpgradeChange.readAll(this.json.readTree(stored)) : List.of();
 	}
 
 	// anything but a quick check is a whole run, as the Python worker read it

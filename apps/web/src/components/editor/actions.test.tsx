@@ -2,6 +2,7 @@ import { ReactFlowProvider } from "@xyflow/react";
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
+import { SCHEMA_VERSION } from "@/lib/document";
 import type { ArchitectureDocument, Catalog, Project } from "@/lib/types";
 import { useEditor } from "@/store/editor";
 import { useUi } from "@/store/ui";
@@ -10,11 +11,12 @@ import starterJson from "@/test/fixtures/starter.json";
 import { useEditorActions } from "./actions";
 
 const updateProject = vi.hoisted(() => vi.fn());
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), message: vi.fn() }));
+const validate = vi.hoisted(() => vi.fn());
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), message: vi.fn(), warning: vi.fn() }));
 
 vi.mock("@/lib/api", async (original) => {
   const actual = await original<typeof import("@/lib/api")>();
-  return { ...actual, api: { ...actual.api, updateProject } };
+  return { ...actual, api: { ...actual.api, updateProject, validate } };
 });
 vi.mock("sonner", () => ({ toast }));
 
@@ -157,5 +159,32 @@ describe("saving the design", () => {
     expect(toast.error).toHaveBeenCalledWith("Save failed", { description: "This workspace stores as much as it may (100 MB)." });
     expect(useEditor.getState()).toMatchObject({ conflict: false, dirty: true, saving: false });
     expect(useUi.getState().saveConflictOpen).toBe(false);
+  });
+});
+
+describe("importing a file into the project (ADR-0139)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useEditor.getState().load(structuredClone(project), catalog);
+    validate.mockResolvedValue({ valid: true, issues: [] });
+  });
+
+  const file = (design: ArchitectureDocument) => new File([JSON.stringify(design)], "design.json");
+
+  it("importJson_aDesignSavedBeforeOnePointTwelve_saysWhatItsUpgradeChanged", async () => {
+    const saved = structuredClone(starterJson) as unknown as ArchitectureDocument;
+    saved.schemaVersion = "1.11";
+    saved.architecture.nodes = saved.architecture.nodes.map((n) => (n.id === "api" ? { ...n, config: { ...n.config, scaleIntervalS: 0.05 } } : n));
+
+    await actions().importJson(file(saved));
+
+    expect(toast.warning).toHaveBeenCalledWith("Importing this file changed it", expect.anything());
+  });
+
+  it("importJson_aCurrentDesign_saysNothingOfAnUpgrade", async () => {
+    await actions().importJson(file({ ...structuredClone(starterJson), schemaVersion: SCHEMA_VERSION } as unknown as ArchitectureDocument));
+
+    expect(toast.success).toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
   });
 });

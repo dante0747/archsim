@@ -48,6 +48,7 @@ tasks.test {
         "apps/web/src/test/fixtures/catalog.json",
         "apps/web/src/test/fixtures/analysis-starter.json",
         "apps/web/src/test/fixtures/sweep-cases.json",
+        "apps/web/src/test/fixtures/upgrade-cases.json",
         "apps/web/src/data/landing-run.json",
         "docs/assumptions.md",
         "apps/web/src/test/fixtures/starter.json",
@@ -59,13 +60,14 @@ tasks.test {
 }
 
 // Writes the repository's files the engine generates (the web app's engine fixtures, the
-// catalog, the starter's analysis and the breaking-point cases its sweep analysis is held to;
+// catalog, the starter's analysis, the breaking-point cases its sweep analysis is held to and
+// the upgrade cases its editor is held to;
 // the run its landing page states figures from, apps/web/src/data/landing-run.json; and
 // docs/assumptions.md), which GeneratedFileTests holds the committed files to.
 //
 //   ./gradlew :archsim-engine:generate
 tasks.register<JavaExec>("generate") {
-    description = "Writes the repository's files the engine generates: the web app's engine fixtures and breaking-point cases, its landing page's run and the assumptions page."
+    description = "Writes the repository's files the engine generates: the web app's engine fixtures, breaking-point and upgrade cases, its landing page's run and the assumptions page."
     group = LifecycleBasePlugin.BUILD_GROUP
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass = "io.archsim.engine.generated.GeneratedFile"

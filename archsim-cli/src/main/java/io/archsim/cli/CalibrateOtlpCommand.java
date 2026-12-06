@@ -68,6 +68,7 @@ final class CalibrateOtlpCommand implements Callable<Integer> {
 	private CalibrationOutcome calibrated() {
 		OtlpMapping mapping = mapping();
 		JsonNode design = PythonFiles.readJson(Objects.requireNonNull(this.file));
+		UpgradeLines.print(design, this.spec.commandLine().getErr());
 		String exported = Objects.requireNonNull(this.traces);
 		JsonNode spans = PythonFiles.readJson(exported);
 		String source = OtlpRequest.sourceNamed(PythonFiles.fileName(exported));

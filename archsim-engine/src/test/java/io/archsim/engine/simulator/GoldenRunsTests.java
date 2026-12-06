@@ -10,13 +10,16 @@ import tools.jackson.databind.node.ObjectNode;
 import io.archsim.engine.GoldenDepartures;
 import io.archsim.engine.parity.ReportComparison;
 import io.archsim.parity.GoldenFile;
+import io.archsim.parity.UpgradeNoteDepartures;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * The golden files' recorded runs (parity/README.md), simulated in Java: each template's
  * base design and one of its scenarios, the time axis compressed to about 1,500 requests,
- * give the report the frozen engine gave, compared as {@link ReportComparison} compares.
+ * give the report the frozen engine gave, compared as {@link ReportComparison} compares,
+ * but for the notes on what upgrading the recorded design changed
+ * ({@link UpgradeNoteDepartures}).
  */
 class GoldenRunsTests {
 
@@ -34,7 +37,8 @@ class GoldenRunsTests {
 
 				ObjectNode report = SimulationCases.simulate(recorded.get("document"), recorded.get("scenarioId"));
 
-				assertThat(ReportComparison.differences(recorded.get("report"), report,
+				assertThat(ReportComparison.differences(recorded.get("report"),
+						UpgradeNoteDepartures.reportAsRecorded(report, recorded.get("document")),
 						GoldenDepartures.departing(GoldenDepartures.runCase(template.name(), run.getKey()))))
 					.isEmpty();
 			}));

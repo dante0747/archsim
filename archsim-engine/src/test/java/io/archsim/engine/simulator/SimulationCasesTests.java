@@ -18,6 +18,7 @@ import io.archsim.engine.GoldenDepartures;
 import io.archsim.engine.parity.ReportComparison;
 import io.archsim.engine.parity.WordingDepartures;
 import io.archsim.engine.report.ReportDigest;
+import io.archsim.parity.UpgradeNoteDepartures;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -25,13 +26,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Whole simulations against the frozen engine's: each design of
  * {@code simulator/cases.json.gz} ({@code scripts/export_simulation_cases.py}, since
  * deleted), simulated in Java with the scenario, seed and mode Python simulated, gives
- * the report Python gave, compared as {@link ReportComparison} compares. Where a
- * read-through cache's fills make its commands wait more often, the estimate's figures
- * {@code cache-fills.json} lists are the Java's own (ADR-0092), and where a part runs on
- * its own hyperthread pairs those {@code own-pairs.json} lists (ADR-0091), each read as
- * Python's only where the Java's figure is the listed one ({@code OwnFigures}). Where a
- * deliberate engine change moves every figure a run's requests make, such as evenly
- * spaced arrivals on a trace whose rate changes (engine 1.6.1),
+ * the report Python gave, compared as {@link ReportComparison} compares, but for the
+ * notes on what upgrading the recorded design changed ({@link UpgradeNoteDepartures}).
+ * Where a read-through cache's fills make its commands wait more often, the estimate's
+ * figures {@code cache-fills.json} lists are the Java's own (ADR-0092), and where a part
+ * runs on its own hyperthread pairs those {@code own-pairs.json} lists (ADR-0091), each
+ * read as Python's only where the Java's figure is the listed one ({@code OwnFigures}).
+ * Where a deliberate engine change moves every figure a run's requests make, such as
+ * evenly spaced arrivals on a trace whose rate changes (engine 1.6.1),
  * {@code departed-runs.json} lists the run, with why, and the parts of its report that
  * are the Java's own: the rest is compared as Python's, and those parts are pinned by
  * their digest.
@@ -55,7 +57,8 @@ class SimulationCasesTests {
 			.stream()
 			.filter((recorded) -> !departed.has(recorded.get(NAME).stringValue()))
 			.map((recorded) -> DynamicTest.dynamicTest(recorded.get(NAME).stringValue(), () -> {
-				ObjectNode report = SimulationCases.simulate(recorded);
+				JsonNode report = UpgradeNoteDepartures.reportAsRecorded(SimulationCases.simulate(recorded),
+						recorded.get("design"));
 
 				assertThat(ReportComparison.differences(recorded.get("report"), report,
 						GoldenDepartures.departing(recorded.get(NAME).stringValue()),
@@ -95,7 +98,7 @@ class SimulationCasesTests {
 		JsonNode provenance = report.get("provenance");
 		assertThat(List.of(provenance.get("engineVersion").stringValue(), report.get("reportVersion").stringValue(),
 				provenance.get("reportVersion").stringValue(), provenance.get("java").stringValue()))
-			.containsExactly("1.6.8", "1.21", "1.21", System.getProperty("java.version"));
+			.containsExactly("1.6.9", "1.21", "1.21", System.getProperty("java.version"));
 		assertThat(provenance.get("wallSeconds").doubleValue()).isNotNegative();
 	}
 
@@ -105,7 +108,8 @@ class SimulationCasesTests {
 	private static void assertDepartsAsListed(JsonNode recorded, JsonNode listed, JsonNode own) {
 		JsonNode python = recorded.get("report");
 		JsonNode pythonInJavasWords = WordingDepartures.findingsAsJavaWordsThem(python);
-		ObjectNode report = SimulationCases.simulate(recorded);
+		ObjectNode report = (ObjectNode) UpgradeNoteDepartures.reportAsRecorded(SimulationCases.simulate(recorded),
+				recorded.get("design"));
 		ObjectNode parts = JSON.createObjectNode();
 		ObjectNode readAsPython = report.deepCopy();
 		for (JsonNode part : listed.get("parts")) {

@@ -1,5 +1,7 @@
 package io.archsim.app.runs;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -118,7 +120,7 @@ class RunDesignsTests extends RunTestSupport {
 		design.putObject("metadata").put("name", id());
 		prepares(42, (seed) -> {
 			PlannedRun prepared = prepared(seed, null, true);
-			return new PlannedRun(null, null, seed, design, prepared.quickCheck());
+			return new PlannedRun(null, null, seed, design, prepared.quickCheck(), List.of());
 		});
 		return design;
 	}

@@ -62,8 +62,10 @@ public class ProjectCreation {
 		String exampleId = request.exampleId();
 		if (exampleId == null) {
 			ObjectNode document = request.document();
-			ObjectNode design = (document != null && !document.isEmpty()) ? document : this.designs.blank();
-			return new Created(make(principal, newProject(where, design, request, null)), false);
+			NormalizedDesign design = this.designs
+				.normalize((document != null && !document.isEmpty()) ? document : this.designs.blank(), request.name());
+			ProjectView made = make(principal, newProject(where, design.json(), request, null));
+			return new Created(made.withUpgrades(design.upgrades()), false);
 		}
 		ObjectNode example = this.examples.example(exampleId);
 		if (request.reuseUnedited() && request.name() == null) {
@@ -73,7 +75,8 @@ public class ProjectCreation {
 			}
 		}
 		String source = (request.name() == null) ? exampleId : null;
-		return new Created(make(principal, newProject(where, example, request, source)), false);
+		ObjectNode design = this.designs.normalize(example, request.name()).json();
+		return new Created(make(principal, newProject(where, design, request, source)), false);
 	}
 
 	private Optional<Project> reusableCopy(WorkspaceAccess where, Principal principal, String exampleId) {
@@ -85,7 +88,7 @@ public class ProjectCreation {
 
 	/**
 	 * Makes a project from a design: one exported earlier, or one a share link shows. An
-	 * older schema is upgraded.
+	 * older schema is upgraded, and the project says what that changed.
 	 * @param principal who is asking
 	 * @param workspace the workspace the request names
 	 * @param document the design
@@ -98,8 +101,9 @@ public class ProjectCreation {
 	public ProjectView importDesign(Principal principal, RequestedWorkspace workspace, ObjectNode document,
 			@Nullable String name) {
 		WorkspaceAccess where = editable(principal, workspace);
-		ObjectNode design = this.designs.normalize(document, name);
-		return make(principal, new NewProject(where.workspace().id(), design, null, null));
+		NormalizedDesign design = this.designs.normalize(document, name);
+		return make(principal, new NewProject(where.workspace().id(), design.json(), null, null))
+			.withUpgrades(design.upgrades());
 	}
 
 	private WorkspaceAccess editable(Principal principal, RequestedWorkspace workspace) {
@@ -108,9 +112,8 @@ public class ProjectCreation {
 		return where;
 	}
 
-	private NewProject newProject(WorkspaceAccess where, ObjectNode document, ProjectCreate request,
+	private NewProject newProject(WorkspaceAccess where, ObjectNode design, ProjectCreate request,
 			@Nullable String sourceExample) {
-		ObjectNode design = this.designs.normalize(document, request.name());
 		return new NewProject(where.workspace().id(), design, request.description(), sourceExample);
 	}
 

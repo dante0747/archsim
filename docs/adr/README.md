@@ -183,3 +183,4 @@ what the repository shows.
 | [0136](0136-judge-a-share-of-requests-on-its-smaller-side-and-within-its-noise.md) | Judge a share of requests on its smaller side, and within its noise | Proposed | 2026-12-06 |
 | [0137](0137-judge-a-sweeps-steps-by-the-objectives-a-runs-verdict-judges.md) | Judge a sweep's steps by the objectives a run's verdict judges | Proposed | 2026-12-06 |
 | [0138](0138-say-what-did-not-finish.md) | Say what did not finish | Proposed | 2026-12-06 |
+| [0139](0139-say-what-upgrading-a-design-changed.md) | Say what upgrading a design changed | Proposed | 2026-12-06 |

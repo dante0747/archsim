@@ -107,7 +107,8 @@ class RunGroupsTests extends RunTestSupport {
 	void get_groupWhoseDesignLeavesTargetsOut_judgesOnlyTheTargetsItSets() {
 		ObjectNode onlyAP95 = PREPARED.deepCopy();
 		onlyAP95.putObject("objectives").put("latencyP95Ms", 300.0);
-		prepares(42, (seed) -> new PlannedRun(null, null, seed, onlyAP95, prepared(seed, null, true).quickCheck()));
+		prepares(42, (seed) -> new PlannedRun(null, null, seed, onlyAP95, prepared(seed, null, true).quickCheck(),
+				List.of()));
 		String first = started(start(project("team", "editor"), "{\"seeds\": 2}")).path("id").asString();
 		finish(first, 100.0);
 

@@ -212,7 +212,7 @@ class UpgradesTests {
 
 	@Test
 	void upgrade_stepThatChangesTheDocument_isAppliedInTurn() {
-		List<Upgrade> chain = List.of(new Upgrade("2.0", "2.1", "renames rps", (doc) -> {
+		List<Upgrade> chain = List.of(new Upgrade("2.0", "2.1", "renames rps", (doc, changed) -> {
 			doc.set("load", doc.remove("rps"));
 			return doc;
 		}));

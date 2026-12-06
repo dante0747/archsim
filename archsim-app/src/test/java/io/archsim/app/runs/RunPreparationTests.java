@@ -14,9 +14,11 @@ import io.archsim.model.DesignDocuments;
 import io.archsim.model.component.standard.StandardComponents;
 import io.archsim.model.issue.DocumentInvalidException;
 import io.archsim.model.pricing.PriceSnapshots;
+import io.archsim.model.upgrade.UpgradeChange;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * Preparing a run with the engine's {@code RunPreparer}: the request's limits and seed go
@@ -34,6 +36,17 @@ class RunPreparationTests {
 		PlannedRun planned = this.preparation.prepare(new PrepareRequest(starter(), null, 2_000_000, 300.0, 7L));
 
 		assertThat(planned.seed()).isEqualTo(7);
+	}
+
+	@Test
+	void prepare_aDesignSavedBeforeOnePointTwelve_plansItWithWhatItsUpgradeChanged() throws IOException {
+		ObjectNode older = starter().put("schemaVersion", "1.11");
+		((ObjectNode) older.at("/architecture/nodes/2/config")).put("autoscaling", true).put("scaleIntervalS", 0.05);
+
+		PlannedRun planned = this.preparation.prepare(new PrepareRequest(older, null, 2_000_000, 300.0, null));
+
+		assertThat(planned.upgrades()).extracting(UpgradeChange::nodeId, UpgradeChange::setting)
+			.containsExactly(tuple("api", "scaleIntervalS"));
 	}
 
 	@Test
