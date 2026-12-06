@@ -68,6 +68,11 @@ export function checksOf(obj: Objectives, f: SloFigures): SloCheck[] {
   return checks;
 }
 
+/** A missed objective with its figure and target: "Latency p95 450 ms (target ≤ 300 ms)". */
+export function missedObjectiveText(c: SloCheck): string {
+  return `${c.label} ${formatSloValue(c.key, c.actual)} (target ${c.better === "lower" ? "≤" : "≥"} ${formatSloValue(c.key, c.target)})`;
+}
+
 const SYNCHRONOUS: SloKey[] = ["p95", "p99", "availability", "throughput"];
 
 /** The objectives to offer: the message age's too for a design with a queue, or one that sets it (ADR-0084). */

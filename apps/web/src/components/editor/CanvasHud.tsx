@@ -7,10 +7,9 @@ import { compactRate, fmtMs } from "@/lib/format";
 import { NODE_STATUS } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { useDecide } from "@/store/decide";
+import { useEditor } from "@/store/editor";
 import { useRuns } from "@/store/runs";
 import { useUi } from "@/store/ui";
-
-const SHORT = { ok: "Healthy", warn: "Running hot", bad: "Bottleneck" } as const;
 
 /**
  * The last run in one line, in the top bar (Design workspace): verdict, throughput and p95, with
@@ -21,8 +20,9 @@ export function RunStatusChip() {
   const overlay = useRuns((s) => s.overlay);
   const mode = useUi((s) => s.mode);
   const playhead = useUi((s) => s.playhead);
+  const objectives = useEditor((s) => s.objectives);
   if (!report || !overlay || mode !== "build") return null;
-  const v = verdictOf(report);
+  const v = verdictOf(report, objectives);
   const s = report.summary;
   const color = v.tone === "ok" ? NODE_STATUS.ok.color : v.tone === "warn" ? NODE_STATUS.hot.color : NODE_STATUS.saturated.color;
   return (
@@ -30,7 +30,7 @@ export function RunStatusChip() {
       <Tip content={`${v.title}. Throughput and p95 latency of the last run.`}>
         <span className="flex items-center gap-2 text-[13px]">
           <span className={cn("size-2 shrink-0 rounded-full", v.tone === "bad" && "pulse-soft")} style={{ background: color }} aria-hidden />
-          <span className="font-medium text-ink">{SHORT[v.tone]}</span>
+          <span className="font-medium text-ink">{v.word}</span>
           <span className="tabular whitespace-nowrap text-ink-3">
             {compactRate(s.throughputRps)}/s · {fmtMs(s.latencyMs.p95)}
           </span>

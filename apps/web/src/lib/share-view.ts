@@ -6,7 +6,7 @@ import { DEFAULT_OBJECTIVES } from "./document";
 import { CONFIDENCE_LABEL } from "./confidence";
 import { fmtMs, fmtRps } from "./format";
 import type { SharedReport } from "./share-types";
-import { type SloCheck, type SloResult, evaluateSlo, formatSloValue } from "./slo";
+import { type SloResult, evaluateSlo, missedObjectiveText } from "./slo";
 import type { Finding, Objectives, TechnologyTier } from "./types";
 
 export type VerdictTone = "good" | "bad" | "none";
@@ -25,10 +25,6 @@ export function shareObjectives(objectives: Objectives | null | undefined): Obje
   return { ...DEFAULT_OBJECTIVES, ...(objectives ?? {}) };
 }
 
-function missedText(c: SloCheck): string {
-  return `${c.label} ${formatSloValue(c.key, c.actual)} (target ${c.better === "lower" ? "≤" : "≥"} ${formatSloValue(c.key, c.target)})`;
-}
-
 export function shareVerdict(objectives: Objectives, report: Pick<SharedReport, "summary" | "findings">): ShareVerdict {
   const slo = evaluateSlo(objectives, report);
   const tone: VerdictTone = slo.pass === true ? "good" : slo.pass === false ? "bad" : "none";
@@ -40,7 +36,7 @@ export function shareVerdict(objectives: Objectives, report: Pick<SharedReport, 
       : slo.pass === false
         ? slo.checks
             .filter((c) => c.pass === false)
-            .map(missedText)
+            .map(missedObjectiveText)
             .join(" · ")
         : slo.pass === true
           ? `Meets all ${slo.total} objectives at ${fmtRps(report.summary.offeredRps)}.`

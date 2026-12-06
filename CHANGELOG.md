@@ -111,6 +111,10 @@ for when that version changes.
 
 ### Fixed
 
+- **A run is called healthy only when it meets its objectives, and a decision report says when the
+  design changed since its run.** The top bar and the Results overview judge a run as the Answer
+  page does.
+
 - **What did not finish is said (engine 1.6.8,
   [ADR-0138](docs/adr/0138-say-what-did-not-finish.md), proposed).** A finding names the requests
   a run's drain ended before, and a seed group or a sweep no longer answers for runs without a result.

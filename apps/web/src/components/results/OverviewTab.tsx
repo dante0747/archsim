@@ -84,8 +84,6 @@ export function RunProgress({ run }: { run: Run }) {
   );
 }
 
-const VERDICT_WORD = { ok: "healthy", warn: "running hot", bad: "bottleneck" } as const;
-
 export function OverviewTab() {
   const activeRunId = useRuns((s) => s.activeRunId);
   const report = useRuns((s) => (s.activeRunId ? s.reports[s.activeRunId] : null));
@@ -95,6 +93,7 @@ export function OverviewTab() {
   const run = runs.find((r) => r.id === activeRunId);
   const running = followRun && (followRun.status === "queued" || followRun.status === "running") ? followRun : null;
   const select = useEditor((s) => s.select);
+  const objectives = useEditor((s) => s.objectives);
   const rerun = useRuns((s) => s.rerun);
 
   if (!report) {
@@ -116,7 +115,7 @@ export function OverviewTab() {
   const ts = report.timeseries;
   const warmIdx = Math.ceil(report.window.warmupS / ts.bucketS);
   const endIdx = Math.floor(report.window.durationS / ts.bucketS);
-  const v = verdictOf(report);
+  const v = verdictOf(report, objectives);
   const vColor = v.tone === "ok" ? NODE_STATUS.ok.color : v.tone === "warn" ? NODE_STATUS.hot.color : NODE_STATUS.saturated.color;
   const clip = (series: Series) => series.slice(0, endIdx);
   // Failures are a "bad" series: they wear the critical status color only when there are any.
@@ -130,7 +129,7 @@ export function OverviewTab() {
           <p className="microlabel">Verdict · {run?.label ?? report.provenance.scenarioName ?? "Design as drawn"}{isEstimated(report) && " · estimated from a sample"}</p>
           <span className="flex items-center gap-1.5 font-mono text-[11px] text-ink-2">
             <span className={cn("size-2 rounded-full", v.tone !== "ok" && "pulse-soft")} style={{ background: vColor }} aria-hidden />
-            {VERDICT_WORD[v.tone]}
+            {v.word.toLowerCase()}
           </span>
         </div>
         <p className="mt-1.5 text-lg font-semibold leading-snug text-ink">{v.title}</p>
