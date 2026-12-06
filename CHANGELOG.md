@@ -111,6 +111,10 @@ for when that version changes.
 
 ### Fixed
 
+- **A part's accounting check can fail when its counts do not add up.** `invariantHolds` held by
+  construction. It now also fails when a request was answered twice, or when a drained run's
+  links made more or fewer calls to a part than it counted. Every recorded run still holds.
+
 - **A part's periodic loop runs at most ten times a second (schema 1.12,
   [ADR-0121](docs/adr/0121-run-a-periodic-loop-at-most-ten-times-a-second.md), proposed).** A
   service's autoscaler evaluation interval, a Kubernetes cluster's autoscaler scan interval and a

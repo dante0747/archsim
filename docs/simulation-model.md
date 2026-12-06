@@ -916,9 +916,12 @@ Checked in every report (`invariantHolds`) and in tests:
 - **Client**, per cohort (warm-up, measured, total):
   `arrived == succeeded + failed + timedOut + outstanding`, where `outstanding` comes from an
   independently tracked in-flight gauge and must equal the difference.
-- **Every node:** `arrivals == completed + failedDownstream + rejected + inProgress`.
+- **Every node:** `arrivals == completed + failedDownstream + rejected + inProgress`, and its
+  requests in progress never fall below zero, which a request answered twice would cause.
 - **Links**, when the run drained (no request in flight at the end): the total attempts over
-  links into a node equal that node's arrivals.
+  links into a node, which the links count, equal that node's arrivals, which the node counts.
+
+A node's `invariantHolds` is false when any of its checks fails.
 
 ## Status classification and findings
 
