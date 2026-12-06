@@ -1,15 +1,8 @@
 # Proposal: ArchSim on Java 25, ported in stages
 
-**Status:** approved by the owner on 2 Nov 2026, with the [decisions](#decisions) below. Stage 0
-(foundations) is built; its exit check is still open (see [Stage 0](#stage-0--foundations-35-days)).
-Stage 1 (the design model) is built and its exit check passes (see
-[Stage 1](#stage-1--design-model-and-schema-35-days)). Stage 2 (the API on Spring Boot) is built
-and its exit check passes (see
-[Stage 2](#stage-2--the-api-on-spring-boot-engine-still-python-12-weeks)). Stages 3 to 6 are
-built, and the port ends there; [where the port ended](#where-the-port-ended) sums it up.
-Stage 7, the benchmark harness and the repository's tooling, is built too (see
-[Stage 7](#stage-7--the-benchmark-harness-after-the-port)): no Python is left but the
-benchmarked stacks (their services and that service's own test) and three trial records.
+**Status:** done. Approved by the owner on 2 Nov 2026 with the [decisions](#decisions) below;
+stages 0 to 7 are built. [Where the port ended](#where-the-port-ended) says what moved, what was
+kept and what was left undone.
 
 **Why:** the owner works in Java and wants to maintain ArchSim. This is a port, not a redesign of
 what ArchSim does: the simulation model, the design format and the web app's behaviour stay the
@@ -451,8 +444,8 @@ doesn't change.
   script; `cpython-recorders` keeps the Python harness, the repository's scripts and the
   recorders of CPython's own answers.
 - **Not done:** stage 0's exit was never run in full against the Python API, which is gone; the
-  black-box suite passes in full against the Java API (137 tests). CI has not run on GitHub
-  since Actions stopped starting jobs on 5 Nov 2026; every CI command runs locally.
+  black-box suite passes in full against the Java API (137 tests). When the port ended, GitHub
+  Actions had stopped starting jobs (from 5 Nov 2026), so every CI command was run locally.
 - **Decided by the owner on 12 Nov 2026, before anything is published:** ADR-0065's slices are
   built first, and `ARCHSIM_DATABASE_URL` takes a plain `postgresql://` URL, the form the
   documentation now shows, besides SQLAlchemy's and JDBC's

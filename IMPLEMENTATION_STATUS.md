@@ -41,6 +41,51 @@ in the [roadmap](docs/roadmap.md) and, for accuracy, the
 - The breaking-point sweep uses short steps: an autoscaled service starts each step at its
   configured replicas, so the sweep measures capacity before the scaler reacts.
 
+### Limits the templates run into
+
+Found while reviewing the built-in templates ([template review](docs/templates-review.md)). Retry
+budgets and parallel fan-out are on the [roadmap](docs/roadmap.md#more-component-behaviour);
+cache replicas, request coalescing and circuit breakers that open and close are not modelled.
+
+- **Findings.** A gateway that rate-limits counts as saturated and can be named the bottleneck or
+  "a consequence of" the service behind it, with advice to raise its connection limit. A planned
+  outage or a provider's refused calls make no part saturated. Dropped messages count against
+  availability but have no finding of their own, and the fault finding can say "absorbed". The
+  symptom rule looks through a message queue to its producer. "X dominates request latency" fires
+  for a provider behind a queue.
+- **Design review.** It counts a queue's consumer chain as part of the producer's request
+  (timeout-inversion and "synchronous hops" findings), ignores a load balancer's
+  `upstreamTimeoutMs` ("waits indefinitely"), does not flag a missing timeout on a link to a load
+  balancer, and reports a managed store such as DynamoDB as having no replica.
+- **Caches.** Metrics are not split by shard, the hot-shard finding covers databases only, and a
+  sharded cache is priced as one node.
+- **Queues.** A failed delivery is visible again at once, where SQS waits out its visibility
+  timeout and JetStream its backoff, so dead-lettering is faster than in production. No
+  per-message failure (poison messages), no rate limit on a queue's consumers, and deliveries go
+  round-robin over the consumer service's replicas. One message cannot become many writes
+  (fan-out on write). Core NATS's per-subscriber pending buffers are one shared `maxDepth`, and
+  JetStream is priced like core NATS.
+- **Cost.** A third-party API is billed for every call that arrives, refused ones included.
+- **Databases.** A Cassandra-style operation holds its CPU for the k-th fastest replica's time, so
+  ALL costs more CPU than ONE, where a real replica does the same work whatever level the client
+  asks for. No semi-synchronous replication and no read-your-writes routing. A database's
+  utilization averages idle replicas. Blocked readers are counted but have no wait time. Row locks
+  are per shard, not per instance. RCSI's version store has no cost. Reads and writes share one
+  key distribution. OpenSearch's `coordinatorMs` is not applied; set `routerOverheadMs`. A
+  scattered search fails if any shard refuses it (no partial results), one pool per instance
+  serves searches and writes, and the read-replica share can pass 100% when searches fail on
+  another shard.
+- **Serverless.** A function is not stopped at its timeout, concurrency is per function rather
+  than a shared account pool, and provisioned concurrency, SnapStart and gradual poller scale-up
+  are not modelled.
+- **CDN.** No stale-if-error and one miss link (no origin failover); a retry through a load
+  balancer with random routing can land on another POP.
+- **Workload and routing.** No "call B only if A fails" fallback link and no stale-on-error cache.
+  A scenario cannot remove a link or a part. Each request draws its key independently (no per-user
+  bursts). A third-party API has one latency distribution and no tokens-per-minute quota or
+  provisioned-throughput pricing. A gateway's rate limit is one bucket for all callers. A
+  circuit-open 503 is retried without backoff. A sidecar is drawn and priced as its own proxy.
+
 ### Inputs and outputs
 
 - Prices are AWS us-east-1 on-demand list prices, without discounts, data transfer or multi-AZ
@@ -51,7 +96,9 @@ in the [roadmap](docs/roadmap.md) and, for accuracy, the
 - Imports read what the files state: no latency, traffic or call graph beyond links and URLs.
   Terraform target groups and listeners are not read, so load balancer targets are guesses
   ([import](docs/import.md#limits)).
-- Exports are scaffolding to review, not production configuration.
+- Exports are scaffolding to review, not production configuration. Compose and Kubernetes exports
+  drop client groups (`mobile_app`, `web_client`, `api_consumer`), so a round trip of the public
+  API or the social feed gets one guessed Clients part instead.
 
 ### Running it
 

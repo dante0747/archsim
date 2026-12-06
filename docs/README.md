@@ -76,4 +76,4 @@ How ArchSim got here, kept for reference:
 | --- | --- |
 | [Changelog](../CHANGELOG.md) | What changed in each release |
 | [The Java 25 port](proposals/java-25-port.md) | The plan that moved the engine, API, CLI and MCP server from Python to Java |
-| [Template review](templates-review.md) | The audit of the built-in templates |
+| [Template review](templates-review.md) | What outside experts check in each built-in template, and where they sign |

@@ -1,11 +1,10 @@
 # Running ArchSim for a team
 
-By default ArchSim is a local, single-user tool: no sign-in, every request is the owner of one
-`default` workspace, and every port is bound to `127.0.0.1`. This page covers what changes when
-more people, more machines or more runs are involved, and
-[Hosting a public server](#hosting-a-public-server) takes one server from nothing to a site on the
-internet with the repository's hosted kit, `deploy/`. Read [SECURITY.md](../SECURITY.md), the threat
-model, before exposing a server.
+ArchSim runs as a local, single-user tool by default: no sign-in, every request is the owner of one
+`default` workspace, and every port is bound to `127.0.0.1`. The sections below open it to more
+people, machines and runs; [Hosting a public server](#hosting-a-public-server) takes one server from
+nothing to a site on the internet with the repository's kit, `deploy/`. Read
+[SECURITY.md](../SECURITY.md), the threat model, before exposing a server.
 
 ## The images
 
@@ -18,9 +17,8 @@ pre-release):
 | `ghcr.io/dante0747/archsim-app:<version>` | The API, the simulation workers and the database migration: one image, started as `api`, `worker`, `migrate` or `seed` |
 | `ghcr.io/dante0747/archsim-web:<version>` | The web app, which calls the API at `ARCHSIM_API_URL` (default `http://api:8000`) |
 
-`docker-compose.yml` and the hosted kit's `deploy/compose.yaml` run both at the version their
-checkout names. Pin a version wherever you run them, so that every API instance and worker runs the same code. `.github/workflows/release.yml`
-builds them from the release's tag
+`docker-compose.yml` and the kit's `deploy/compose.yaml` run both at the version their checkout
+names. Pin a version wherever you run them, so every API instance and worker runs the same code
 ([ADR-0077](adr/0077-publish-release-images-to-ghcr-and-run-them-from-compose.md)).
 
 ## Several API instances and workers
@@ -33,13 +31,12 @@ workers against the same PostgreSQL:
   heap [archsim-app's README](../archsim-app/README.md#the-workers-heap) asks for and
   `-XX:+ExitOnOutOfMemoryError`.
 
-A run survives a restart (it is queued again), and cancel works from any instance. A worker's runs
-share its heap: a run that exhausts it stops the worker, whose runs are then requeued. Any number of
-API instances can share the database too; run the `migrate` role once
+Any number of API instances can share the database too. Flyway takes a PostgreSQL lock, so
+instances that start together migrate one at a time; or run the `migrate` role once
 (`java -jar archsim-app.jar migrate`, the Compose `migrate` service) and set
-`ARCHSIM_AUTO_MIGRATE=false` on the API instances. Hosts need synchronised clocks (NTP), because
-leases compare their times. Details and limits:
-[api.md](api.md#background-runs-and-several-instances).
+`ARCHSIM_AUTO_MIGRATE=false` on the API instances. Workers never migrate. Hosts need synchronised
+clocks (NTP), because leases compare their times. How a run moves through the queue, and what
+happens when a worker stops, is in [Run lifecycle](architecture.md#run-lifecycle).
 
 ## Sign-in, teams and API tokens
 
@@ -57,9 +54,10 @@ and a GitHub or Google OAuth app:
 | `ARCHSIM_SANDBOXES` | `true` lets visitors try ArchSim without signing in, each in a sandbox deleted 24 hours later (default `false`; [SECURITY.md](../SECURITY.md) says what limits them) |
 | `ARCHSIM_PRIVACY_URL` | Read by the web server: the address of your privacy notice, which the app then links from its footer and sign-in page ([Privacy](#13-privacy) says what to put in it) |
 
-Every variable, with the optional ones (GitHub Enterprise, session length, trusted proxies, the
-outbound policy, rate limits), is described in [.env.example](../.env.example). With Docker Compose,
-put them in `.env.docker` (git ignores it): the API and worker containers read it. Then:
+Every variable, the optional ones included (GitHub Enterprise, session length, trusted proxies,
+the outbound policy, rate limits), is in [.env.example](../.env.example). With Docker Compose, put
+the API's in `.env.docker` (git ignores it), which the API and worker containers read; the web
+server's, such as `ARCHSIM_PRIVACY_URL`, go in `docker-compose.yml`'s `web` service. Then:
 
 - people sign in with GitHub or Google and get a personal workspace; whoever's verified email is in
   `ARCHSIM_ADMIN_EMAILS` also owns `default`;
@@ -136,7 +134,8 @@ Linux with 2 cores and 4 GB of memory or more, amd64 or arm64 (every image is bu
 to spare: the memory limits add up to 3.8 GB, one worker simulates two runs at once with a 1 GB
 heap, and the API has a 1 GB heap. On a 4 GB server without swap, add a swap file, or set the
 API back to `512m` and `896m` and accept one of the engine's requests at a time. On a bigger
-server, give the worker more in `hosted.env` (a container's memory limit is its heap and 384 MB):
+server, give the worker and the API more in `hosted.env` (a container's memory limit is its heap
+and 384 MB):
 
 | Setting | 2 cores, 4 GB (default) | 4 cores, 8 GB or more |
 | --- | --- | --- |
@@ -147,25 +146,25 @@ server, give the worker more in `hosted.env` (a container's memory limit is its 
 | `ARCHSIM_API_MEMORY` | `1408m` | `1920m` |
 
 The API's heap also sets how many requests the engine's routes answer at once, each with a design
-in memory, beside the calibration replays it holds, one a core less one: five on 1 GB with two
-cores, eight on 1,536 MB with four, and one on 512 MB. `ARCHSIM_MAX_ENGINE_REQUESTS` in
-`hosted.env` overrides it
+in memory, beside its calibration replays (one a core less one): five on 1 GB with two cores,
+eight on 1,536 MB with four, one on 512 MB. `ARCHSIM_MAX_ENGINE_REQUESTS` in `hosted.env`
+overrides it
 ([ADR-0108](adr/0108-bound-the-engines-routes-by-slots-per-person-limits-and-a-sandbox-body-cap.md),
 [ADR-0116](adr/0116-give-the-hosting-kits-api-a-1-gb-heap.md)).
 
-The worker's heap on a big server is the one [archsim-app's README](../archsim-app/README.md#the-workers-heap)
+The worker's heap on a bigger server is what [archsim-app's README](../archsim-app/README.md#the-workers-heap)
 asks: 512 MB a run and 256 MB besides. The default gives each run less, about 384 MB, because runs
 here stop at 1,000,000 requests instead of 2,000,000, and a run's heap shrinks by about 128 MB a
-million. More workers (`--scale worker=2`) need more cores still, each with its own heap.
+million. Each extra worker (`--scale worker=2`) needs cores and a heap of its own.
 
 Each API instance and each worker keeps at most ten connections to PostgreSQL
 (`SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE`,
 [ADR-0105](adr/0105-charge-every-rate-limit-before-its-transaction-begins.md)). A request holds one
 at a time; in a burst, a request waits up to 10 s for one to come free, then fails. The kit's API
-and worker keep 20 of PostgreSQL's 100, room for more workers and the nightly dump.
+and worker keep 20 of PostgreSQL's 100, leaving room for more workers and the nightly dump.
 
-The disk holds the images, the database and its seven nightly dumps (step 11). The database's
-largest rows are runs, each with its design and report, and a project keeps its newest 200
+The disk holds the images, the database and its seven nightly dumps (step 11). The largest rows
+are runs, each with its design and report; a project keeps its newest 200
 ([How long the server keeps things](#how-long-the-server-keeps-things)).
 
 ### 2. Docker
@@ -194,8 +193,7 @@ docker compose version
 Either way the web server takes the last entry of `X-Forwarded-For` (`ARCHSIM_TRUSTED_HOPS=1`) and
 passes it to the API, which believes only the web server (`ARCHSIM_TRUSTED_PROXIES=web`), so rate
 limits count each visitor, not the proxy. Whatever a visitor writes into the header themselves stays
-to the left and is ignored. `cloudflared` passes the header on as Cloudflare wrote it, and Cloudflare
-also sends the address alone as `CF-Connecting-IP`.
+to the left and is ignored. `cloudflared` passes the header on as Cloudflare wrote it.
 
 ### 4. A firewall
 
@@ -224,8 +222,9 @@ reclaims Always Free instances that stay idle, unless the account is pay-as-you-
 for its IPv4 address, and an `AAAA` record only if it has a public IPv6 address. Caddy asks for the
 certificate on the first start, so the records must resolve to the server by then
 (`dig +short app.example.com`). On Cloudflare's DNS, leave the record **DNS only**: behind
-Cloudflare's proxy, the SSL/TLS mode must be **Full (strict)** (Flexible loops between HTTP and
-HTTPS), and Caddy would see Cloudflare's addresses instead of each visitor's. Use the tunnel instead.
+Cloudflare's proxy, Caddy would see Cloudflare's addresses instead of each visitor's, and the
+SSL/TLS mode would have to be **Full (strict)** (Flexible loops between HTTP and HTTPS). To put
+Cloudflare in front, use the tunnel.
 
 **With a Cloudflare Tunnel**, the domain's DNS is on Cloudflare:
 
@@ -267,9 +266,10 @@ nano hosted.env
 `main`'s kit runs the newest release's images; `./update.sh v<version>` (step 10) moves it to a
 release's own kit. `hosted.env` needs the way in (`COMPOSE_PROFILES`, with `TUNNEL_TOKEN` for the
 tunnel), the domain, the two secrets, the OAuth app's client id and secret, and your email in
-`ARCHSIM_ADMIN_EMAILS`, so that your first sign-in owns the `default` workspace. Its optional
-settings are the sizes above, the run limits, and the backups' hour and count. Git ignores
-`hosted.env`; keep it on the server only.
+`ARCHSIM_ADMIN_EMAILS`, so that your first sign-in owns the `default` workspace. The rest is
+optional and described in the file: sandboxes, the privacy notice, Google sign-in, the sizes above,
+run limits, what the server keeps, and the backups. Git ignores `hosted.env`; keep it on the server
+only.
 
 ### 8. Start
 
@@ -292,14 +292,14 @@ again: `docker compose --env-file hosted.env rm --stop --force caddy` (or `cloud
 ```bash
 curl -sI https://app.example.com | head -1                 # HTTP/2 200
 curl -s https://app.example.com/api/v1/health              # {"status":"ok","database":"ok"}
-curl -s https://app.example.com/api/v1/auth/config         # {"mode":"oauth","providers":["github"]}
+curl -s https://app.example.com/api/v1/auth/config         # {"mode":"oauth","providers":["github"],"sandboxes":false,"csrfToken":null}
 nc -zv -w 5 <server address> 5432                          # from elsewhere: refused or timed out
 ```
 
 Then sign in with GitHub with the email in `ARCHSIM_ADMIN_EMAILS`, open a template and simulate it.
 To see that rate limits count visitors and not the proxy, list the addresses the sign-in limit has
-counted, a few minutes after signing in at most (ended windows are cleared); yours (over IPv6, its
-/64) should be there, not a `172.` address of Docker's:
+counted, soon after signing in (a count goes when its ten-minute window ends). Yours (over IPv6,
+its /64) should be there, not a `172.` address of Docker's:
 
 ```bash
 docker compose --env-file hosted.env exec backup psql -Atc "select key from rate_limits where key like 'ip:%'"
@@ -312,7 +312,7 @@ Take a backup (below), then move the kit to the release's tag:
 ```bash
 cd ~/archsim/deploy
 docker compose --env-file hosted.env exec backup archsim-backup now
-./update.sh v1.7.0
+./update.sh v<version>
 ```
 
 `update.sh` checks the kit out at the tag, pulls its images, migrates the database and restarts what
@@ -323,9 +323,9 @@ restarts nothing. Going back to an older release works only if the newer one bro
 upgrade.
 
 The project's own demo deploys from GitHub Actions instead (`.github/workflows/deploy-demo.yml`): on
-each published release, or by hand, it connects over SSH with a key whose only command is
-`update.sh`. To set it up, make a key pair, put its public half in the server user's
-`~/.ssh/authorized_keys` with a forced command, and give the workflow the rest:
+each published release that is not a pre-release, or by hand, it connects over SSH with a key
+whose only command is `update.sh`. To set it up, make a key pair, put its public half in the
+server user's `~/.ssh/authorized_keys` with a forced command, and give the workflow the rest:
 
 ```text
 restrict,command="/home/<user>/archsim/deploy/update.sh" ssh-ed25519 AAAA... deploy-demo
@@ -348,10 +348,8 @@ the newest seven (`ARCHSIM_BACKUP_HOUR`, `ARCHSIM_BACKUP_KEEP`). The volume is o
 so copy dumps elsewhere too, or use your provider's volume backups.
 
 The database and its seven dumps share that disk, and what the database stores is in each dump
-too. Each workspace has a quota of stored bytes: a personal workspace 100 MB, a team 250 MB and a
-sandbox 10 MB, with at most 100, 500 and 5 projects
-([ADR-0109](adr/0109-give-each-workspace-a-project-cap-and-a-quota-of-stored-bytes.md)). A quota
-bounds each workspace, not their number, so watch the disk as people join:
+too. Each workspace has a project cap and a quota of stored bytes ([Limits](api.md#limits)), which
+bound each workspace but not how many there are, so watch the disk as people join:
 
 ```bash
 docker compose --env-file hosted.env exec backup psql -c "SELECT pg_size_pretty(pg_database_size('archsim'))"

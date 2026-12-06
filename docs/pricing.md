@@ -64,9 +64,10 @@ without a snapshot.
 `families` limits snapping to some instance families (for example `["m7g", "c7g", "r7g"]`). It
 restricts a price list only when that list has one of the (non-burstable) families, so naming
 compute families leaves the database and cache lists alone, and naming only `t4g` restricts
-none (before engine 0.13 it forced every list onto t4g). A family the snapshot does not have restricts nothing
-and gets a validation warning (`pricing.unknown_family`). `purchaseOption` is on-demand only:
-savings plans and reserved terms are not modeled yet.
+none. A family the snapshot does not have restricts nothing and gets a validation warning
+(`pricing.unknown_family`). So does a part's `instanceType` that the snapshot does not list
+(`pricing.unknown_instance_type`): the part runs on the cheapest type that covers its CPU and
+memory. `purchaseOption` is on-demand only: savings plans and reserved terms are not modeled yet.
 
 What snaps to what: services on VMs or Docker, self-hosted load balancers and Kubernetes node
 pools use compute instances; databases use the snapshot's managed database types for their

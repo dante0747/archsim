@@ -1,23 +1,22 @@
-# Architecture document format (schema 1.12)
+# Architecture document format
 
 An ArchSim project is one human-readable JSON document. It is what the editor saves, what
 `GET /api/v1/projects/{id}/export` downloads and what `POST /api/v1/projects/import` accepts.
-The machine-readable JSON Schema is served at `GET /api/v1/schema/architecture` (and printed by
-`archsim schema`, the Java CLI's). The records are in `archsim-model`'s
-`io.archsim.model.document` ([archsim-model/README.md](../archsim-model/README.md)); they were
-first the Python engine's Pydantic models, whose JSON they read and write.
+The JSON Schema is served at `GET /api/v1/schema/architecture` and printed by `archsim schema`.
+The records are in `archsim-model`'s `io.archsim.model.document`
+([archsim-model/README.md](../archsim-model/README.md)).
 
 Conventions: keys are camelCase; unknown keys are rejected; times in component and link
 settings are **milliseconds** (`...Ms`), workload times are **seconds** (`...S`), rates are
 requests per second.
 
-Numbers are finite. A number may be written as a numeric string (`"1.5"`, `"1_000"`), but one
-that is not finite is refused where it stands, with "Input should be a finite number": the words
-`nan`, `inf` and `infinity` in any case, and a number with a fraction or an exponent too large for
-a double (`1e999`), as a number or as a string
-([ADR-0103](adr/0103-refuse-a-number-that-is-not-finite-when-a-design-is-read.md)); a whole number
+A number may also be written as a numeric string (`"1.5"`, `"1_000"`). A number that is not
+finite is refused where it stands, with "Input should be a finite number": the words `nan`, `inf`
+and `infinity` in any case, and a number with a fraction or an exponent too large for a double
+(`1e999`), as a number or as a string
+([ADR-0103](adr/0103-refuse-a-number-that-is-not-finite-when-a-design-is-read.md)). A whole number
 too large for a double, written as a JSON number, is "Input should be a valid number". For "no
-limit", leave the setting out where it is optional, or name a large number.
+limit", leave the setting out where it is optional, or give a large number.
 
 ## Annotated example
 
@@ -26,7 +25,7 @@ are here for explanation only):
 
 ```jsonc
 {
-  "schemaVersion": "1.12",                // required; drives migrations
+  "schemaVersion": "1.12",                // required; drives upgrades
   "kind": "archsim.architecture",
   "metadata": { "name": "Cache-aside web API", "description": "...", "tags": ["starter"] },
 
@@ -76,27 +75,27 @@ materialised and the fully resolved document is stored in the report's `input`.
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `schemaVersion` | `"1.12"` | Required. Older versions are migrated; newer versions are rejected. |
+| `schemaVersion` | string | Required, `MAJOR.MINOR`. Older versions are upgraded; newer ones are rejected ([Versioning and migrations](#versioning-and-migrations)). |
 | `kind` | `"archsim.architecture"` | |
 | `metadata` | object | `name` (1-120 chars), `description`, `tags` (max 20). |
-| `architecture` | object | `nodes` (max 200), `edges` (max 1,000), `autoSize` (default true), 1.7, an optional `host`: the one machine every part with a CPU size runs on, and, 1.11, an optional `siblingSpeed`: how the vCPUs of every part that sets none count (see [Versioning and migrations](#versioning-and-migrations)). |
+| `architecture` | object | `nodes` (max 200), `edges` (max 1,000), `autoSize` (default true), and two optional CPU settings: `host`, the one machine every part with a CPU size runs on, and `siblingSpeed`, how the vCPUs of every part that sets none count ([CPU threads that slow each other down](simulation-model.md#cpu-threads-that-slow-each-other-down-schema-17)). |
 | `workload` | object | See below. Every field has a default. |
 | `scenarios` | array | Max 50. |
 | `objectives` | object | Service-level objectives (see below). Optional; defaults apply. |
-| `layout` | object | `nodes: {id: {x, y}}`, optional `edges: {id: {sourceSide, targetSide}}` (each `top`, `right`, `bottom` or `left`; where a link attaches on the canvas) and optional `viewport: {x, y, zoom}`. Rendering only. |
-| `provenance` | object | 1.1. Where inputs came from, keyed by path: `nodes/<id>/<config key>`, `edges/<id>/<config key>` or `workload/<field>`. Each: `kind` (`measured`, `assumed`, `illustrative`), `source`, `query`, `timeRange`, `fitError`, `fittedAt`, `note`. Inputs without an entry are assumed when they differ from the default (and the technology preset), illustrative otherwise. See [calibration.md](calibration.md). |
-| `calibration` | object or null | 1.1. The last calibration from telemetry: `at`, `source`, `timeRange`, `inputs` (how many were set), `replay` (observed against simulated: `scope`, `id`, `label`, `metric` (`p50`, `p95`, `p99`, `throughputRps`; 1.5 adds `cpuCores`, the mean CPU in use over all replicas, and `memoryMiB`, the memory peak per replica), `observed`, `simulated`, `error`), `replayDigest`, `notes`. |
-| `pricing` | object | 1.2. Where prices come from: `provider` (`generic`, the default: illustrative rates; or a price snapshot's provider), `region`, `purchaseOption` (`on_demand`), `families` (instance families to snap to), `burstable` (`auto`, the default, left out of the JSON: a light part may run on a t4g type that its CPU keeps in credit; `never`: none), `snapshotDate` (optional `YYYY-MM-DD`: use exactly that snapshot, never a newer one), `snapshotSha256` (optional, with `snapshotDate`: the snapshot's content hash). With a snapshot, auto sizes snap to the cheapest instance type that covers them and cost lines cite it; a run's `input.pricing` records the snapshot used (date and hash). Unset `snapshotDate`/`snapshotSha256` are left out of the JSON. See [pricing.md](pricing.md). |
+| `layout` | object | Rendering only: `nodes: {id: {x, y}}`, optional `edges: {id: {sourceSide, targetSide}}` (each `top`, `right`, `bottom` or `left`: where a link attaches on the canvas) and optional `viewport: {x, y, zoom}`. |
+| `provenance` | object | Where inputs came from, keyed by path: `nodes/<id>/<config key>`, `edges/<id>/<config key>` or `workload/<field>`. Each: `kind` (`measured`, `assumed`, `illustrative`), `source`, `query`, `timeRange`, `fitError`, `fittedAt`, `note`, and `value`, the value calibration set: the input counts as measured only while it still has that value. Inputs without an entry are classified when the design is analysed ([calibration.md](calibration.md#where-inputs-come-from-provenance)). |
+| `calibration` | object or null | The last calibration from telemetry: `at`, `source`, `timeRange`, `inputs` (how many were set), `replay` (observed against simulated: `scope`, `id`, `label`, `metric` (`p50`, `p95`, `p99`, `throughputRps`, `cpuCores`: the mean CPU in use over all replicas, `memoryMiB`: the memory peak per replica), `observed`, `simulated`, `error`), `replayDigest`, `notes` ([calibration.md](calibration.md)). |
+| `pricing` | object | Where prices come from: `provider` (`generic`, the default: illustrative rates; or a price snapshot's provider), `region`, `purchaseOption` (`on_demand`), `families` (instance families to snap to), `burstable` (`auto`, the default, or `never`: whether a light part may run on a burstable t4g type), `snapshotDate` (optional `YYYY-MM-DD`: exactly that snapshot, never a newer one) and `snapshotSha256` (optional, with `snapshotDate`: the snapshot's content hash). `burstable: auto` and unset `snapshotDate`/`snapshotSha256` are left out of the JSON. A run's `input.pricing` records the snapshot used ([pricing.md](pricing.md)). |
 
 ## Nodes
 
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | string | Unique; letters, digits, `_`, `.`, `-`; max 64 chars; starts with a letter or digit. |
-| `type` | string | A registered component type: client groups `traffic_source`, `mobile_app`, `web_client` and `api_consumer`; `load_balancer`, `service`, `cache`, `database`, `message_queue`, `external_api`. A design needs at least one client group; several split the workload by their `trafficShare`. |
+| `type` | string | A component type of the catalog, such as `service`, `cache` or `database`. A design needs at least one client group (`traffic_source`, `mobile_app`, `web_client` or `api_consumer`); several split the workload by their `trafficShare`. |
 | `label` | string | Display name, max 120. |
 | `description` | string? | |
-| `config` | object | Validated by the component type. The full list of fields, units, ranges and defaults for each type is returned by `GET /api/v1/components` (`archsim catalog`). |
+| `config` | object | Validated by the component type. `GET /api/v1/components` (`archsim catalog`) lists each type's fields, units, ranges and defaults; [simulation-model.md](simulation-model.md#components) says what they model. |
 
 ## Edges (links)
 
@@ -126,7 +125,7 @@ Used for service times and latencies, always in milliseconds:
 | `exponential` | `mean` | Memoryless; standard deviation equals the mean. |
 | `uniform` | `min`, `max` | `max >= min`. |
 | `lognormal` | `median`, `p95` | `p95 >= median`. Right-skewed; a common shape for handler times. |
-| `empirical` | `quantiles` | 1.1. A measured quantile table `[[p, ms], ...]`: `p` rises strictly from 0 to 1 (both included), values never fall; linear between points. Written by calibration. |
+| `empirical` | `quantiles` | A measured quantile table `[[p, ms], ...]`: `p` rises strictly from 0 to 1 (both included), values never fall; linear between points. Written by calibration. |
 
 ## Workload
 
@@ -138,12 +137,12 @@ Used for service times and latencies, always in milliseconds:
 | `seed` | integer 0-2^32-1 | 42 | Reproducibility. |
 | `readRatio` | number 0-1 | 0.9 | Fraction of reads. |
 | `arrivalProcess` | `"poisson"` \| `"deterministic"` | `"poisson"` | Random vs evenly spaced arrivals. |
-| `pattern` | object | `{"kind": "constant"}` | `constant`; `ramp {startRps, endRps}` (replaces `rps`); `burst {burstRps, startS, durationS}` (burst must start inside `durationS`); `trace {points: [[t, rps], ...], source}` (1.1: a replayed rate curve from `t = 0`, linear between points, flat after the last; written by calibration). |
+| `pattern` | object | `{"kind": "constant"}` | `constant`; `ramp {startRps, endRps}` (replaces `rps`); `burst {burstRps, startS, durationS}` (burst must start inside `durationS`); `trace {points: [[t, rps], ...], source}` (a replayed rate curve from `t = 0`, linear between points, flat after the last; written by calibration). |
 | `keyCount` | integer 1-1,000,000 | 100,000 | Distinct keys (used by TTL caches). |
 | `keySkew` | number 0-3 | 0.99 | Zipf exponent of key popularity (0 = uniform). |
 | `drainS` | number 0-600? | automatic | Time after arrivals stop for in-flight requests to finish. |
 | `faults` | array (max 20) | `[]` | Faults injected during the run (chaos experiments), see below. |
-| `peakHoursPerMonth` | number 0-730 | 0 | 1.8. Hours a month the traffic runs at the pattern's peak (a burst's rate, a ramp's high end, a trace's highest point), for the monthly cost; the rest of the 730 hours runs at the base load ([pricing.md](pricing.md#what-a-month-is), ADR-0074). Left out of the JSON while 0, which bills the peak for no hour. A constant pattern has one rate, so it changes nothing there. It changes no simulated result. |
+| `peakHoursPerMonth` | number 0-730 | 0 | Hours a month the traffic runs at the pattern's peak (a burst's rate, a ramp's high end, a trace's highest point), for the monthly cost only; the rest of the 730 hours runs at the base load ([What a month is](pricing.md#what-a-month-is)). Left out of the JSON while 0. |
 
 ### Faults
 
@@ -170,13 +169,13 @@ workload so a scenario can carry an experiment: override `faults` with a list.
 | `latencyP99Ms` | number? | none | p99 target. |
 | `availability` | number 0-1? | 0.999 | Minimum share of requests that succeed in the measured window. |
 | `minThroughputRps` | number? | none | Minimum successful requests per second. |
-| `messageAgeP95Ms` | number? | none | Schema 1.10: the p95 age of a message when a consumer has processed it, at the design's slowest queue (ADR-0084). Left out while unset. |
+| `messageAgeP95Ms` | number? | none | The p95 age of a message when a consumer has processed it, at the design's slowest queue. Judges only a design with a queue. Left out while unset. |
 
 Objectives never change the simulation; the UI evaluates runs against them (scorecard, error
 budget, breach markers on the replay timeline, experiment verdicts). `null` disables a target.
-In a design with a queue, `availability` counts a request that succeeded but lost a message
-it published (dead-lettered, or dropped when published) as one that failed, as it was
-answered all the same, and `messageAgeP95Ms` judges only a design with a queue (ADR-0084).
+In a design with a queue, `availability` counts a request that was answered but lost a message
+it published (dead-lettered, or dropped when published) as failed
+([ADR-0084](adr/0084-judge-asynchronous-designs-by-their-messages-too.md)).
 
 ## Scenarios and overrides
 
@@ -196,101 +195,40 @@ overrides in `provenance`.
 
 ## Versioning and migrations
 
-- `schemaVersion` follows `MAJOR.MINOR`. The engine supports documents up to its
-  `SCHEMA_VERSION` (currently `1.12`). 1.0 to 1.1 only adds optional fields (`provenance`,
-  `calibration`, the `empirical` distribution and the `trace` pattern), 1.1 to 1.2 adds
-  `pricing`, 1.2 to 1.3 the cache-aside link settings, 1.3 to 1.4 a part's optional
-  `instanceType`, 1.4 to 1.5 the service settings `cpuShare` and `memoryPerRpsMb`, 1.5 to
-  1.6 the service setting `serviceTimeByLoad` and the message-queue settings `consumerConcurrency`
-  and `fetchOverheadMs`, 1.6 to 1.7 `architecture.host` and the service, database and cache
-  setting `siblingSpeed`, 1.7 to 1.8 `workload.peakHoursPerMonth`, and 1.9 to 1.10
-  `objectives.messageAgeP95Ms`, so those steps load older documents unchanged. 1.8 to 1.9 changes
-  one setting: a third-party API's `costPerMillionRequests` of 0 is left unset (below), unless the
-  design's provenance records it as `measured` or `assumed`. 1.10 to 1.11 counts a vCPU as a
-  hyperthread by default (below, [ADR-0091](adr/0091-count-a-vcpu-as-a-hyperthread-unless-the-design-or-its-instance-family-says-otherwise.md)) and writes `architecture.siblingSpeed: 1` once, so a
-  saved design keeps its results and the digest of a run's result; its parts are left as they
-  are. The exception is an auto-sized part that sets its own `siblingSpeed`, which engine 1.6.0
-  sizes for its hyperthreads, so its size, cost and runs change. 1.11 to 1.12 runs a periodic loop
-  at most ten times a second ([ADR-0121](adr/0121-run-a-periodic-loop-at-most-ten-times-a-second.md)):
-  a service's `scaleIntervalS`, a Kubernetes cluster's `scanIntervalS` and a cache's
-  `snapshotIntervalS` are at least 0.1 s, where any interval above 0 was taken; the step raises one
-  above 0 and under 0.1 s, in a part's settings or a scenario's override of them, to 0.1 s, and
-  keeps every other value. An interval 1.11 refused, 0 or less, stays refused. A shorter one
-  written as text, which 1.11 read as a number and took, stays as written and is refused: a design
-  ArchSim saved writes its numbers as numbers.
-- `architecture.siblingSpeed` (1.11; above 0, at most 1; empty by default, left out of the JSON):
-  the sibling speed of every service, database and cache that sets none of its own. 1 counts
-  every vCPU as a whole core. Empty, each part goes by the default below. A design saved before
-  1.11 has 1, written by the upgrade; clear it (the editor's design overview, "Use the default")
-  to count its vCPUs as a new design does. Ignored on a design with a `host`.
-- `costPerMillionRequests` (1.9; third-party APIs; empty by default, left out of the JSON): the
-  price of a million calls. Left empty, the API costs its technology preset's price, with a note
-  naming the preset, or is not priced, and the cost lists it in `unpriced`
-  ([pricing.md](pricing.md), ADR-0081). 0 is a free API. Before 1.9 the price defaulted to 0 and
-  a saved design wrote it out, so 0 cannot be told from a price nobody set: type 0 again, after
-  the upgrade, for an API that is free.
-- `architecture.host` (1.7; empty by default, left out of the JSON: each part's vCPUs are its
-  own, as before): the one machine every part with a CPU size runs on, such as docker compose on
-  one VM or a benchmark on a laptop. `physicalCores` (required, 1 to 512), `threadsPerCore` (1 or
-  2, default 2: hyperthreads), `siblingSpeed` (above 0, at most 1, default 0.6: a thread's speed
-  while its core's other thread is busy too), `allCoreClock` (above 0, at most 1, default 1: the
-  clock with every thread busy relative to one; it falls linearly in between),
-  `otherBusyThreads` (default 0: threads busy with work outside the design) and `clientCpuMs`
-  (default 0: CPU time each request of the clients' traffic costs on the machine outside the
-  design's parts, e.g. a load generator on it). Every part's CPU work then runs at the speed of
-  a thread on that machine as it fills; see
-  [simulation-model.md](simulation-model.md#cpu-threads-that-slow-each-other-down-schema-17).
-- `siblingSpeed` (1.7; services, databases, caches; empty by default, left out of the JSON): with
-  2 or more `cpuCores`, the part's vCPUs are hyperthreads, two per physical core, and a vCPU whose
-  core's other vCPU is busy too runs at this speed (above 0, at most 1; 1: whole cores). Ignored on
-  a design with a `host`, whose sibling speed applies to every part. Left empty, from 1.11
-  (ADR-0091), the first that applies: the design's `architecture.siblingSpeed`; 1 when the
-  instance type the cost prices for the part is of a family whose vCPUs are whole cores (Graviton
-  and other Arm families, AWS T2 and its AMD families from M7a: the list, with the page that says
-  so for each, is on [assumptions.md](assumptions.md)), when the service runs serverless, or when it
-  runs as pods on Kubernetes (optimistic on an x86 node pool; the node as the machine is a later
-  decision); else 0.6, so 2 vCPU do 1.2 cores' work when both are busy. A run writes into each
-  part that sets no speed the one it counts at (inferred, or the design's below 1) in its
-  `input`, and its sizing summary says how each part's vCPUs counted (`vcpus`: `siblingSpeed`,
-  `basis` and `text`). Before 1.11 an empty `siblingSpeed` was a whole
-  core. Auto-sizing gives a part on hyperthreads enough vCPU for its work at the peak to be 60% of
-  what they can do as hyperthreads, each counting as this share of a core: its whole-core size
-  divided by the sibling speed; a part on the default is sized for both kinds and gets the
-  cheapest type that covers its own family's need
-  ([simulation-model.md](simulation-model.md#resource-specs-cpu-memory-storage)).
-- `serviceTimeByLoad` (1.6; services): a list of `{"rps": ..., "factor": ...}` points (rate above
-  0 per replica, factor above 0 and at most 100). At that many requests per second on a replica
-  its service time is `serviceTimeMs` times the factor; between points the factor is
-  interpolated in log(rate), outside them it stays at the nearest point's. Empty (the default,
-  left out of the JSON) means the same service time at every load, as before. Calibration fits
-  it from CPU per request ([calibration.md](calibration.md#cpu-and-memory)); see
-  [simulation-model.md](simulation-model.md) for how the simulation and the estimates use it.
-- `consumerConcurrency` and `fetchOverheadMs` (1.6; message queues, both empty by default, as
-  before): set either, and consumers poll in fetch cycles. Each takes its partitions' backlog in
-  one poll, processes up to `consumerConcurrency` partitions at once (a partition's messages one
-  after another), then pays `fetchOverheadMs` (the fetch and the offset commit) before polling
-  again ([simulation-model.md](simulation-model.md#message-queue-message_queue)).
-- `cpuShare` and `memoryPerRpsMb` (1.5; services). `cpuShare` (0 to 1, default 1, as before) is
-  the share of service time that needs a CPU core, like a database's: the rest waits on the
-  worker without one. `memoryPerRpsMb` (MiB per req/s per replica, default 0, as before) is
-  memory that follows throughput (a garbage-collected heap); it counts in the memory a replica
-  uses and is sized for, not in the out-of-memory limit. Calibration fits both from CPU and
-  working-set metrics ([calibration.md](calibration.md#cpu-and-memory)); a calibration record's
-  replay checks may compare CPU (`cpuCores`) and memory (`memoryMiB`).
-- `instanceType` (1.4; services on VMs or Docker, databases, caches, load balancers and queues):
-  the instance type a part runs on in the design's price snapshot (e.g. `c6g.xlarge`). It is
-  used while it covers the part's CPU and memory; empty, too small or not in the snapshot (a
-  warning, `pricing.unknown_instance_type`), the part runs on the cheapest type that covers
-  them, as before. Auto-sizing writes the type it chose into a run's input, so running that
-  input again reproduces the same types and cost; a scenario that changes a part's CPU or memory
-  gets the type that fits its new size. The Terraform importer fills it from `instance_type`,
-  `instance_class` and `node_type`.
-- On load, `Upgrades.toCurrent` (`archsim-model`'s `io.archsim.model.upgrade`,
-  [ADR-0023](adr/0023-upgrade-chain-on-the-json.md)) applies the upgrade steps one at a time
-  (`1.0 -> 1.1 -> ...`) and records notes. A document without `schemaVersion`, from a newer
-  schema, or with no upgrade path is rejected with a clear message instead of being guessed at.
-- Policy for schema changes: bump `ArchitectureDocument.SCHEMA_VERSION`, update the records, add
-  an `Upgrade` step at the end of `Upgrades.CHAIN` that upgrades the raw JSON, and add a test that
-  an old document still loads and simulates. Never change the meaning of an existing field
-  without an upgrade step.
-- Import always migrates; export always writes the current version.
+`schemaVersion` is `MAJOR.MINOR`. The current one is `ArchitectureDocument.SCHEMA_VERSION`, which
+`GET /api/v1/meta` reports as `schemaVersion`. Import always upgrades; export always writes the
+current version.
+
+On load, `Upgrades.toCurrent` (`archsim-model`'s `io.archsim.model.upgrade`,
+[ADR-0023](adr/0023-upgrade-chain-on-the-json.md)) applies the steps of `Upgrades.CHAIN` one at a
+time (`1.0 -> 1.1 -> ...`) and records a note for each. A document without `schemaVersion`, from a
+newer schema, or with no upgrade path is rejected with a clear message instead of being guessed
+at.
+
+Most steps only add optional settings, so they load an older document unchanged. Three change
+values:
+
+- **1.8 to 1.9** leaves a third-party API's `costPerMillionRequests` of 0 unset, unless the
+  design's provenance records it as `measured` or `assumed`. Before 1.9 the price defaulted to 0
+  and a saved design wrote it out, so a 0 cannot be told from a price nobody set. Unset, the API
+  costs its technology preset's price or is not priced ([pricing.md](pricing.md)); type 0 again
+  for an API that is free.
+- **1.10 to 1.11** counts a vCPU as a hyperthread by default
+  ([ADR-0091](adr/0091-count-a-vcpu-as-a-hyperthread-unless-the-design-or-its-instance-family-says-otherwise.md)),
+  and writes `architecture.siblingSpeed: 1` into an older design so it keeps its results and the
+  digest of a run's result. The exception is an auto-sized part that sets its own `siblingSpeed`:
+  it is sized for its hyperthreads, so its size, cost and runs change. Clear
+  `architecture.siblingSpeed` (the editor's design overview, "Use the default") to put the design
+  on the default.
+- **1.11 to 1.12** runs a periodic loop at most ten times a second
+  ([ADR-0121](adr/0121-run-a-periodic-loop-at-most-ten-times-a-second.md)): a service's
+  `scaleIntervalS`, a Kubernetes cluster's `scanIntervalS` and a cache's `snapshotIntervalS` are
+  at least 0.1 s. The step raises one above 0 and under 0.1 s, in a part's settings or a scenario's
+  override of them, to 0.1 s, and keeps every other value. An interval of 0 or less stays refused.
+  One written as text stays as written, and is refused when under 0.1 s: a design ArchSim saved
+  writes its numbers as numbers.
+
+A schema change bumps `ArchitectureDocument.SCHEMA_VERSION`, adds an `Upgrade` step at the end of
+`Upgrades.CHAIN` that upgrades the raw JSON, and adds a test that an old document still loads
+([CONTRIBUTING.md](../CONTRIBUTING.md#changing-simulation-semantics)). Never change the meaning of
+an existing field without an upgrade step.

@@ -3,7 +3,7 @@
 A component type is part of ArchSim's source: its settings and ports in `archsim-model`, its
 behaviour during a run in `archsim-engine`. The API serves every type through
 `GET /api/v1/components`, and the web editor builds its palette entry and inspector form from that
-catalog, so a new type needs **no API or web app change**. The engine loads no plugins; a type is
+catalog, so a new type needs no API or web app change. The engine loads no plugins; a type is
 added by a change to the repository.
 
 Read [`simulation-model.md`](simulation-model.md) first: your component must keep request
@@ -14,12 +14,12 @@ third-party service each call waits on, which may fail or refuse the call.
 
 | What | Where | The external API's |
 | --- | --- | --- |
-| Settings: a record, its defaults, bounds and form hints | `archsim-model`, `io.archsim.model.component.<type>` | `ExternalApiConfig` |
+| Settings: a record, its defaults, bounds and form hints | `archsim-model`, `io.archsim.model.component.<package>` | `ExternalApiConfig`, in `external` |
 | The settings' descriptions and form groups | the package's `Descriptions` class | `external/Descriptions` |
 | The type: name, category, settings record, ports, checks | a `ComponentSpec` subclass, same package | `ExternalApiSpec` |
 | Being one of ArchSim's types | `StandardComponents` (`component.standard`) | `new ExternalApiSpec()` |
 | Description, icon, what is and isn't modelled, presets | `archsim-model/src/main/resources/io/archsim/model/catalog/<type>.json` | `external_api.json` |
-| Behaviour during a run | a `RuntimeComponent` subclass, `archsim-engine`'s `io.archsim.engine.components.<type>` | `ExternalApiRuntime` |
+| Behaviour during a run | a `RuntimeComponent` subclass, `archsim-engine`'s `io.archsim.engine.components.<package>` | `ExternalApiRuntime` |
 | Building it for a run | one `case` in `Parts.build` (`io.archsim.engine.simulator`) | `case ExternalApiConfig api -> ...` |
 
 Other parts of the engine name some types where they treat them specially, and fall back to the
@@ -56,8 +56,7 @@ public record ExternalApiConfig(
 - `@Default` holds the default as JSON text; `@DefaultFrom` names a constant, for a default that
   is a record. A setting with neither is required, and `@Nullable` makes "not set" a value.
 - `@Ge`, `@Gt`, `@Le`, `@Lt`, `@MinLength`, `@MaxLength` and `@Matches` are checked when a
-  design is read, with pydantic's messages
-  ([ADR-0024](adr/0024-validation-issues-with-stable-codes.md)).
+  design is read ([ADR-0024](adr/0024-validation-issues-with-stable-codes.md)).
 - `@Ui` drives the inspector: `assumption = true` marks a value the user asserts (a service
   time, a hit ratio) rather than a structural setting, which the inspector tags and a run's
   report lists among its inputs, assumed or measured; `headline = true` shows the setting on the
@@ -92,11 +91,14 @@ request types that leave it (a cache sends only its misses on). Then add the typ
 
 ## 3. The catalog entry
 
-`catalog/<type>.json` holds what the palette and the assumptions page show: the description, the
+`catalog/<type>.json` holds what the editor and the assumptions page show: the description, the
 icon (a lucide name or a Simple Icons slug), `modeled` and `notModeled` (shown in the part's
-assumptions panel, and in [`assumptions.md`](assumptions.md)) and the presets, each a named set of
-settings with its sources. A type without one fails as soon as the catalog is built, naming the
-file to add, and `ComponentCatalogTests` checks each preset against the type's settings.
+assumptions panel, and in [`assumptions.md`](assumptions.md)), the presets, each a named set of
+settings with its sources, `linkDefaults` (the link settings the editor suggests for links drawn
+from the type), and each technology's traits and the documentation behind its defaults
+(`technologyTraits`, `technologySources`). A type without one fails as soon as the catalog is
+built, naming the file to add, and `ComponentCatalogTests` checks each preset against the type's
+settings.
 
 ## 4. The behaviour during a run
 
@@ -137,8 +139,9 @@ What every component keeps:
 - **Randomness.** Each random draw comes from a stream of the part's own,
   `context.stream("node:<id>:<purpose>")`, so a run is the same for the same seed whatever else
   the design holds ([ADR-0047](adr/0047-draw-python-random-streams-in-java.md)).
-- **Metrics.** `metrics().busy()` and the service and hold histograms feed utilization and the
-  report's latencies; `metrics().count(name, time)` adds a counter to the part's summary.
+- **Metrics.** `metrics().busy()` and the service and hold means (`metrics().service()`,
+  `metrics().hold()`) feed the part's utilization, capacity and mean times in the report;
+  `metrics().count(name, time)` adds a counter to the part's summary.
 - **Calls downstream.** A part that calls others sends requests through `outEdges(port)` and the
   run's call helpers, as `ServiceRuntime` does; the external API calls nothing.
 
@@ -151,20 +154,20 @@ Finally, add a `case` for the settings record to `Parts.build`.
 ## 5. Tests
 
 - The settings and checks: a test of the spec in `archsim-model` (defaults, bounds, `validate`),
-  beside the other types' (`component/<type>/`).
-- The behaviour: tests of the runtime in `archsim-engine` (`components/<type>/`), running a small
+  beside the other types' (`component/<package>/`).
+- The behaviour: tests of the runtime in `archsim-engine` (`components/<package>/`), running a small
   design through the `Simulator` and asserting what the report says: counts, latencies, failures.
-- The whole engine's checks must still pass, unchanged: the golden files and the frozen engine's
-  runs ([parity/README.md](../parity/README.md)) and the checks against queueing theory
+- The whole engine's checks must still pass, unchanged: the parity tests
+  ([parity/README.md](../parity/README.md)) and the checks against queueing theory
   (`QueueingTheoryTests`, `StarterReferenceTests`, `EstimateAgreementTests`). A new type changes no
   existing design's results, so the engine's version stays as it is
   ([CONTRIBUTING](../CONTRIBUTING.md#changing-simulation-semantics)).
 
 ## 6. What to regenerate
 
-- `./gradlew :archsim-engine:generate` rewrites the web app's catalog fixture
-  (`apps/web/src/test/fixtures/catalog.json`) and [`assumptions.md`](assumptions.md), which
-  `GeneratedFileTests` holds to the engine's output.
+- `./gradlew :archsim-engine:generate` rewrites the files the engine generates, among them the
+  web app's catalog fixture (`apps/web/src/test/fixtures/catalog.json`) and
+  [`assumptions.md`](assumptions.md), which `GeneratedFileTests` holds to the engine's output.
 - The JSON Schema (`GET /api/v1/schema/architecture`, `archsim schema`) is generated from the
   records, so it changes by itself.
 - [`simulation-model.md`](simulation-model.md) says what the new part models and what it
