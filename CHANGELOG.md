@@ -131,6 +131,11 @@ for when that version changes.
   [ADR-0134](docs/adr/0134-judge-a-quick-checks-queues-by-the-series-parts-write-and-the-wait-they-add.md),
   proposed).** Such a run is now simulated whole. Near a part's capacity it falls back more often.
 
+- **A comparison judges a success, error or timeout rate on its smaller side, and within its
+  noise ([ADR-0136](docs/adr/0136-judge-a-share-of-requests-on-its-smaller-side-and-within-its-noise.md),
+  proposed).** 99.9% to 97.0% succeeding was about the same; it is worse. A change within the
+  noise of the requests the runs counted is the same.
+
 - **A part's accounting check can fail when its counts do not add up.** `invariantHolds` held by
   construction. It now also fails when a request was answered twice, or when a drained run's
   links made more or fewer calls to a part than it counted. Every recorded run still holds.
