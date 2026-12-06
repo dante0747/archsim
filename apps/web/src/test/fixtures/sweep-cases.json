@@ -889,5 +889,55 @@
       "saturatedAt": null,
       "verdict": "No completed steps yet."
     }
+  },
+  {
+    "name": "a step above the heaviest without a result",
+    "objectives": {
+      "latencyP95Ms": 100.0,
+      "latencyP99Ms": null,
+      "availability": null,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 50.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 200.0,
+        "p95": 60.0,
+        "p99": 60.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 300.0,
+        "offered": 300.0,
+        "throughput": null,
+        "p95": null,
+        "p99": null,
+        "successRate": 1.0,
+        "bottleneck": null
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": null,
+        "bound": "above",
+        "met": 200.0,
+        "missed": null
+      },
+      "saturation": null,
+      "maxWithinSlo": 200.0,
+      "saturatedAt": null,
+      "verdict": "Holds 200 req/s within the objectives; the step above it has no result."
+    }
   }
 ]

@@ -20,7 +20,8 @@ import io.archsim.model.document.Objectives;
  * much of a verdict is the design and how much is luck, as in
  * {@code Meets the objectives in 4 of 5 runs · p95 98–131 ms (median 104) · seeds 42–46}.
  * Runs that disagree on the verdict are borderline, and their confidence is capped at
- * medium.
+ * medium. Runs that agree give a verdict only once every run has finished, and the
+ * summary says how many have while some have not.
  *
  * @param runs how many runs the group has
  * @param finished how many of them finished
@@ -30,7 +31,7 @@ import io.archsim.model.document.Objectives;
  * @param missed how many miss one
  * @param undecided how many cannot be decided, for want of a figure
  * @param verdict what the runs say; {@code null} without objectives or a finished run, or
- * when a run cannot be decided and the others agree
+ * when a run cannot be decided or has not finished and the others agree
  * @param borderline whether some runs meet the objectives and some miss them
  * @param confidenceCap the highest confidence a borderline verdict may carry;
  * {@code null} when the verdict is not borderline
@@ -76,7 +77,7 @@ public record SeedSummary(int runs, int finished, SeedSpan seeds, int objectives
 				perRun.add(SeedRunResult.of(run.seed(), result.pass(), figures));
 			}
 		}
-		return summary(runs.stream().map(SeedRun::seed).toList(), perRun, Tally.of(perRun, total));
+		return summary(runs.stream().map(SeedRun::seed).toList(), perRun, Tally.of(runs.size(), perRun, total));
 	}
 
 	private static SeedSummary summary(List<Long> seeds, List<SeedRunResult> perRun, Tally tally) {
@@ -105,6 +106,7 @@ public record SeedSummary(int runs, int finished, SeedSpan seeds, int objectives
 	private static String text(Tally tally, @Nullable ValueRange p95, List<Long> seeds) {
 		List<String> parts = new ArrayList<>();
 		parts.add(tally.headline());
+		parts.add(tally.finishing());
 		if (p95 != null) {
 			parts.add(p95.text("p95"));
 		}
@@ -123,18 +125,19 @@ public record SeedSummary(int runs, int finished, SeedSpan seeds, int objectives
 	/**
 	 * How the finished runs' verdicts split.
 	 *
+	 * @param runs how many runs the group has
 	 * @param finished how many runs finished
 	 * @param objectives how many objectives the design sets
 	 * @param met how many meet every objective
 	 * @param missed how many miss one
 	 * @param undecided how many cannot be decided
 	 */
-	private record Tally(int finished, int objectives, int met, int missed, int undecided) {
+	private record Tally(int runs, int finished, int objectives, int met, int missed, int undecided) {
 
-		static Tally of(List<SeedRunResult> perRun, int objectives) {
+		static Tally of(int runs, List<SeedRunResult> perRun, int objectives) {
 			int met = (int) perRun.stream().filter((run) -> Boolean.TRUE.equals(run.pass())).count();
 			int missed = (int) perRun.stream().filter((run) -> Boolean.FALSE.equals(run.pass())).count();
-			return new Tally(perRun.size(), objectives, met, missed, perRun.size() - met - missed);
+			return new Tally(runs, perRun.size(), objectives, met, missed, perRun.size() - met - missed);
 		}
 
 		boolean borderline() {
@@ -148,10 +151,19 @@ public record SeedSummary(int runs, int finished, SeedSpan seeds, int objectives
 			if (borderline()) {
 				return SeedVerdict.BORDERLINE;
 			}
+			// a run that has not finished could still miss, or meet, the objectives
+			if (this.finished < this.runs) {
+				return null;
+			}
 			if (this.met == this.finished) {
 				return SeedVerdict.HOLDS;
 			}
 			return (this.missed == this.finished) ? SeedVerdict.FAILS : null;
+		}
+
+		/** How many runs have finished, while some have not; else nothing. */
+		String finishing() {
+			return (this.finished < this.runs) ? this.finished + " of " + this.runs + " runs finished" : "";
 		}
 
 		/** The verdict split in words, or nothing without a finished run. */

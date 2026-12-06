@@ -39,14 +39,18 @@ package io.archsim.engine.version;
  * message, the delivery that ran out counted among its deliveries, so it is delivered at
  * most its queue's deliveries in all (ADR-0135); 1.6.7 judges a sweep's steps by the
  * objectives a run's verdict judges, but its throughput, so a design with a queue's steps
- * count the messages their requests lost and how old they were when processed (ADR-0137).
- * The report's version is the Java simulator's own too (ADR-0050). The design schema's is
- * the model's ({@code ArchitectureDocument.SCHEMA_VERSION}).
+ * count the messages their requests lost and how old they were when processed (ADR-0137);
+ * 1.6.8 says what did not finish: a finding names the measured requests a run's drain
+ * ended before, a group of seeds gives no verdict until every run has finished, a sweep
+ * claims no headroom above a step without a result, and the kernel refuses a delay that
+ * is not a number (ADR-0138). The report's version is the Java simulator's own too
+ * (ADR-0050). The design schema's is the model's
+ * ({@code ArchitectureDocument.SCHEMA_VERSION}).
  */
 public final class EngineVersions {
 
 	/** The engine every run records. Bump it when what a simulation means changes. */
-	public static final String ENGINE = "1.6.7";
+	public static final String ENGINE = "1.6.8";
 
 	/**
 	 * The version of the report format the Java simulator writes: 1.21 adds a sized

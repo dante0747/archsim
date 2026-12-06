@@ -295,7 +295,15 @@ export function analyzeSweep(input: SweepRow[], obj: Objectives): SweepAnalysis 
   if (knee.bound === "below") {
     verdict = `Misses the objectives already at ${fmt(first.rps)} req/s, the lightest step.`;
   } else if (knee.bound === "above" && !saturation) {
-    verdict = `Holds ${fmt(last.rps)} req/s within the objectives with no sign of saturation. Try a higher range to find the limit.`;
+    // with no result above the heaviest step that completed (it failed or is still running), nothing says how the
+    // design would have fared there, so the verdict claims no headroom
+    const without = input.filter((r) => r.throughput == null && r.rps > last.rps).length;
+    verdict =
+      without === 1
+        ? `Holds ${fmt(last.rps)} req/s within the objectives; the step above it has no result.`
+        : without > 1
+          ? `Holds ${fmt(last.rps)} req/s within the objectives; the ${without} steps above it have no result.`
+          : `Holds ${fmt(last.rps)} req/s within the objectives with no sign of saturation. Try a higher range to find the limit.`;
   } else {
     verdict = `Holds ${knee.rps != null ? `about ${fmt(knee.rps)}` : fmt(last.rps)} req/s within the objectives`;
     if (saturation) {

@@ -105,6 +105,8 @@ final class SweepCases {
 		add(cases, "two steps at one load", DEFAULTS, List.of(offered(row(400, 388.0, 92.0, 1.0), 389.0),
 				at(offered(row(400, 474.0, 230.0, 0.9476), 502.0), API)));
 		add(cases, "no completed step", P95, List.of(row(100, null, null, 1.0)));
+		add(cases, "a step above the heaviest without a result", P95,
+				List.of(row(100, 100.0, 50.0, 1.0), row(200, 200.0, 60.0, 1.0), row(300, null, null, 1.0)));
 	}
 
 	// a case, and the engine's reading of it

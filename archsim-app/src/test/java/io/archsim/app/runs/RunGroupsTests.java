@@ -89,7 +89,7 @@ class RunGroupsTests extends RunTestSupport {
 	}
 
 	@Test
-	void get_groupWithARunQueued_isRunningAndSummarizesTheFinishedRun() {
+	void get_groupWithARunQueued_isRunningAndSummarizesTheFinishedRunWithoutAVerdict() {
 		prepares(42, null, true);
 		String first = started(start(project("team", "editor"), "{\"seeds\": 2}")).path("id").asString();
 		finish(first, 100.0);
@@ -98,9 +98,9 @@ class RunGroupsTests extends RunTestSupport {
 
 		assertThat(group.path("status").asString()).isEqualTo("running");
 		assertThat(group.path("summary").path("runs").asInt()).isEqualTo(2);
-		assertThat(group.path("summary").path("verdict").asString()).isEqualTo("holds");
+		assertThat(group.path("summary").path("verdict").isNull()).isTrue();
 		assertThat(group.path("summary").path("text").asString())
-			.isEqualTo("Meets the objectives in 1 of 1 runs · p95 100 ms · seeds 42–43");
+			.isEqualTo("Meets the objectives in 1 of 1 runs · 1 of 2 runs finished · p95 100 ms · seeds 42–43");
 	}
 
 	@Test
@@ -115,7 +115,7 @@ class RunGroupsTests extends RunTestSupport {
 			.path("summary");
 
 		assertThat(summary.path("objectives").asInt()).isEqualTo(1);
-		assertThat(summary.path("verdict").asString()).isEqualTo("holds");
+		assertThat(summary.at("/perRun/0/pass").asBoolean()).isTrue();
 	}
 
 	@Test

@@ -38,6 +38,36 @@ class SeedSummaryTests {
 	}
 
 	@Test
+	void of_runsThatMeetTheObjectivesBesideOneThatDidNotFinish_giveNoVerdict() {
+		SeedSummary summary = SeedSummary.of(List.of(run(42, 98.0), run(43, 131.0), new SeedRun(44, null)), P95);
+
+		assertThat(summary.verdict()).isNull();
+		assertThat(summary.text()).isEqualTo("Meets the objectives in 2 of 2 runs · 2 of 3 runs finished"
+				+ " · p95 98–131 ms (median 115) · seeds 42–44");
+	}
+
+	@Test
+	void of_runsThatMissTheObjectivesBesideOneThatDidNotFinish_giveNoVerdict() {
+		SeedSummary summary = SeedSummary.of(List.of(run(42, 398.0), new SeedRun(43, null)), P95);
+
+		assertThat(summary.verdict()).isNull();
+	}
+
+	@Test
+	void of_runsThatDisagreeBesideOneThatDidNotFinish_areBorderline() {
+		SeedSummary summary = SeedSummary.of(List.of(run(42, 98.0), run(43, 412.0), new SeedRun(44, null)), P95);
+
+		assertThat(summary.verdict()).isEqualTo(SeedVerdict.BORDERLINE);
+	}
+
+	@Test
+	void of_noRunFinished_saysHowManyDidNot() {
+		SeedSummary summary = SeedSummary.of(List.of(new SeedRun(42, null), new SeedRun(43, null)), P95);
+
+		assertThat(summary.text()).isEqualTo("0 of 2 runs finished · seeds 42–43");
+	}
+
+	@Test
 	void of_aRunWithoutFigures_countsTowardsTheRunsNotTheFinished() {
 		SeedSummary summary = SeedSummary.of(List.of(run(42, 98.0), new SeedRun(43, null)), P95);
 

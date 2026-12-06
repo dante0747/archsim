@@ -16,6 +16,7 @@ import io.archsim.engine.parity.EstimateDepartures;
 import io.archsim.engine.parity.KafkaSizingDepartures;
 import io.archsim.engine.parity.KneeDepartures;
 import io.archsim.engine.parity.StationarityDepartures;
+import io.archsim.engine.parity.UnfinishedSeedDepartures;
 import io.archsim.parity.GoldenEntry;
 import io.archsim.parity.JsonDiff;
 import io.archsim.parity.Parity;
@@ -189,8 +190,9 @@ public final class GoldenDepartures {
 	 * Java's estimate of a database that flushes its commits or of a cache departs
 	 * ({@link EstimateDepartures}), its caches ({@link CacheDepartures}), its Kafka
 	 * brokers' sizes ({@link KafkaSizingDepartures}), its sweeps' knees
-	 * ({@link KneeDepartures}) and its judgements of a quick check's sample
-	 * ({@link StationarityDepartures}).
+	 * ({@link KneeDepartures}), its judgements of a quick check's sample
+	 * ({@link StationarityDepartures}) and its summaries of seeds that had not all
+	 * finished ({@link UnfinishedSeedDepartures}).
 	 * @param call the Java counterpart of an entry's function
 	 * @return the counterpart, its output read so when the entry returned
 	 */
@@ -205,7 +207,8 @@ public final class GoldenDepartures {
 	private static JsonNode asRecorded(JsonNode output, JsonNode expected) {
 		JsonNode departed = EstimateDepartures.asRecorded(output, expected);
 		JsonNode sized = KafkaSizingDepartures.asRecorded(CacheDepartures.asRecorded(departed, expected), expected);
-		return StationarityDepartures.asRecorded(KneeDepartures.asRecorded(sized, expected), expected);
+		JsonNode judged = StationarityDepartures.asRecorded(KneeDepartures.asRecorded(sized, expected), expected);
+		return UnfinishedSeedDepartures.asRecorded(judged, expected);
 	}
 
 	/**
