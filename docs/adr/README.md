@@ -180,3 +180,4 @@ what the repository shows.
 | [0133](0133-report-how-much-of-each-parts-cpu-work-waits-for-a-core-when-a-run-asks.md) | Report how much of each part's CPU work waits for a core, when a run asks | Proposed | 2026-12-04 |
 | [0134](0134-judge-a-quick-checks-queues-by-the-series-parts-write-and-the-wait-they-add.md) | Judge a quick check's queues by the series parts write, and by the wait they add | Proposed | 2026-12-06 |
 | [0135](0135-count-a-delivery-whose-visibility-timeout-runs-out-and-keep-one-copy.md) | Count a delivery whose visibility timeout runs out, and keep one copy of the message | Proposed | 2026-12-06 |
+| [0137](0137-judge-a-sweeps-steps-by-the-objectives-a-runs-verdict-judges.md) | Judge a sweep's steps by the objectives a run's verdict judges | Proposed | 2026-12-06 |

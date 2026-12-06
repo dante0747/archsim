@@ -25,21 +25,46 @@ export interface SloResult {
   total: number;
 }
 
+/** The figures a run, or a sweep's step, is judged by; a design with a queue's last three, absent without one. */
+export interface SloFigures {
+  p95: number | null;
+  p99: number | null;
+  successRate: number | null;
+  throughput: number | null;
+  lostMessages?: number | null;
+  availability?: number | null;
+  messageAgeP95?: number | null;
+}
+
+/** Each objective set, checked against a run's report. */
 export function sloChecks(obj: Objectives, report: Pick<Report, "summary">): SloCheck[] {
   const s = report.summary;
+  return checksOf(obj, {
+    p95: s.latencyMs.p95,
+    p99: s.latencyMs.p99,
+    successRate: s.successRate,
+    throughput: s.throughputRps,
+    lostMessages: s.lostMessages,
+    availability: s.availability,
+    messageAgeP95: s.messageAgeP95Ms,
+  });
+}
+
+/** Each objective set, checked against the figures: the one rule a run's verdict and a sweep's steps share (ADR-0137). */
+export function checksOf(obj: Objectives, f: SloFigures): SloCheck[] {
   const checks: SloCheck[] = [];
   const add = (key: SloKey, label: string, target: number | null | undefined, actual: number | null, better: "lower" | "higher") => {
     if (target == null) return;
     const pass = actual == null ? null : better === "lower" ? actual <= target : actual >= target;
     checks.push({ key, label, target, actual, pass, better });
   };
-  add("p95", "Latency p95", obj.latencyP95Ms, s.latencyMs.p95, "lower");
-  add("p99", "Latency p99", obj.latencyP99Ms, s.latencyMs.p99, "lower");
+  add("p95", "Latency p95", obj.latencyP95Ms, f.p95, "lower");
+  add("p99", "Latency p99", obj.latencyP99Ms, f.p99, "lower");
   // a design with queues counts a lost message as a failed request (report 1.19+, ADR-0084)
-  add("availability", "Availability", obj.availability, s.availability ?? s.successRate, "higher");
-  add("throughput", "Throughput", obj.minThroughputRps, s.throughputRps, "higher");
+  add("availability", "Availability", obj.availability, f.availability ?? f.successRate, "higher");
+  add("throughput", "Throughput", obj.minThroughputRps, f.throughput, "higher");
   // a message's age judges only a run whose design has a queue, which reports its lost messages
-  if (s.lostMessages != null) add("messageAge", "Message age p95", obj.messageAgeP95Ms, s.messageAgeP95Ms ?? null, "lower");
+  if (f.lostMessages != null) add("messageAge", "Message age p95", obj.messageAgeP95Ms, f.messageAgeP95 ?? null, "lower");
   return checks;
 }
 

@@ -90,7 +90,7 @@ class OneKneeTests {
 		JsonNode p95 = step.path("p95");
 		JsonNode success = step.path("successRate");
 		return new SweepRow(rps, rps, 0.0, null, p95.isNumber() ? p95.doubleValue() : null, null, null,
-				success.isNumber() ? success.doubleValue() : null, null, "measured");
+				success.isNumber() ? success.doubleValue() : null, null, null, null, null, "measured");
 	}
 
 }

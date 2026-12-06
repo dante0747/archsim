@@ -209,6 +209,96 @@
     }
   },
   {
+    "name": "a missed step without a success rate",
+    "objectives": {
+      "latencyP95Ms": null,
+      "latencyP99Ms": null,
+      "availability": 0.99,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 50.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 0.0,
+        "throughput": 0.0,
+        "p95": null,
+        "p99": null,
+        "successRate": null,
+        "bottleneck": null
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 101.0,
+        "bound": "interpolated",
+        "met": 100.0,
+        "missed": 200.0
+      },
+      "saturation": {
+        "rps": 100.0,
+        "step": 200.0,
+        "reason": "throughput"
+      },
+      "maxWithinSlo": 100.0,
+      "saturatedAt": null,
+      "verdict": "Holds about 101 req/s within the objectives; saturates at about 100 req/s."
+    }
+  },
+  {
+    "name": "a missed step without a success rate under an availability of 0",
+    "objectives": {
+      "latencyP95Ms": null,
+      "latencyP99Ms": null,
+      "availability": 0.0,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 50.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 0.0,
+        "throughput": 0.0,
+        "p95": null,
+        "p99": null,
+        "successRate": null,
+        "bottleneck": null
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 100.0,
+        "bound": "interpolated",
+        "met": 100.0,
+        "missed": 200.0
+      },
+      "saturation": {
+        "rps": 100.0,
+        "step": 200.0,
+        "reason": "throughput"
+      },
+      "maxWithinSlo": 100.0,
+      "saturatedAt": null,
+      "verdict": "Holds about 100 req/s within the objectives; saturates at about 100 req/s."
+    }
+  },
+  {
     "name": "a knee below the sweep",
     "objectives": {
       "latencyP95Ms": 100.0,
@@ -338,6 +428,191 @@
       "maxWithinSlo": 100.0,
       "saturatedAt": null,
       "verdict": "Holds about 150 req/s within the objectives."
+    }
+  },
+  {
+    "name": "a knee where the availability counting lost messages crosses its objective",
+    "objectives": {
+      "latencyP95Ms": null,
+      "latencyP99Ms": null,
+      "availability": 0.99,
+      "minThroughputRps": null
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 50.0,
+        "successRate": 1.0,
+        "bottleneck": null,
+        "lostMessages": 0,
+        "availability": 1.0,
+        "messageAgeP95": 500.0
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 200.0,
+        "p95": 60.0,
+        "p99": 60.0,
+        "successRate": 1.0,
+        "bottleneck": null,
+        "lostMessages": 10,
+        "availability": 0.95,
+        "messageAgeP95": 500.0
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 120.0,
+        "bound": "interpolated",
+        "met": 100.0,
+        "missed": 200.0
+      },
+      "saturation": null,
+      "maxWithinSlo": 100.0,
+      "saturatedAt": null,
+      "verdict": "Holds about 120 req/s within the objectives."
+    }
+  },
+  {
+    "name": "a knee where the message age crosses its objective",
+    "objectives": {
+      "latencyP95Ms": null,
+      "latencyP99Ms": null,
+      "availability": null,
+      "minThroughputRps": null,
+      "messageAgeP95Ms": 1000.0
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 50.0,
+        "successRate": 1.0,
+        "bottleneck": null,
+        "lostMessages": 0,
+        "availability": 1.0,
+        "messageAgeP95": 500.0
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 200.0,
+        "p95": 60.0,
+        "p99": 60.0,
+        "successRate": 1.0,
+        "bottleneck": null,
+        "lostMessages": 0,
+        "availability": 1.0,
+        "messageAgeP95": 1500.0
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 150.0,
+        "bound": "interpolated",
+        "met": 100.0,
+        "missed": 200.0
+      },
+      "saturation": null,
+      "maxWithinSlo": 100.0,
+      "saturatedAt": null,
+      "verdict": "Holds about 150 req/s within the objectives."
+    }
+  },
+  {
+    "name": "a queue that processed no message",
+    "objectives": {
+      "latencyP95Ms": null,
+      "latencyP99Ms": null,
+      "availability": null,
+      "minThroughputRps": null,
+      "messageAgeP95Ms": 1000.0
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 50.0,
+        "successRate": 1.0,
+        "bottleneck": null,
+        "lostMessages": 0,
+        "availability": 1.0,
+        "messageAgeP95": 500.0
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 200.0,
+        "p95": 60.0,
+        "p99": 60.0,
+        "successRate": 1.0,
+        "bottleneck": null,
+        "lostMessages": 0,
+        "availability": 1.0,
+        "messageAgeP95": null
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": 100.0,
+        "bound": "interpolated",
+        "met": 100.0,
+        "missed": 200.0
+      },
+      "saturation": null,
+      "maxWithinSlo": 100.0,
+      "saturatedAt": null,
+      "verdict": "Holds about 100 req/s within the objectives."
+    }
+  },
+  {
+    "name": "a message age without a queue",
+    "objectives": {
+      "latencyP95Ms": null,
+      "latencyP99Ms": null,
+      "availability": null,
+      "minThroughputRps": null,
+      "messageAgeP95Ms": 1000.0
+    },
+    "rows": [
+      {
+        "rps": 100.0,
+        "offered": 100.0,
+        "throughput": 100.0,
+        "p95": 50.0,
+        "p99": 50.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      },
+      {
+        "rps": 200.0,
+        "offered": 200.0,
+        "throughput": 200.0,
+        "p95": 60.0,
+        "p99": 60.0,
+        "successRate": 1.0,
+        "bottleneck": null
+      }
+    ],
+    "expected": {
+      "knee": {
+        "rps": null,
+        "bound": "above",
+        "met": 200.0,
+        "missed": null
+      },
+      "saturation": null,
+      "maxWithinSlo": 200.0,
+      "saturatedAt": null,
+      "verdict": "Holds 200 req/s within the objectives with no sign of saturation. Try a higher range to find the limit."
     }
   },
   {
