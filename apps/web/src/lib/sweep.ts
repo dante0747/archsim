@@ -10,7 +10,7 @@
  * this is held to (src/test/fixtures/sweep-cases.json).
  */
 import { fmtRps } from "./format";
-import { tooManyFailures } from "./slo";
+import { type SloCheck, checksOf, tooManyFailures } from "./slo";
 import type { ArchitectureDocument, Objectives, Override, Report, Scenario } from "./types";
 
 export const SWEEP_SCENARIO_PREFIX = "sweep-";
@@ -40,6 +40,12 @@ export interface SweepRow {
   p95WithFailures: number | null;
   successRate: number | null;
   errorRate: number | null;
+  /** A design with a queue's lost messages (ADR-0084); absent without a queue. */
+  lostMessages?: number | null;
+  /** The share of requests that succeeded and lost no message; absent without a queue. */
+  availability?: number | null;
+  /** p95 age of a message when processed, at the slowest queue (ms); null when a queue processed none. */
+  messageAgeP95?: number | null;
   /** Label of the primary bottleneck reported for the step, if any. */
   bottleneck: string | null;
 }
@@ -178,17 +184,18 @@ export function sweepRow(rps: number, report: Report | null, runId: string | nul
     p95WithFailures: s.latencyWithFailuresMs?.p95 ?? null,
     successRate: s.successRate,
     errorRate,
+    ...(s.lostMessages != null && { lostMessages: s.lostMessages, availability: s.availability ?? null, messageAgeP95: s.messageAgeP95Ms ?? null }),
     bottleneck: label,
   };
 }
 
-/** Does a step meet the objectives that make sense per step (latency and availability)? */
+// the checks a step is judged by: a run's verdict's, but its throughput, as the step's load is set (ADR-0137)
+const stepChecks = (row: SweepRow, obj: Objectives): SloCheck[] => checksOf(obj, row).filter((c) => c.key !== "throughput");
+
+/** Does a step meet the objectives a run's verdict judges, but its throughput? A figure the step lacks misses its objective. */
 export function rowMeetsSlo(row: SweepRow, obj: Objectives): boolean | null {
   if (row.throughput == null) return null;
-  if (obj.latencyP95Ms != null && (row.p95 == null || row.p95 > obj.latencyP95Ms)) return false;
-  if (obj.latencyP99Ms != null && (row.p99 == null || row.p99 > obj.latencyP99Ms)) return false;
-  if (obj.availability != null && (row.successRate == null || row.successRate < obj.availability)) return false;
-  return true;
+  return stepChecks(row, obj).every((c) => c.pass === true);
 }
 
 const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
@@ -206,15 +213,21 @@ function falling(met: SweepRow, missed: SweepRow, from: number | null, to: numbe
   return from == null || from <= to ? met.rps : between(met, missed, from - target, from - to);
 }
 
-// the lowest load at which an objective the missed step misses is crossed
-function crossing(met: SweepRow, missed: SweepRow, obj: Objectives): number {
-  const crossings: number[] = [];
-  const p95 = obj.latencyP95Ms;
-  if (p95 != null && (missed.p95 == null || missed.p95 > p95)) crossings.push(rising(met, missed, met.p95, missed.p95, p95));
-  const p99 = obj.latencyP99Ms;
-  if (p99 != null && (missed.p99 == null || missed.p99 > p99)) crossings.push(rising(met, missed, met.p99, missed.p99, p99));
-  const success = missed.successRate ?? 0;
-  if (obj.availability != null && success < obj.availability) crossings.push(falling(met, missed, met.successRate, success, obj.availability));
+// the share a step that lacks one is read as: no request served
+const NONE_SERVED = 0;
+
+// whether the missed step misses an objective, as its crossing reads it: a latency or an age it lacks always does
+const misses = (c: SloCheck): boolean => (c.actual != null ? c.pass === false : c.better === "lower" || NONE_SERVED < c.target);
+
+// the lowest load at which an objective the missed step misses is crossed, from the figure the step that met it had
+function lowestCrossing(met: SweepRow, missed: SweepRow, obj: Objectives): number {
+  const before = stepChecks(met, obj);
+  const crossings = stepChecks(missed, obj)
+    .filter(misses)
+    .map((c) => {
+      const from = before.find((b) => b.key === c.key)?.actual ?? null;
+      return c.better === "lower" ? rising(met, missed, from, c.actual, c.target) : falling(met, missed, from, c.actual ?? NONE_SERVED, c.target);
+    });
   return crossings.length > 0 ? Math.min(...crossings) : met.rps;
 }
 
@@ -227,7 +240,7 @@ function kneeOf(rows: SweepRow[], obj: Objectives): Knee {
       continue;
     }
     if (!last) return { rps: null, bound: "below", met: null, missed: r.rps };
-    return { rps: crossing(last, r, obj), bound: "interpolated", met: last.rps, missed: r.rps };
+    return { rps: lowestCrossing(last, r, obj), bound: "interpolated", met: last.rps, missed: r.rps };
   }
   return { rps: null, bound: "above", met: last ? last.rps : null, missed: null };
 }

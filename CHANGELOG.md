@@ -111,6 +111,10 @@ for when that version changes.
 
 ### Fixed
 
+- **A sweep judges a design with a queue by its lost messages and its messages' age (engine 1.6.7,
+  [ADR-0137](docs/adr/0137-judge-a-sweeps-steps-by-the-objectives-a-runs-verdict-judges.md),
+  proposed).** The breaking point and the CI check's knee use the run verdict's objectives.
+
 - **A message whose visibility timeout runs out reappears without a duplicate, and that delivery
   counts (engine 1.6.6, [ADR-0135](docs/adr/0135-count-a-delivery-whose-visibility-timeout-runs-out-and-keep-one-copy.md),
   proposed).** Consumers that always outlive the timeout now dead-letter every message.

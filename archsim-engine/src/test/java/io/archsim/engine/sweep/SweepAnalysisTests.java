@@ -117,7 +117,7 @@ class SweepAnalysisTests {
 
 	private static SweepRow row(double rps, @Nullable Double throughput, @Nullable Double p95,
 			@Nullable String bottleneck) {
-		return new SweepRow(rps, rps, throughput, null, p95, null, p95, 1.0, bottleneck, "abc");
+		return new SweepRow(rps, rps, throughput, null, p95, null, p95, 1.0, null, null, null, bottleneck, "abc");
 	}
 
 }

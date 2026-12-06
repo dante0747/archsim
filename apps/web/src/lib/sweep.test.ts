@@ -115,6 +115,31 @@ describe("analyzeSweep", () => {
     expect(rowMeetsSlo(row(100, 100, 200, 0.95), obj)).toBe(false);
     expect(rowMeetsSlo(sweepRow(100, null), obj)).toBeNull();
   });
+
+  // a step of a design with a queue, every request succeeding (ADR-0137)
+  const queued = (availability: number, messageAgeP95: number | null): SweepRow => ({
+    ...row(100, 100, 50),
+    lostMessages: Math.round(100 * (1 - availability)),
+    availability,
+    messageAgeP95,
+  });
+
+  it("checks a step of a design with a queue against its availability, counting the messages lost", () => {
+    expect(rowMeetsSlo(queued(0.97, 200), { availability: 0.99 })).toBe(false);
+  });
+
+  it("checks a step of a design with a queue against its messages' age", () => {
+    expect(rowMeetsSlo(queued(1, 200), { messageAgeP95Ms: 1000 })).toBe(true);
+    expect(rowMeetsSlo(queued(1, 2500), { messageAgeP95Ms: 1000 })).toBe(false);
+  });
+
+  it("misses the message age at a step whose queue processed no message", () => {
+    expect(rowMeetsSlo(queued(1, null), { messageAgeP95Ms: 1000 })).toBe(false);
+  });
+
+  it("does not judge a message age without a queue", () => {
+    expect(rowMeetsSlo(row(100, 100, 50), { messageAgeP95Ms: 1000 })).toBe(true);
+  });
 });
 
 describe("sweepRow", () => {
@@ -136,6 +161,15 @@ describe("sweepRow", () => {
       nodes: [],
     } as unknown as Report;
     expect(sweepRow(500, report).p95WithFailures).toBe(2000);
+  });
+
+  it("reads a design with a queue's lost messages, availability and message age", () => {
+    const report = {
+      summary: { offeredRps: 100, throughputRps: 100, successRate: 1, latencyMs: { p50: 4, p95: 9, p99: 12 }, lostMessages: 30, availability: 0.97, messageAgeP95Ms: 2500 },
+      findings: [],
+      nodes: [],
+    } as unknown as Report;
+    expect(sweepRow(100, report)).toMatchObject({ lostMessages: 30, availability: 0.97, messageAgeP95: 2500 });
   });
 });
 
@@ -191,7 +225,19 @@ describe("kneeLabel", () => {
 interface SweepCase {
   name: string;
   objectives: Objectives;
-  rows: { rps: number; offered: number | null; throughput: number | null; p95: number | null; p99: number | null; successRate: number | null; bottleneck: string | null }[];
+  rows: {
+    rps: number;
+    offered: number | null;
+    throughput: number | null;
+    p95: number | null;
+    p99: number | null;
+    successRate: number | null;
+    /** A design with a queue's figures (ADR-0137); absent without one. */
+    lostMessages?: number;
+    availability?: number;
+    messageAgeP95?: number | null;
+    bottleneck: string | null;
+  }[];
   expected: {
     knee: { rps: number | null; bound: string; met: number | null; missed: number | null } | null;
     saturation: { rps: number; step: number; reason: string } | null;
