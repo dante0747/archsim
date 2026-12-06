@@ -33,123 +33,71 @@ flowchart LR
 
 ## Layers
 
-### CLI (`archsim-cli`, Java)
+### CLI (`archsim-cli`)
 
-The `archsim` command ([`archsim-cli/README.md`](../archsim-cli/README.md)) on the Java engine,
-without the API or a database: `validate`, `run`, `analyze`, `compare`, `calibrate`, `import`,
-`export`, `check` (the CI check, which the `archsim-check` action runs from an image the job
-builds; see [`ci.md`](ci.md)), `catalog` and `schema`. It replaced the Python engine's CLI with
-the same flags, lines and exit codes
-([ADR-0055](adr/0055-the-java-clis-output-contract.md)). The benchmark harness,
-`archsim-benchmarks`, calls the engine in process instead
-([ADR-0068](adr/0068-port-the-harness-to-a-module-that-calls-the-engine-in-process.md)).
+The `archsim` command ([`archsim-cli/README.md`](../archsim-cli/README.md)) runs the engine without
+the API or a database: `validate`, `run`, `analyze`, `compare`, `calibrate`, `import`, `export`,
+`check`, `catalog` and `schema`. `check` is the CI check behind the `archsim-check` GitHub Action
+([`ci.md`](ci.md)). Its output lines and exit codes are a contract that scripts rely on
+([ADR-0055](adr/0055-the-java-clis-output-contract.md)).
 
-### MCP server (`archsim-mcp`, Java)
+### MCP server (`archsim-mcp`)
 
 A stdio [MCP](https://modelcontextprotocol.io) server on the official MCP Java SDK
-([`archsim-mcp/README.md`](../archsim-mcp/README.md)) that calls the Java engine directly: tools
-to list, validate, analyze, simulate, compare, sweep, export, import and calibrate, plus
-resources for the templates, the JSON Schema and the simulation model. It replaced the Python
-server (`packages/mcp`, deleted at the end of the Java port's stage 5) tool for tool, with the
-same schemas and values ([ADR-0058](adr/0058-serve-mcp-with-the-official-mcp-java-sdk.md)). See
-[`agents.md`](agents.md).
+([`archsim-mcp/README.md`](../archsim-mcp/README.md)). It calls the engine directly: tools to list,
+validate, analyze, simulate, compare, sweep, export, import and calibrate, and resources for the
+templates, the JSON Schema and the simulation model. See [`agents.md`](agents.md).
 
-### API (`archsim-app`, Java)
+### API (`archsim-app`)
 
 A Spring Boot application ([`archsim-app/README.md`](../archsim-app/README.md)). It stores
 projects, runs, workspaces, reviews and share links in PostgreSQL, with SQL written by hand
-(`JdbcClient`) and a schema Flyway owns; it reads and checks documents with `archsim-model`,
-and analyzes, prepares, compares, exports, imports and calibrates them with `archsim-engine`;
-it signs people in and enforces roles, CSRF, rate limits and the outbound policy, under which it
-calls the Prometheus servers calibrations name. Runs are only queued: the workers simulate them.
-All endpoints live under `/api/v1`; see [`api.md`](api.md).
-OpenAPI is served at `/api/v1/openapi.json` and interactive docs at `/api/v1/docs`. It replaced
-the Python (FastAPI) API endpoint for endpoint, with the same JSON, cookies and tables
-([the Java port](proposals/java-25-port.md)).
+(`JdbcClient`) and a schema Flyway owns. It reads documents with `archsim-model` and analyzes,
+compares, exports, imports and calibrates them with `archsim-engine`, in its own process. It also
+handles sign-in, roles, CSRF, rate limits and the outbound policy for the Prometheus servers a
+calibration names.
 
-### Engine in Java (`archsim-engine`)
+The API only queues runs; the workers simulate them. The one simulation the API runs itself is a
+calibration's replay, on a pool of replay threads
+([ADR-0054](adr/0054-replay-calibrations-on-a-pool-of-platform-threads.md)). Every endpoint is
+under `/api/v1` ([`api.md`](api.md)), with OpenAPI at `/api/v1/openapi.json` and interactive docs
+at `/api/v1/docs`.
 
-A plain Java library over `archsim-model`, with no framework: the engine's deterministic parts,
-what ArchSim works out from a design without simulating it and from a run's report
-([`archsim-engine/README.md`](../archsim-engine/README.md)). Sizing, cost and pricing, the instant
-estimate, the design review and findings, confidence, comparisons and seed summaries, exports,
-importers, calibration and the assumptions page are ported from the frozen engine and checked
-against its [golden files](../parity/README.md), with their departures listed in the README. The
-API calls it directly, in the API's process, and since stage 4 simulates on it too: a
-calibration's replay runs on its `Simulator` through `ReplaySimulator.of`, on the API's pool of
-replay threads ([ADR-0054](adr/0054-replay-calibrations-on-a-pool-of-platform-threads.md)), and
-the worker role simulates the runs it claims
-([ADR-0053](adr/0053-simulate-runs-in-the-java-apps-worker-role.md)). It is engine 1.6.4: 1.0.0
-replays the frozen engine 0.16.0's runs figure for figure
-([java-parity.md](validation/java-parity.md)), 1.1.0 changes only how the cost counts
-autoscaled parts and prices the peak
-([ADR-0074](adr/0074-bill-the-peak-for-the-hours-a-month-it-lasts.md)), 1.1.1 measures a
-run's per-request rates at the base load in the buckets nearest it when none is at it, and 1.2.0
-prices a third-party API without a price at its preset's price or leaves it out of the month
-([ADR-0081](adr/0081-price-an-unset-api-at-its-preset-or-leave-it-out-of-the-month.md)), 1.2.1
-counts a cache's refused lookups in its hit ratio
-([ADR-0082](adr/0082-count-a-caches-refused-lookups-in-its-hit-ratio.md)), 1.3.0 reports a
-database's busiest instance's CPU and sets its CPU ceiling where that instance fills
-([ADR-0083](adr/0083-name-each-utilisation-and-compare-like-with-like.md)), and 1.4.0 counts a
-design's lost messages against its availability and judges how old its messages are when
-processed ([ADR-0084](adr/0084-judge-asynchronous-designs-by-their-messages-too.md)), 1.5.0
-sizes a Kafka broker from what ArchSim's Kafka experiment measured and reports a queue's idle
-consumers ([ADR-0085](adr/0085-size-a-kafka-broker-as-measured-and-name-idle-consumers.md)),
-1.5.1 counts the log flush a database's write waits for as a wait in the instant estimate, not
-as work on its cores
-([ADR-0089](adr/0089-count-a-commits-log-flush-as-a-wait-in-the-instant-estimate.md)), 1.5.2
-spreads a cache's commands over every shard's cores in that estimate and counts a read-through
-cache's fills in its slots and CPU
-([ADR-0092](adr/0092-spread-a-caches-commands-over-its-shards-and-count-its-fills.md)), 1.6.0
-counts the vCPUs of a service, database or cache as hyperthread pairs at 0.6 from schema 1.11
-unless the part, the design, its instance family or its platform says they are whole cores
-([ADR-0091](adr/0091-count-a-vcpu-as-a-hyperthread-unless-the-design-or-its-instance-family-says-otherwise.md)),
-1.6.1 places evenly spaced arrivals where the offered rate has added up to one more request,
-1.6.2 counts a queue's deliveries alone in its holding time, so its capacity follows from how long
-a message holds a consumer
-([ADR-0117](adr/0117-count-a-queues-holding-time-from-its-consumers-alone.md)), 1.6.3 bills the
-calls a queue carries for the messages it accepts, at what a message cost over the whole run
-([ADR-0118](adr/0118-bill-what-a-queue-carries-for-the-messages-it-accepts.md)), and 1.6.4
-reports one knee, the highest load that meets the objectives, interpolated between a sweep's
-steps, and its saturation at the throughput it plateaus at
-([ADR-0119](adr/0119-one-knee-the-highest-load-that-meets-the-objectives.md)).
+### Engine (`archsim-engine`)
 
-That frozen engine was the Python package `archsim_engine` (`packages/engine`, on SimPy and
-Pydantic), frozen at 0.16.0 for the port
-([ADR-0017](adr/0017-freeze-python-engine-during-port.md)). Until stage 5 it served the CLI, the
-MCP server and the benchmark harness; at stage 5's exit it was deleted, and the tag
-`engine-0.16.0` keeps it. What it recorded stays as the Java tests' data, not recorded again:
-the golden files, the simulation baselines and the recorded cases
-([parity/README.md](../parity/README.md)).
+A plain Java library over `archsim-model`, with no framework
+([`archsim-engine/README.md`](../archsim-engine/README.md)). It holds two kinds of code:
+
+- what ArchSim works out without simulating: sizing, cost and pricing, the instant estimate, the
+  design review, confidence, comparisons, exports, importers and calibration;
+- the discrete-event simulator and the report it writes ([engine internals](engine-internals.md)).
+
+The current version is `EngineVersions.ENGINE`; the [changelog](../CHANGELOG.md) says what each
+version changed. Its tests hold it to the runs and files the Python engine 0.16.0 recorded before
+the Java port replaced it ([parity/README.md](../parity/README.md)), so a change to results shows
+up as a failing test.
 
 ### Workers (`archsim-app`'s `worker` role)
 
-`archsim-app worker` processes take the runs the API queues in PostgreSQL and simulate each with
-the Java simulator, on a thread of their own
-([ADR-0053](adr/0053-simulate-runs-in-the-java-apps-worker-role.md)): the run lifecycle below
-says how. Run as many as needed, on any host that reaches the database, each with a heap for the
-runs it takes at once ([archsim-app's README](../archsim-app/README.md#the-workers-heap)). Until
-stage 4 the Python workers (`archsim-api worker`) did this, and a Python engine service simulated
-a calibration's replay for the API
-([ADR-0036](adr/0036-python-engine-service-for-synchronous-calls.md),
-[ADR-0045](adr/0045-replay-calibrations-through-an-interim-simulate.md)); both are deleted.
+`archsim-app worker` processes take the runs the API queues in PostgreSQL and simulate each on a
+thread of their own ([ADR-0053](adr/0053-simulate-runs-in-the-java-apps-worker-role.md)). Run as
+many as you need, on any host that reaches the database, each with a heap sized for the runs it
+takes at once ([archsim-app's README](../archsim-app/README.md#the-workers-heap)). The
+[run lifecycle](#run-lifecycle) below says how.
 
 ### Web app (`apps/web`)
 
-A Next.js App Router application. The browser only talks to its own origin (`/api/v1/*`);
-a route handler forwards those requests to the API at `ARCHSIM_API_URL`
-(default `http://127.0.0.1:8000`). The editor keeps the working document in a Zustand store,
-renders it with React Flow, and builds the technology library, the inspector forms and the
-technology presets from the component catalog returned by `GET /api/v1/components`. Domain
-rules live in the engine, not the web app (in the API, its Java port, held to the frozen engine's
-golden files): auto sizes, cost estimates and the design review come from
-`POST /api/v1/analyze` (called with live validation) and from each run's report, so the CLI, the
-API and the web app give the same answers; the docker-compose / Kubernetes / Mermaid exports
-come from `POST /api/v1/export`. SLO evaluation, replay events and load sweep
-analysis still have TypeScript modules in `apps/web/src/lib/` (the engine has its own, `slo`
-and `sweep`, for the CLI and the MCP server; moving the web app onto them is open)
-with unit tests (web tests use engine fixtures written by
-`./gradlew :archsim-engine:generate`); the simulation itself only ever runs in the engine.
+A Next.js App Router application ([`apps/web/README.md`](../apps/web/README.md)). The browser
+talks only to its own origin (`/api/v1/*`); a route handler forwards those requests to the API at
+`ARCHSIM_API_URL` (default `http://127.0.0.1:8000`). The editor keeps the working document in a
+Zustand store and renders it with React Flow. The technology library, the inspector forms and the
+presets are built from the component catalog, `GET /api/v1/components`.
+
+Domain rules live in the engine, not the web app, so the CLI, the API and the web app give the same
+answers. Auto sizes, cost estimates and the design review come from `POST /api/v1/analyze` and from
+each run's report; exports come from `POST /api/v1/export`. Objective checks, replay events and
+load-sweep analysis still have TypeScript copies in `apps/web/src/lib/`; moving the web app onto
+the engine's `slo` and `sweep` is open. Simulations only ever run in the engine.
 
 ## The document: four separate concerns
 
@@ -224,35 +172,32 @@ sequenceDiagram
   chunks. The worker writes it to the database at most once per second; the API reads it from
   there, so any instance can answer.
 - **Queue** (`archsim-app`'s `worker` package): the run row is the job. A worker claims as many
-  queued runs as it has free slots: every other workspace's before a sandbox's, then oldest first
-  and every workspace's oldest before any workspace's second, one claim at a time under a
-  PostgreSQL advisory lock, each workspace kept under its cap of runs at once, and leases them; it
-  renews the leases every heartbeat. A run already started is never stopped for another. Progress
-  and the outcome are written only while the worker still holds the lease, so a worker that lost
-  a run cannot overwrite the one that took it over.
-- **Workers** (`archsim-app worker`), as many as needed, on any host that reaches the database;
-  the API simulates nothing but a calibration's replay. Each run simulates on a platform thread
-  of its worker's, never a virtual one, and a claim waits for a slot to free, a run to be
-  requeued, or a second. The runs share their worker's heap, sized for them, and the worker runs
-  with `-XX:+ExitOnOutOfMemoryError`: a run that exhausts the heap stops the worker, whose runs
-  the reaper then settles as below (compose starts it again).
-- **Cancellation:** a queued run is cancelled immediately, by any instance. A running one gets
-  `cancel_requested_at`; its worker sees it at the next heartbeat (2 s) and asks the run to
-  stop, which it does at its next check (every 4,096 events and after each chunk). A run still
-  going `ARCHSIM_CANCEL_GRACE_SECONDS` (10 s) later is written `cancelled`; its thread is asked
-  to stop until it does.
-- **Limits:** `ARCHSIM_MAX_CONCURRENT_RUNS` runs per worker (default: CPU count - 1); per-run
-  budgets of events (100 for each request the run's limit allows, at least a million: 200 million
-  at `ARCHSIM_MAX_REQUESTS`' default, 20 million for a sandbox's 200,000) and of 200,000 calls in
-  flight, and a wall-clock limit `ARCHSIM_MAX_WALL_SECONDS`, all checked by the simulator every
-  4,096 events and after each chunk (ADR-0120), and a hard deadline 30 s later at which the
-  worker writes the run `failed`; a run's slot stays held until its thread ends.
-- **Workers that stop:** a worker that is stopped (SIGTERM, Ctrl+C) claims no more and gives its
-  runs back to the queue without counting the attempt, keeping their leases while they stop
-  (15 s at most). One that dies stops renewing its leases; every worker reaps expired leases
-  every 10 s (and at start-up): requeued after a first attempt, `failed` with "The simulation
-  worker stopped unexpectedly…" after a second, `cancelled` if a cancel was requested. Workers
-  silent for an hour leave `job_workers`.
+  queued runs as it has free slots, one claim at a time under a PostgreSQL advisory lock. The
+  order: other workspaces' runs before a sandbox's, then each workspace's oldest run before any
+  workspace's second, then oldest first. No workspace goes over its cap of runs at once. A run
+  already started is never stopped for another.
+- **Leases.** A claimed run is leased for 30 s and the lease is renewed every heartbeat (2 s).
+  Progress and the outcome are written only while the worker holds the lease, so a worker that
+  lost a run cannot overwrite the one that took it over.
+- **Threads and heap.** Each run simulates on a platform thread of its worker, never a virtual
+  one. The runs share the worker's heap, and the worker runs with `-XX:+ExitOnOutOfMemoryError`:
+  a run that exhausts the heap stops the worker, and the reaper settles its runs as below.
+- **Cancellation.** A queued run is cancelled at once, by any API instance. A running one gets
+  `cancel_requested_at`; its worker sees it at the next heartbeat and asks the run to stop, which
+  it does at its next check (every 4,096 events and after each chunk). A run still going
+  `ARCHSIM_CANCEL_GRACE_SECONDS` (10 s) later is written `cancelled`.
+- **Limits.** `ARCHSIM_MAX_CONCURRENT_RUNS` runs per worker (default: cores less one). Each run
+  has a budget of events (100 per request its limit allows, at least a million), a budget of
+  200,000 calls in flight, and a wall-clock limit, `ARCHSIM_MAX_WALL_SECONDS`
+  ([ADR-0120](adr/0120-end-a-run-at-a-budget-of-events-and-calls-in-flight.md)). The simulator
+  checks them at the same points as a cancel. 30 s past the wall-clock limit the worker writes
+  the run `failed`; its slot stays taken until its thread ends.
+- **Workers that stop.** A worker stopped with SIGTERM or Ctrl+C claims no more runs and gives
+  its runs back to the queue without counting the attempt (15 s at most). A worker that dies
+  stops renewing its leases. Every worker reaps expired leases every 10 s and at start-up: a run
+  is requeued after its first attempt, `failed` after its second ("The simulation worker stopped
+  unexpectedly…"), and `cancelled` if a cancel was requested. Workers silent for an hour leave
+  `job_workers`.
 - **No orphans:** a run is a thread of its worker's process and ends with it.
 - **Reproduce:** `POST /runs/{id}/rerun` re-simulates the stored input with the same scenario
   and seed. Equal `resultDigest` values confirm reproducibility.
@@ -284,18 +229,16 @@ design with the last run that refers to it, whatever deletes the runs
 **`job_workers`** - one row per worker: host, process id, slots, runs in flight, status
 (`running` or `draining`) and its latest heartbeat.
 
-Flyway owns the schema: its `V1` reproduces revision 0008 of the Alembic migrations the schema
-started from ([ADR-0032](adr/0032-flyway-takes-over-from-alembic.md)). Stage 6 deleted those
-migrations; a database below their revision 0008 upgrades first from the tag `alembic-0008`
-([ADR-0063](adr/0063-retire-alembic-older-databases-upgrade-from-a-tag.md)). Documents are
-`JSONB`.
+Flyway owns the schema (`archsim-app/src/main/resources/db/migration/`). Documents are `JSONB`. A
+database still on an Alembic revision below 0008 must first upgrade from the tag `alembic-0008`
+([ADR-0063](adr/0063-retire-alembic-older-databases-upgrade-from-a-tag.md)).
 
 ## Determinism and provenance
 
 Every report carries `provenance`: engine, schema and report versions, seed, scenario id and
 name, the exact overrides applied, `inputDigest` (SHA-256 of the canonical resolved input) and
 `resultDigest` (SHA-256 of the canonical results). The same input, scenario, seed and engine
-version produce the same `resultDigest` on every platform with the Java simulator, which takes
-its transcendental functions from `StrictMath`; the frozen Python engine gave it on the same
-platform only ([ADR-0050](adr/0050-one-report-per-seed-with-pythons-digest-definitions.md)). See
+version produce the same `resultDigest` on every platform, because the simulator takes its
+transcendental functions from `StrictMath`
+([ADR-0050](adr/0050-one-report-per-seed-with-pythons-digest-definitions.md)). See
 [`simulation-model.md`](simulation-model.md#determinism).

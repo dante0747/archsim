@@ -9,7 +9,7 @@ decision-makers: Majid Abarghooei (owner)
 ## Context and Problem Statement
 
 CI runs only the jobs a change can affect: its `Changed parts` job works out which, and the
-others skip ([docs/ci.md](../ci.md#which-jobs-a-change-runs)). Nothing made a failing run stop
+others skip ([docs/development.md](../development.md#ci)). Nothing made a failing run stop
 anything. The ruleset on `main` blocks deletion and non-fast-forward pushes only, and two pushes
 to `main` landed while the Web job failed. Requiring the jobs themselves would not do: a required
 check counts a skipped job as passed, so a run whose `Changed parts` failed, skipping every job,

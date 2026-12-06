@@ -15,7 +15,9 @@ Write an ADR when a decision:
 - changes how ArchSim's accuracy is measured or judged.
 
 Routine choices that follow existing conventions (a library update, a new endpoint in an existing
-feature) don't need one.
+feature) don't need one. Neither does a new measurement, diagnostic or experiment step in the
+accuracy work: record it in the [accuracy programme](../accuracy-program.md), and write an ADR only
+when it changes how accuracy is judged.
 
 ## How to add one
 
@@ -25,7 +27,8 @@ feature) don't need one.
 4. Once the owner accepts it, set `status: accepted` and the date, and add a row to the index below.
 
 Accepted ADRs are not rewritten. Typos and broken links may be fixed. To change a decision, write
-a new ADR and mark the old one `superseded by ADR-NNNN`.
+a new ADR and, in the same change, mark the old one `superseded by ADR-NNNN` in its file and in the
+index. When the code an ADR governs is deleted, mark it superseded by the ADR that deleted it.
 
 ## Status lifecycle
 
@@ -56,7 +59,7 @@ what the repository shows.
 | [0012](0012-separate-model-and-engine-modules.md) | Separate the design model from the simulation engine | Accepted | 2026-11-02 |
 | [0013](0013-event-driven-simulation-kernel.md) | An event-driven simulation kernel | Accepted | 2026-11-02 |
 | [0014](0014-one-deployable-application-with-roles.md) | One deployable application, started as `api`, `worker` or `migrate` | Accepted | 2026-11-02 |
-| [0015](0015-benchmark-harness-stays-python-until-port-completes.md) | Keep the benchmark harness in Python until the port is complete | Accepted | 2026-11-02 |
+| [0015](0015-benchmark-harness-stays-python-until-port-completes.md) | Keep the benchmark harness in Python until the port is complete | Superseded by [0068](0068-port-the-harness-to-a-module-that-calls-the-engine-in-process.md) | 2026-11-02 |
 | [0016](0016-drop-sqlite-development-mode.md) | Drop the SQLite development mode | Accepted | 2026-11-02 |
 | [0017](0017-freeze-python-engine-during-port.md) | Freeze the Python engine during the port; run the held-out campaign before stage 4 | Accepted | 2026-11-02 |
 | [0018](0018-p95-within-a-factor-of-two.md) | Judge p95 within a factor of two either way | Accepted | 2026-11-02 |
@@ -77,7 +80,7 @@ what the repository shows.
 | [0033](0033-embedded-postgresql-for-tests.md) | Run the database tests on an embedded PostgreSQL, without Docker | Accepted | 2026-11-05 |
 | [0034](0034-keep-the-fastapi-http-contract-in-spring-mvc.md) | Keep the FastAPI API's HTTP contract in Spring MVC | Accepted | 2026-11-05 |
 | [0035](0035-read-the-python-apis-settings-unchanged.md) | Read the Python API's `ARCHSIM_*` settings unchanged | Accepted | 2026-11-05 |
-| [0036](0036-python-engine-service-for-synchronous-calls.md) | Run the engine's synchronous calls in a small internal Python service | Accepted | 2026-11-05 |
+| [0036](0036-python-engine-service-for-synchronous-calls.md) | Run the engine's synchronous calls in a small internal Python service | Superseded by [0053](0053-simulate-runs-in-the-java-apps-worker-role.md) | 2026-11-05 |
 | [0037](0037-sign-in-without-spring-security.md) | Sign people in with plain Spring MVC, not Spring Security | Superseded by [0065](0065-move-sign-in-to-spring-security-after-the-port.md) | 2026-11-05 |
 | [0038](0038-engine-computes-on-typed-records.md) | The engine computes on the model's records and typed configs, not on JSON trees | Accepted | 2026-11-05 |
 | [0039](0039-engine-reads-reports-as-partial-records.md) | The engine reads a run's report as records of the parts it reads | Accepted | 2026-11-05 |
@@ -86,7 +89,7 @@ what the repository shows.
 | [0042](0042-exports-read-settings-leniently-and-write-their-own-yaml.md) | Exports read settings leniently and write their own YAML | Accepted | 2026-11-06 |
 | [0043](0043-read-imported-yaml-with-snakeyaml-as-pyyaml-resolves-it.md) | Read imported YAML with SnakeYAML, resolved as PyYAML resolves it | Accepted | 2026-11-06 |
 | [0044](0044-read-terraform-json-with-jackson-as-python-json-reads-it.md) | Read Terraform JSON with Jackson, as Python's json reads it | Accepted | 2026-11-06 |
-| [0045](0045-replay-calibrations-through-an-interim-simulate.md) | Replay calibrations through an interim `/simulate` on the engine service | Accepted | 2026-11-07 |
+| [0045](0045-replay-calibrations-through-an-interim-simulate.md) | Replay calibrations through an interim `/simulate` on the engine service | Superseded by [0054](0054-replay-calibrations-on-a-pool-of-platform-threads.md) | 2026-11-07 |
 | [0046](0046-call-prometheus-with-apache-httpclient-5.md) | Call Prometheus with Apache HttpClient 5, pinned to the address it checks | Accepted | 2026-11-07 |
 | [0047](0047-draw-python-random-streams-in-java.md) | Draw the Python engine's random streams in Java | Accepted | 2026-11-08 |
 | [0048](0048-keep-simpys-order-of-events.md) | Keep SimPy's order of events in the Java kernel | Accepted | 2026-11-08 |

@@ -335,7 +335,8 @@ group with the page or pages that say so. A 1-vCPU type is not a pair of hyperth
 every family that sells one today is a whole-core family, so the model's tests fail when a
 snapshot sells a 1-vCPU type of a family that is not listed. Read the family's page then: add
 the family with the page if it says the family's vCPUs are cores; if it does not, narrow the
-test, and do not list the family. The engine does not read the list yet.
+test, and do not list the family. The engine reads the list to decide how a part's vCPUs count
+([ADR-0091](adr/0091-count-a-vcpu-as-a-hyperthread-unless-the-design-or-its-instance-family-says-otherwise.md)).
 
 After the merge, **new projects** pin the new snapshot (the API pins the newest AWS us-east-1
 snapshot the model ships). **Templates** keep the date they name, because a new snapshot can

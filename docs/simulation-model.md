@@ -11,8 +11,8 @@ keeps, its runs read as that engine's where it has changed on purpose since.
 > *model you drew* with the *assumptions you entered* (service times, hit ratios, latencies,
 > limits). Real systems have effects the model omits, and your assumptions may be wrong.
 > Without calibration against real telemetry, treat absolute numbers as illustrative and
-> focus on how scenarios differ from each other under the same assumptions. Calibration is
-> on the [roadmap](roadmap.md).
+> focus on how scenarios differ from each other under the same assumptions, or
+> [calibrate](calibration.md) the design from your telemetry.
 
 ## Clock, units and randomness
 

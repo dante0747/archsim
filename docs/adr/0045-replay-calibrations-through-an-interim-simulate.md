@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0054
 date: 2026-11-07
 decision-makers: Majid Abarghooei (owner)
 ---

@@ -9,7 +9,7 @@ decision-makers: Majid Abarghooei (owner)
 ## Context and Problem Statement
 
 CI runs only the jobs a change can affect: archsim-tools' `ChangedParts` matches each changed
-file against `Rules`, and the jobs no file needs skip ([docs/ci.md](../ci.md#which-jobs-a-change-runs)).
+file against `Rules`, and the jobs no file needs skip ([docs/development.md](../development.md#ci)).
 The rules were kept by hand, from what people remembered the tests read. The web app's tests read
 files in the repository outside the web app (the privacy page's facts in archsim-app's sources,
 `deploy/backup.sh` and `deploy/compose.yaml`, the API's and the hosted proxy's request body limits
@@ -105,4 +105,4 @@ failed for the fourteen files above before the rules changed, and passes with th
 - [ADR-0123](0123-make-the-repository-files-that-tests-read-their-inputs.md), the Java tests'
   lists.
 - [ADR-0078](0078-build-the-website-as-a-static-export-of-the-web-app.md), the website's job.
-- [docs/ci.md](../ci.md#which-jobs-a-change-runs), which jobs a change runs.
+- [docs/development.md](../development.md#ci), which jobs a change runs.

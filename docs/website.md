@@ -115,7 +115,7 @@ changelog and `NOTICE`), and on a push to main it also deploys it with GitHub's 
 by hand from the Actions tab on main rebuilds and deploys. CI's `Website (build, links, browsers)`
 job runs the same build and browser checks whenever a change touches what the site reads or
 deletes a file, and on every CI run started by hand, so a broken link fails before a change reaches
-main, not when main deploys ([ci.md](ci.md#which-jobs-a-change-runs)). The repository variable
+main, not when main deploys ([ci.md](development.md#ci)). The repository variable
 `ARCHSIM_SITE_DEMO_URL` points "Try ArchSim" at the hosted demo.
 
 The repository's settings, once: Pages' source is **GitHub Actions**, and its custom domain is

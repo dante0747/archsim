@@ -56,7 +56,7 @@ had to be replaced to keep the contract, and what was left was the OAuth code ex
   principal that is not an API token, for managing tokens and workspaces. It is checked before
   the body is read. The errors did not always come in FastAPI's order: signed out, a body that is
   not JSON is `401` where FastAPI answered `422`
-  ([archsim-app's README](../../archsim-app/README.md#differences-from-the-python-api)). Public
+  ([archsim-app's README](https://github.com/dante0747/archsim/blob/b0bb86f7/archsim-app/README.md#differences-from-the-python-api)). Public
   endpoints take no such parameter, so they need nothing.
 - **Secrets** are made with `SecureRandom` (256 bits) and stored as their SHA-256. CSRF tokens
   and the state cookie use HMAC-SHA256, under keys derived from the secret key one per purpose.

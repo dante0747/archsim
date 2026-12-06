@@ -24,6 +24,7 @@ Everything about using, running, trusting and changing ArchSim. New here? Start 
 | [Checking designs in CI](ci.md) | `archsim check` and the GitHub Action that comments on pull requests, run as a warning |
 | [AI agents](agents.md) | The MCP server for coding agents and the WebMCP tools in the browser |
 | [Performance](performance.md) | How fast the engine answers, and the sampled mode for long runs |
+| [Known limitations](../IMPLEMENTATION_STATUS.md) | What ArchSim does not model or has not checked yet |
 
 ## How accurate is it?
 
@@ -58,11 +59,14 @@ Everything about using, running, trusting and changing ArchSim. New here? Start 
 | --- | --- |
 | [Contributing guide](../CONTRIBUTING.md) | Setup, checks, pull requests, and working with AI assistants |
 | [Contributor License Agreement](../CLA.md) | What a contributor licenses, AI-assisted work included (a draft under legal review) |
-| [Developing ArchSim](development.md) | The repository layout and what the tests check |
+| [Developing ArchSim](development.md) | The layout, the tests, CI, and what to do when a parity test fails |
+| [Engine internals](engine-internals.md) | How a simulation runs in code, and how to add a figure to the report |
+| [Glossary](glossary.md) | The terms the code and the docs use |
+| [Releasing](releasing.md) | How a release is cut |
 | [Java conventions](java-conventions.md) | How the Java code is written, and what the build enforces |
 | [Adding a component type](extending-components.md) | A new technology, from the model to the engine |
 | [The website](website.md) | How [archsim.io](https://archsim.io) is built from this repository, and how to preview it |
-| [Roadmap](roadmap.md) | Directions the design leaves room for |
+| [Roadmap](roadmap.md) | Open directions, and the seams in the code they would build on |
 
 ## Records
 
@@ -71,8 +75,5 @@ How ArchSim got here, kept for reference:
 | Page | What it covers |
 | --- | --- |
 | [Changelog](../CHANGELOG.md) | What changed in each release |
-| [Implementation status](../IMPLEMENTATION_STATUS.md) | What is done, week by week |
-| [Implementation plan](plan.md) | The plan the first version was built against |
 | [The Java 25 port](proposals/java-25-port.md) | The plan that moved the engine, API, CLI and MCP server from Python to Java |
 | [Template review](templates-review.md) | The audit of the built-in templates |
-| [UI critique and design principles](ui-redesign.md) | The review behind the current interface |

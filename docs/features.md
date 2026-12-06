@@ -232,7 +232,7 @@ read-only copy of one run's results that anyone with the link can open. The endp
   project name ends in an ellipsis rather than crowd the bar. The replay timeline shows one
   arrangement lane per part, in its family colour. Dark by default, with a matching light theme:
   the sun/moon button at the top right picks one or follows the system; below 1536 px the ⋯ menu
-  switches between them instead ([ui-redesign.md](ui-redesign.md)).
+  switches between them instead ([UI rules](../apps/web/README.md#ui-rules)).
 - A templates gallery (`/templates`): each card draws the design with its technology logos and
   flowing traffic, says what you will see happen, its level and key numbers, with category
   filters, search and a featured template. Your saved projects are on their own page
@@ -263,12 +263,12 @@ behaviours listed above (row locks, write-ahead-log flushes, GC pauses, cold sta
 range locks, random failures (faults are scheduled), parallel fan-out calls, regions. The full list
 is in [simulation-model.md](simulation-model.md#what-is-not-modeled).
 
-**Not built yet:** Grafana integration and an HTTP transport for the MCP server are on the
-[roadmap](roadmap.md); AI agents can use the stdio MCP server and, in the browser, the WebMCP
-tools. A hosted stack and a full deploy guide are still to come: without
-`ARCHSIM_AUTH_MODE=oauth` there is no authentication, so keep it on your machine, and read
-[SECURITY.md](../SECURITY.md) before exposing a server. Progress is tracked in
-[IMPLEMENTATION_STATUS.md](../IMPLEMENTATION_STATUS.md).
+**Not built yet:** see the [roadmap](roadmap.md) and the
+[known limitations](../IMPLEMENTATION_STATUS.md#known-limitations).
+
+**No sign-in by default:** without `ARCHSIM_AUTH_MODE=oauth` anyone who reaches the server can use
+it. Keep it on your machine until you have read [Running ArchSim for a team](deployment.md) and
+[SECURITY.md](../SECURITY.md).
 
 The screenshots on this page were taken on 27 October 2026, before the current logo and some later
 interface changes.

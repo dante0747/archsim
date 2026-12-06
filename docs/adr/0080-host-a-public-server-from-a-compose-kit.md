@@ -200,5 +200,5 @@ trust boundaries, and neither way in leaves a certificate to renew.
 - [ADR-0076](0076-version-archsim-apart-from-its-engine.md) and
   [ADR-0077](0077-publish-release-images-to-ghcr-and-run-them-from-compose.md): the version and the
   images the kit runs.
-- [docs/deployment.md](../deployment.md#hosting-a-public-server), [docs/ci.md](../ci.md#release-images)
+- [docs/deployment.md](../deployment.md#hosting-a-public-server), [docs/releasing.md](../releasing.md)
   and [SECURITY.md](../../SECURITY.md).

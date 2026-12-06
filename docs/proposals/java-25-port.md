@@ -437,9 +437,11 @@ doesn't change.
   engine's tests replay the runs the frozen Python engine 0.16.0 recorded, figure for figure,
   and match its golden files ([`parity/README.md`](../../parity/README.md)).
 - **Departures, each listed:** the API's in
-  [archsim-app's README](../../archsim-app/README.md#differences-from-the-python-api), the
-  CLI's in [archsim-cli's README](../../archsim-cli/README.md), and the Unicode version (Java
-  25's 16.0 against Python 3.12's 15.0) in `IMPLEMENTATION_STATUS.md`'s known limitations.
+  [archsim-app's README](https://github.com/dante0747/archsim/blob/b0bb86f7/archsim-app/README.md#differences-from-the-python-api), the
+  CLI's in [archsim-cli's README](https://github.com/dante0747/archsim/blob/b0bb86f7/archsim-cli/README.md#departures),
+  and the Unicode version (Java 25's 16.0 against Python 3.12's 15.0) in
+  [`IMPLEMENTATION_STATUS.md`](https://github.com/dante0747/archsim/blob/b0bb86f7/IMPLEMENTATION_STATUS.md#known-limitations)'s
+  known limitations, as they stood when the docs were trimmed.
 - **Still Python:** none of ArchSim or its tooling since stage 7. `benchmarks/service-python` is
   one of the stacks the harness measures, not part of ArchSim: its service and that service's own
   test, run by hand. Three trial records under `benchmarks/results/trials/` keep the scripts the

@@ -70,7 +70,7 @@ unchanged and each rule is written once.
 
 Where the Python API had a bug, the Java API does not copy it. It also differed from FastAPI in
 24 accepted ways.
-[archsim-app's README](../../archsim-app/README.md#differences-from-the-python-api) lists both.
+[archsim-app's README](https://github.com/dante0747/archsim/blob/b0bb86f7/archsim-app/README.md#differences-from-the-python-api) lists both.
 Among the differences: a trailing slash was `404` where Starlette redirected (`307`);
 a body that didn't fit was `422` before access was checked, where FastAPI answered `404` or `403`
 first; numbers came back spelled as Java writes them (`5.0E-4` for `0.0005`). The web app, the

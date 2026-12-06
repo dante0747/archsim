@@ -205,10 +205,8 @@ CHANGES REQUESTED. People's changes get the same review in their pull request.
 
 ## Commits
 
-[Conventional Commits](https://www.conventionalcommits.org), as [CONTRIBUTING.md](../CONTRIBUTING.md)
-describes and the `commit-msg` hook and CI check (`archsim-tools`' `CheckCommits`):
-`type(scope): description`, imperative, starting in lower case, at most 100 characters, with no AI
-co-author trailer. One logical change per commit, and each commit builds.
+One logical change per commit, and each commit builds. Messages follow
+[CONTRIBUTING.md](../CONTRIBUTING.md#pull-requests).
 
 ## Exceptions to a rule
 
@@ -217,14 +215,5 @@ everyone, with the reason written next to it. There is no suppressing a finding 
 
 ## Working with AI assistants
 
-The repository carries skills that give AI assistants these rules while they work, and
-[`AGENTS.md`](../AGENTS.md) points every assistant at them:
-
-| Skill | When |
-| --- | --- |
-| [`java-conventions`](../.claude/skills/java-conventions/SKILL.md) | writing or changing Java code |
-| [`test-first`](../.claude/skills/test-first/SKILL.md) | adding behaviour or fixing a bug |
-| [`conventional-commits`](../.claude/skills/conventional-commits/SKILL.md) | writing a commit message |
-
-And one agent: [`java-reviewer`](../.claude/agents/java-reviewer.md), the strict review every
-Java change gets before it is committed.
+Assistants get these rules from the repository's skills and the `java-reviewer` agent:
+[Working with AI assistants](../CONTRIBUTING.md#working-with-ai-assistants).
