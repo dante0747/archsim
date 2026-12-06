@@ -78,7 +78,7 @@ public record SweepAnalysis(List<SweepRow> rows, @Nullable Knee knee, @Nullable 
 			verdict = missesAtTheLightest(rows.getFirst());
 		}
 		else if (knee.bound() == Knee.Bound.ABOVE && saturation == null) {
-			verdict = holdsWithoutSaturating(rows.getLast());
+			verdict = holdsWithoutSaturating(rows.getLast(), withoutAResultAbove(steps, rows.getLast()));
 		}
 		else {
 			verdict = holdsUntil(knee, rows.getLast(), saturation, saturatedAt);
@@ -133,9 +133,23 @@ public record SweepAnalysis(List<SweepRow> rows, @Nullable Knee knee, @Nullable 
 		return "Misses the objectives already at " + rps(lightest.rps()) + " req/s, the lightest step.";
 	}
 
-	private static String holdsWithoutSaturating(SweepRow heaviest) {
-		return "Holds " + rps(heaviest.rps()) + " req/s within the objectives with no sign of saturation. "
-				+ "Try a higher range to find the limit.";
+	// with no result above the heaviest step that completed, nothing says how the design
+	// would have fared there, so the verdict claims no headroom
+	private static String holdsWithoutSaturating(SweepRow heaviest, long withoutAResult) {
+		String holds = "Holds " + rps(heaviest.rps()) + " req/s within the objectives";
+		if (withoutAResult == 1) {
+			return holds + "; the step above it has no result.";
+		}
+		if (withoutAResult > 1) {
+			return holds + "; the " + withoutAResult + " steps above it have no result.";
+		}
+		return holds + " with no sign of saturation. Try a higher range to find the limit.";
+	}
+
+	// how many steps heavier than the heaviest that completed have no result, as one that
+	// failed or is still running has none
+	private static long withoutAResultAbove(List<SweepRow> steps, SweepRow heaviest) {
+		return steps.stream().filter((row) -> row.throughput() == null && row.rps() > heaviest.rps()).count();
 	}
 
 	/**

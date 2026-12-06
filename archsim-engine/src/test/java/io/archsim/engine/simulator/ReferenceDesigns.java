@@ -71,9 +71,19 @@ final class ReferenceDesigns {
 	 * @return its summary
 	 */
 	static JsonNode summaryOf(JsonNode report, String id) {
+		return nodeOf(report, id).required("summary");
+	}
+
+	/**
+	 * A part in a report.
+	 * @param report the report
+	 * @param id the part's id
+	 * @return the part
+	 */
+	static JsonNode nodeOf(JsonNode report, String id) {
 		for (JsonNode node : report.required("nodes")) {
 			if (node.required("id").stringValue().equals(id)) {
-				return node.required("summary");
+				return node;
 			}
 		}
 		throw new AssertionError("no part " + id + " in the report");

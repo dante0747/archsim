@@ -1,22 +1,24 @@
 package io.archsim.engine.sweep;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 
+import io.archsim.engine.slo.Better;
+import io.archsim.engine.slo.Objective;
+import io.archsim.engine.slo.SloCheck;
 import io.archsim.model.codec.JsonEnum;
 import io.archsim.model.document.Objectives;
 
 /**
  * A sweep's knee (ADR-0119): the highest load that meets the objectives, interpolated
  * between the last step that meets them, with every lighter step, and the first that does
- * not, linear in each objective that step misses (its p95, its p99, its success rate), at
- * the lowest of those crossings. It lies below the sweep when the lightest step misses
- * the objectives, and above it when every step meets them. /accuracy reads its measured
- * and predicted knees the same way.
+ * not, linear in each objective that step misses (its p95, its p99, its availability and,
+ * with a queue, its messages' age: those a run's verdict judges, but its throughput,
+ * ADR-0137), at the lowest of those crossings. It lies below the sweep when the lightest
+ * step misses the objectives, and above it when every step meets them. /accuracy reads
+ * its measured and predicted knees the same way.
  *
  * @param rps the knee's load, in requests per second; {@code null} below or above the
  * sweep
@@ -26,6 +28,9 @@ import io.archsim.model.document.Objectives;
  * @param missed the load of the first step that missed them; {@code null} above the sweep
  */
 public record Knee(@Nullable Double rps, Bound bound, @Nullable Double met, @Nullable Double missed) {
+
+	/** The share a step that lacks one is read as: no request served. */
+	private static final double NONE_SERVED = 0.0;
 
 	/**
 	 * Checks the knee's loads against how it was found.
@@ -68,58 +73,61 @@ public record Knee(@Nullable Double rps, Bound bound, @Nullable Double met, @Nul
 			if (last == null) {
 				return new Knee(null, Bound.BELOW, null, row.rps());
 			}
-			return new Knee(crossing(last, row, objectives), Bound.INTERPOLATED, last.rps(), row.rps());
+			return new Knee(lowestCrossing(last, row, objectives), Bound.INTERPOLATED, last.rps(), row.rps());
 		}
 		return new Knee(null, Bound.ABOVE, rows.getLast().rps(), null);
 	}
 
 	// the lowest load at which an objective the missed step misses is crossed
-	private static double crossing(SweepRow met, SweepRow missed, Objectives objectives) {
-		List<Double> crossings = new ArrayList<>();
-		Double p95 = objectives.latencyP95Ms();
-		Double missedP95 = missed.p95();
-		if (p95 != null && (missedP95 == null || missedP95 > p95)) {
-			crossings.add(rising(met, missed, SweepRow::p95, p95));
-		}
-		Double p99 = objectives.latencyP99Ms();
-		Double missedP99 = missed.p99();
-		if (p99 != null && (missedP99 == null || missedP99 > p99)) {
-			crossings.add(rising(met, missed, SweepRow::p99, p99));
-		}
-		Double availability = objectives.availability();
-		if (availability != null && success(missed) < availability) {
-			crossings.add(falling(met, missed, availability));
-		}
-		return crossings.stream().mapToDouble(Double::doubleValue).min().orElse(met.rps());
+	private static double lowestCrossing(SweepRow met, SweepRow missed, Objectives objectives) {
+		List<SloCheck> before = met.checks(objectives);
+		return missed.checks(objectives)
+			.stream()
+			.filter(Knee::misses)
+			.mapToDouble((check) -> crossing(met, missed, figure(before, check.key()), check))
+			.min()
+			.orElse(met.rps());
 	}
 
-	// where a latency that rose past its target crosses it, linear between the steps; the
-	// step that met it where the other's latency is unknown or no higher
-	private static double rising(SweepRow met, SweepRow missed, Function<SweepRow, @Nullable Double> latency,
-			double target) {
-		Double from = latency.apply(met);
-		Double to = latency.apply(missed);
+	// whether the missed step misses an objective, as its crossing reads it: a latency or
+	// an age it lacks always does, and a share it lacks reads as no request served
+	private static boolean misses(SloCheck check) {
+		if (check.actual() != null) {
+			return Boolean.FALSE.equals(check.pass());
+		}
+		return check.better() == Better.LOWER || NONE_SERVED < check.target();
+	}
+
+	// where the missed step's objective is crossed, linear between the steps, from the
+	// figure the step that met it had
+	private static double crossing(SweepRow met, SweepRow missed, @Nullable Double from, SloCheck check) {
+		return (check.better() == Better.LOWER) ? rising(met, missed, from, check) : falling(met, missed, from, check);
+	}
+
+	// where a figure that rose past its target crosses it; the step that met it where the
+	// other's figure is unknown or no higher
+	private static double rising(SweepRow met, SweepRow missed, @Nullable Double from, SloCheck check) {
+		Double to = check.actual();
 		if (from == null || to == null || to <= from) {
 			return met.rps();
 		}
-		return between(met, missed, target - from, to - from);
+		return between(met, missed, check.target() - from, to - from);
 	}
 
-	// where the success rate that fell below its target crosses it, linear between the
-	// steps; the step that met it where the other's is no lower
-	private static double falling(SweepRow met, SweepRow missed, double target) {
-		Double from = met.successRate();
-		double to = success(missed);
+	// where a share that fell below its target crosses it, none read as no request
+	// served; the step that met it where the other's is no lower
+	private static double falling(SweepRow met, SweepRow missed, @Nullable Double from, SloCheck check) {
+		Double actual = check.actual();
+		double to = (actual != null) ? actual : NONE_SERVED;
 		if (from == null || from <= to) {
 			return met.rps();
 		}
-		return between(met, missed, from - target, from - to);
+		return between(met, missed, from - check.target(), from - to);
 	}
 
-	// a step's success rate, none read as no request succeeding
-	private static double success(SweepRow row) {
-		Double rate = row.successRate();
-		return (rate != null) ? rate : 0.0;
+	// a step's figure for an objective; none when the objective does not judge it
+	private static @Nullable Double figure(List<SloCheck> checks, Objective key) {
+		return checks.stream().filter((check) -> check.key() == key).findFirst().map(SloCheck::actual).orElse(null);
 	}
 
 	// from + (to - from) * part / whole, multiplied before it is divided, as

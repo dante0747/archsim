@@ -62,7 +62,7 @@ final class PartsWriter {
 			written.put("label", Labels.name(node));
 			written.put("category", spec.category().json());
 			written.set("summary", summary);
-			written.set("accounting", entry.accounting());
+			written.set("accounting", PartAccounting.write(component.metrics(), run.attemptsInto(node.id())));
 			written.set("timeseries", timeseries);
 			written.set("config", RecordCodec.write(Objects.requireNonNull(configs.get(node.id()))));
 			ArrayNode behaviour = written.putArray("behaviour");

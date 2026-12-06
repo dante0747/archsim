@@ -7,10 +7,11 @@
  */
 import { useReactFlow } from "@xyflow/react";
 import { useCallback } from "react";
-import { compact } from "@/lib/format";
+import { compact, fmtPct } from "@/lib/format";
 import { freeSpot, STEP_X } from "@/lib/placement";
 import { isClientType } from "@/lib/theme";
-import type { Report } from "@/lib/types";
+import { evaluateSlo, missedObjectiveText, tooManyFailures } from "@/lib/slo";
+import type { Objectives, Report } from "@/lib/types";
 import { useEditor } from "@/store/editor";
 import { useRuns } from "@/store/runs";
 import { type Workspace, useUi } from "@/store/ui";
@@ -34,12 +35,36 @@ export interface NextHint {
   progress?: number;
 }
 
-export function verdictOf(report: Report): { title: string; tone: "ok" | "warn" | "bad" } {
+/** A run in a word and a line, for the top bar and the Results overview. */
+export interface RunVerdict {
+  title: string;
+  tone: "ok" | "warn" | "bad";
+  word: string;
+}
+
+/**
+ * A run's verdict: its primary bottleneck, else the objectives it misses (the Answer page's own check), else more failed
+ * requests than the objectives allow, else a part running hot or requests it did not finish. Healthy only when none of
+ * these holds.
+ */
+export function verdictOf(report: Report, objectives: Objectives): RunVerdict {
   const bottleneck = report.findings.find((f) => f.kind === "bottleneck");
-  if (bottleneck) return { title: bottleneck.title, tone: "bad" };
+  if (bottleneck) return { title: bottleneck.title, tone: "bad", word: "Bottleneck" };
+  const slo = evaluateSlo(objectives, report);
+  if (slo.pass === false) {
+    const missed = slo.checks.filter((c) => c.pass === false);
+    return { title: `Misses ${missed.length} of ${slo.total} objectives: ${missed.map(missedObjectiveText).join(" · ")}`, tone: "bad", word: "Misses objectives" };
+  }
+  const successRate = report.summary.successRate;
+  if (successRate != null && tooManyFailures(successRate, objectives)) {
+    return { title: `${fmtPct(1 - successRate, 1)} of requests failed`, tone: "bad", word: "Failing" };
+  }
   const hot = report.findings.find((f) => f.kind === "hot" || f.kind === "throughput_gap");
-  if (hot) return { title: hot.title, tone: "warn" };
-  return { title: "Healthy: no component is saturated", tone: "ok" };
+  if (hot) return { title: hot.title, tone: "warn", word: "Running hot" };
+  const unfinished = report.findings.find((f) => f.kind === "unfinished");
+  if (unfinished) return { title: unfinished.title, tone: "warn", word: "Unfinished" };
+  const meets = slo.pass === true ? "meets its objectives and " : "";
+  return { title: `Healthy: ${meets}no component is saturated`, tone: "ok", word: "Healthy" };
 }
 
 /** Open the decision workspace (optionally a results section) and remember the run was seen. */

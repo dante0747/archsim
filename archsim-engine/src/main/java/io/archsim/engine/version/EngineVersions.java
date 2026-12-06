@@ -31,11 +31,22 @@ package io.archsim.engine.version;
  * run, for each message the queue accepts at a load, so a burst's backlog or the queue's
  * own outage no longer moves the bill (ADR-0118); 1.6.4 reports a sweep's knee as the
  * highest load that meets the objectives, interpolated between steps, and where it stops
- * keeping up as its saturation, at the throughput it plateaus at (ADR-0119); 1.6.9 ends a
- * report's model notes with what upgrading the design it was given to the current schema
- * changed, by part and setting (ADR-0139). The report's version is the Java simulator's
- * own too (ADR-0050). The design schema's is the model's
- * ({@code ArchitectureDocument.SCHEMA_VERSION}).
+ * keeping up as its saturation, at the throughput it plateaus at (ADR-0119); 1.6.5 has a
+ * quick check read a part's queue from the series every part writes, and count it as
+ * growing when its trend would add more to the wait by the end of the run than the p95
+ * may drift, so a sample of a part falling behind is no longer answered for the run
+ * (ADR-0134); 1.6.6 makes a message whose visibility timeout runs out reappear as one
+ * message, the delivery that ran out counted among its deliveries, so it is delivered at
+ * most its queue's deliveries in all (ADR-0135); 1.6.7 judges a sweep's steps by the
+ * objectives a run's verdict judges, but its throughput, so a design with a queue's steps
+ * count the messages their requests lost and how old they were when processed (ADR-0137);
+ * 1.6.8 says what did not finish: a finding names the measured requests a run's drain
+ * ended before, a group of seeds gives no verdict until every run has finished, a sweep
+ * claims no headroom above a step without a result, and the kernel refuses a delay that
+ * is not a number (ADR-0138); 1.6.9 ends a report's model notes with what upgrading the
+ * design it was given to the current schema changed, by part and setting (ADR-0139). The
+ * report's version is the Java simulator's own too (ADR-0050). The design schema's is the
+ * model's ({@code ArchitectureDocument.SCHEMA_VERSION}).
  */
 public final class EngineVersions {
 

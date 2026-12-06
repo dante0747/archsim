@@ -132,7 +132,7 @@ public final class Simulator {
 		// with it, so the sample's report notes it
 		ObjectNode sample = runWhole(Sampling.shortened(prepared.resolved(), simulatedS, written),
 				RunRequest.of(null).withLimits(request.limits()).withUpgrades(prepared.upgrades()), observer, budget);
-		SteadyState steady = Stationarity.judge(RunReport.read(sample));
+		SteadyState steady = Stationarity.judge(RunReport.read(sample), prepared.resolved().workload().durationS());
 		if (!steady.reached()) {
 			ObjectNode full = runWhole(document, request, observer, budget);
 			full.set("simulationMode", Sampling.wholeInstead(prepared.resolved().workload(), simulatedS, steady));

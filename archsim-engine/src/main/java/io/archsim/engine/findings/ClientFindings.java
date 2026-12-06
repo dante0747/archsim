@@ -15,7 +15,10 @@ import io.archsim.engine.report.RunSummary;
 import io.archsim.model.codec.RecordCodec;
 import io.archsim.model.component.client.ClientConfig;
 
-/** What a run's clients saw: requests that did not complete, why they failed, retries. */
+/**
+ * What a run's clients saw: requests that did not complete, why they failed, those still
+ * open when it ended, retries.
+ */
 final class ClientFindings {
 
 	/** Under this share of the offered load completed, clients notice. */
@@ -36,8 +39,8 @@ final class ClientFindings {
 	/**
 	 * What a run's clients saw.
 	 * @param run the run, for its figures and its clients' timeouts
-	 * @return a throughput gap, the main cause of failed requests and retries, as there
-	 * are
+	 * @return a throughput gap, the main cause of failed requests, the requests still
+	 * open and retries, as there are
 	 */
 	static List<RunFinding> of(RunContext run) {
 		RunSummary summary = run.report().summary();
@@ -45,6 +48,9 @@ final class ClientFindings {
 		throughputGap(summary).ifPresent(findings::add);
 		if (!summary.failureBreakdown().isEmpty()) {
 			findings.add(failures(summary, run));
+		}
+		if (summary.outstanding() > 0) {
+			findings.add(unfinished(summary));
 		}
 		Double amplification = summary.retryAmplification();
 		if (amplification != null && amplification > AMPLIFIED) {
@@ -73,6 +79,18 @@ final class ClientFindings {
 						+ "; " + FindingText.count(summary.failed(), "request") + " failed and "
 						+ FindingText.count(summary.timedOut()) + " timed out in the measurement window.",
 				null, RunFinding.emptyEvidence().put("offeredRps", offered).put("throughputRps", throughput)));
+	}
+
+	// Requests the run's drain ended before: no outcome, so they count against the
+	// success rate, and no latency, so the percentiles leave out what may be the slowest.
+	private static RunFinding unfinished(RunSummary summary) {
+		return new RunFinding(FindingSeverity.WARNING, FindingKind.UNFINISHED, null,
+				FindingText.count(summary.outstanding(), "request") + " had not finished when the run ended",
+				"They count against the success rate but not in the latency percentiles, which leave out what"
+						+ " may be the slowest requests.",
+				"Lengthen the workload's drain, or leave it empty for the automatic one, which waits until every"
+						+ " client has finished or given up.",
+				RunFinding.emptyEvidence().put("outstanding", summary.outstanding()).put("arrived", summary.arrived()));
 	}
 
 	// The main cause of failed requests: the first of the run's breakdown.

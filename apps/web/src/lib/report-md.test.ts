@@ -69,6 +69,13 @@ describe("decision report", () => {
 
   it("marks experimental technologies in the design and the assumptions", () => {
     expect(decisionReportMarkdown({ doc, catalog, objectives: {} })).not.toContain("xperimental");
+  });
+
+  it("says when the design changed since the run it reports on", () => {
+    const report = fakeReport();
+    const changed = decisionReportMarkdown({ doc, catalog, objectives: {}, report, designChanged: true });
+    expect(changed).toContain("> **The design changed since this run.**");
+    expect(decisionReportMarkdown({ doc, catalog, objectives: {}, report })).not.toContain("changed since this run");
     const mongo = structuredClone(doc);
     const db = mongo.architecture.nodes.find((n) => n.type === "database")!;
     db.config = { ...db.config, technology: "mongodb" };

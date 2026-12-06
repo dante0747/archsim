@@ -129,10 +129,10 @@ public final class ExternalApiRuntime extends RuntimeComponent {
 
 What every component keeps:
 
-- **Accounting.** Each request that arrives (`metrics().arrive`) departs exactly once
-  (`metrics().depart`) with one outcome, and `done` is called exactly once, so that
-  `arrivals == completed + failedDownstream + rejected + inProgress` holds for the part at the end
-  of a run (`NodeMetrics`).
+- **Accounting.** Count every call the part receives with `metrics().arrive`, and end each one
+  exactly once, with `metrics().depart` or `metrics().reject`, calling `done` once. Every report
+  checks the [accounting invariants](simulation-model.md#accounting-invariants): a call counted
+  by its link but not by the part, or answered twice, fails them.
 - **Time.** Nothing sleeps or reads a clock: work takes simulated time through
   `simulation().after(...)` and the kernel's resources
   ([ADR-0013](adr/0013-event-driven-simulation-kernel.md)).

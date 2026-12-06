@@ -1,7 +1,8 @@
 {
-  "why": "Evenly spaced arrivals fall where the offered rate, added up since the last, reaches one more request (engine 1.6.1); the frozen engine 0.16.0 took the gap to the next from the rate at the last arrival, so on a trace whose rate changes it sent other requests at other times. These runs' arrivals follow such a trace, so every part of their reports that their requests make moves with them: those parts, listed for each run, are the Java's own and pinned by their digest, and the rest of each report is compared with the frozen engine's.",
+  "why": "Runs whose whole result departs from the frozen engine 0.16.0's by a deliberate engine change. Each case says which change and lists the parts of its report that change makes the Java's own, pinned by their digest; the rest of each report is compared with the frozen engine's.",
   "cases": {
     "aTracedPattern": {
+      "why": "Evenly spaced arrivals fall where the offered rate, added up since the last, reaches one more request (engine 1.6.1); the frozen engine 0.16.0 took the gap to the next from the rate at the last arrival, so on a trace whose rate changes it sent other requests at other times. This run's arrivals follow such a trace, so the parts of its report its requests make move with them.",
       "parts": [
         "/edges",
         "/findings",
@@ -16,6 +17,7 @@
       "digest": "a50da998645ee19bc122b2415b1fd93338ac7d1b36f85bcfeaeb180813391263"
     },
     "aSetDrainAndAQuietStart": {
+      "why": "Evenly spaced arrivals fall where the offered rate, added up since the last, reaches one more request (engine 1.6.1); the frozen engine 0.16.0 took the gap to the next from the rate at the last arrival, so on a trace whose rate changes it sent other requests at other times. This run's arrivals follow such a trace, so the parts of its report its requests make move with them.",
       "parts": [
         "/cost",
         "/edges",
@@ -31,6 +33,24 @@
         "/window"
       ],
       "digest": "8497219e4f55af9245bfdd6044a5522eee2e88f70bdb8eb9a39b588dbf6e2eaa"
+    },
+    "anSqsQueueRedeliveringSlowMessages": {
+      "why": "A message whose visibility timeout runs out reappears as one message, and the delivery that ran out counts among its deliveries (engine 1.6.6, ADR-0135); the frozen engine also put the message back when that delivery then failed, and its copy kept the deliveries from before. This run's consumers outlive its 50 ms visibility timeout, so its deliveries, the calls they make and what follows from them move.",
+      "parts": [
+        "/confidence/drivers",
+        "/cost",
+        "/edges",
+        "/explain",
+        "/findings",
+        "/nodes",
+        "/provenance/eventsProcessed",
+        "/provenance/resultDigest",
+        "/summary",
+        "/timeseries",
+        "/traces",
+        "/window/simulatedS"
+      ],
+      "digest": "29dd5580c0dc790563ae5ceda07df2b5c739e485007572d14b56a253f9b6980d"
     }
   }
 }

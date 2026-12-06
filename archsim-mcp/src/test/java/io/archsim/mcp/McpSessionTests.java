@@ -135,8 +135,9 @@ class McpSessionTests {
 			String text = placeheld(java.toString(), exchange.get("request").toString());
 			this.pricedAtZero.learn(request.at("/params/arguments/document"), python, McpSession.JSON.readTree(text));
 			JsonNode design = exchange.get("request").toString().contains(RUN) ? this.runDesign : designOf(request);
-			JsonNode answered = UpgradeAnswers.asPython(request, KneeAnswers.asPython(request, python,
-					QueueCarriedCosts.asPython(request, python, this.pricedAtZero.asPython(text))), design);
+			JsonNode costed = QueueCarriedCosts.asPython(request, python, this.pricedAtZero.asPython(text));
+			JsonNode answered = UpgradeAnswers.asPython(request,
+					KneeAnswers.asPython(request, python, CompareAnswers.asPython(request, python, costed)), design);
 			AnswerComparison.assertAnsweredAs(python, answered, request);
 		}
 

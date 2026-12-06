@@ -1,12 +1,14 @@
 package io.archsim.engine.reporting;
 
 import java.util.List;
+import java.util.OptionalLong;
 
 import io.archsim.engine.components.client.ClientMetrics;
 import io.archsim.engine.components.client.TrafficSourceRuntime;
 import io.archsim.engine.metrics.Timeline;
 import io.archsim.engine.run.PreparedRun;
 import io.archsim.engine.runtime.SimContext;
+import io.archsim.model.document.EdgeSpec;
 
 /**
  * A finished simulation, as the report is written from it.
@@ -42,6 +44,32 @@ public record SimulatedRun(PreparedRun prepared, SimContext context, ClientMetri
 	 */
 	public Timeline timeline() {
 		return this.context.timeline();
+	}
+
+	/**
+	 * The attempts the links into a part made over the whole run, as the links counted
+	 * them. Once the run drained, they equal the part's own count of arrivals, which its
+	 * accounting checks.
+	 * @param nodeId the part's id
+	 * @return the attempts; empty when no link calls the part, or when the run did not
+	 * drain, so a call can still be on its way, counted by its link and not yet by the
+	 * part
+	 */
+	public OptionalLong attemptsInto(String nodeId) {
+		if (!this.context.idle()) {
+			return OptionalLong.empty();
+		}
+		List<EdgeSpec> links = this.prepared.resolved()
+			.architecture()
+			.edges()
+			.stream()
+			.filter((edge) -> edge.target().equals(nodeId))
+			.toList();
+		if (links.isEmpty()) {
+			return OptionalLong.empty();
+		}
+		return OptionalLong
+			.of(links.stream().mapToLong((edge) -> this.context.edge(edge.id()).attempts().total()).sum());
 	}
 
 	/**

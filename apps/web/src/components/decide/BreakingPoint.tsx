@@ -109,6 +109,11 @@ export function BreakingPoint() {
   const saturation = analysis?.saturation ?? null;
   const saturatedStep = saturation ? rows.find((r) => r.rps === saturation.step) ?? null : null;
   const best = analysis?.maxWithinSlo ?? null;
+  // a design with a queue is judged by its lost messages and its messages' age too (ADR-0137), so its steps show them
+  const queued = rows.some((r) => r.lostMessages != null);
+  const columns = ["Offered", "Throughput", "Kept up", "p50", "p95", "p99", "p95 with failures", "Success"]
+    .concat(queued ? ["Availability", "Message age p95"] : [])
+    .concat(["Bottleneck", "Objectives"]);
   // the knee where the sweep found it, else the heaviest step that met the objectives
   const holds = kneeRps ?? best?.rps ?? null;
   const headroom = holds != null && workloadRps > 0 ? holds / workloadRps : null;
@@ -314,8 +319,8 @@ export function BreakingPoint() {
               <table className="tabular w-full min-w-[800px] text-xs">
                 <thead>
                   <tr className="border-b border-line text-left">
-                    {["Offered", "Throughput", "Kept up", "p50", "p95", "p99", "p95 with failures", "Success", "Bottleneck", "Objectives"].map((h, i) => (
-                      <th key={h} className={cn(thClass, "px-3 py-2", i > 0 && i < 8 && "text-right")}>
+                    {columns.map((h, i) => (
+                      <th key={h} className={cn(thClass, "px-3 py-2", i > 0 && i < columns.length - 2 && "text-right")}>
                         {h}
                       </th>
                     ))}
@@ -336,6 +341,12 @@ export function BreakingPoint() {
                       <td className="px-3 py-2 text-right font-mono text-ink-2">{fmtMs(r.p99)}</td>
                       <td className="px-3 py-2 text-right font-mono text-ink-2">{fmtMs(r.p95WithFailures)}</td>
                       <td className={cn("px-3 py-2 text-right font-mono", tooManyFailures(r.successRate, objectives) ? "text-danger-ink" : "text-ink")}>{fmtPct(r.successRate, 2)}</td>
+                      {queued && (
+                        <>
+                          <td className="px-3 py-2 text-right font-mono text-ink">{fmtPct(r.availability ?? null, 2)}</td>
+                          <td className="px-3 py-2 text-right font-mono text-ink">{fmtMs(r.messageAgeP95 ?? null)}</td>
+                        </>
+                      )}
                       <td className="px-3 py-2 text-ink-2">{r.bottleneck ?? "–"}</td>
                       <td className="px-3 py-2">
                         <StatusMark pass={rowMeetsSlo(r, objectives)} />

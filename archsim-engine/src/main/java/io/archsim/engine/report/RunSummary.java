@@ -19,6 +19,7 @@ import tools.jackson.databind.JsonNode;
  * @param arrived the requests that arrived
  * @param failed the requests that failed
  * @param timedOut the requests whose client gave up waiting
+ * @param outstanding the requests still open when the run ended
  * @param attempts the attempts sent, retries included
  * @param retryAmplification the attempts per request
  * @param failureBreakdown where and why requests failed, the most first
@@ -32,7 +33,7 @@ import tools.jackson.databind.JsonNode;
 public record RunSummary(LatencyStats latencyMs, @Nullable LatencyStats latencyWithFailuresMs,
 		@Nullable Double offeredRps, @Nullable Double throughputRps, @Nullable Double successRate,
 		@Nullable Double errorRate, @Nullable Double timeoutRate, long arrived, long failed, long timedOut,
-		long attempts, @Nullable Double retryAmplification, List<FailureCause> failureBreakdown,
+		long outstanding, long attempts, @Nullable Double retryAmplification, List<FailureCause> failureBreakdown,
 		@Nullable Long lostMessages, @Nullable Double availability, @Nullable Double messageAgeP95Ms) {
 
 	/**

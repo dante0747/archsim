@@ -69,7 +69,10 @@ public enum FindingKind implements JsonEnum {
 	SERVERLESS("serverless"),
 
 	/** How far a queue's consumers fell behind. */
-	QUEUE_LAG("queue_lag");
+	QUEUE_LAG("queue_lag"),
+
+	/** Measured requests were still open when the run ended. */
+	UNFINISHED("unfinished");
 
 	private final String json;
 

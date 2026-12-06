@@ -14,9 +14,9 @@ import io.archsim.engine.runtime.NodeMetrics;
 import io.archsim.engine.runtime.RuntimeComponent;
 
 /**
- * A part's summary and accounting in a report: its load, refusals, utilization, queue,
- * times, capacity and counters over the measurement window. A part's utilization is its
- * occupancy (its busy slots, or a balancer's requests in flight) over its slots.
+ * A part's summary in a report: its load, refusals, utilization, queue, times, capacity
+ * and counters over the measurement window. A part's utilization is its occupancy (its
+ * busy slots, or a balancer's requests in flight) over its slots.
  */
 final class NodeEntry {
 
@@ -58,22 +58,6 @@ final class NodeEntry {
 			.sorted(Map.Entry.comparingByKey())
 			.forEach((entry) -> counters.put(entry.getKey(), entry.getValue().windowCount()));
 		return summary;
-	}
-
-	ObjectNode accounting() {
-		ObjectNode accounting = Figures.NODES.objectNode();
-		long arrivals = this.metrics.arrivals().total();
-		long completed = this.metrics.completed().total();
-		long failed = this.metrics.failedDownstream().total();
-		long rejected = this.metrics.rejectedTotal();
-		long inProgress = this.metrics.inflight().value();
-		accounting.put("arrivals", arrivals);
-		accounting.put("completed", completed);
-		accounting.put("failedDownstream", failed);
-		accounting.put("rejected", rejected);
-		accounting.put("inProgress", inProgress);
-		accounting.put("invariantHolds", arrivals == completed + failed + rejected + inProgress);
-		return accounting;
 	}
 
 	private void writeUtilization(ObjectNode summary) {

@@ -27,9 +27,9 @@ class SamplingTests {
 	@Test
 	void wholeInstead_aSampleWithAQueueStillGrowing_namesTheSeries() {
 		JsonNode mode = Sampling.wholeInstead(WORKLOAD, 12,
-				new SteadyState.Judged(0.01, 0.99, 0.05, List.of("svc.queueLength")));
+				new SteadyState.Judged(0.01, 0.99, 0.05, List.of("svc.queueMean")));
 
-		assertThat(mode.get("checks").get("growing")).hasToString("[\"svc.queueLength\"]");
+		assertThat(mode.get("checks").get("growing")).hasToString("[\"svc.queueMean\"]");
 	}
 
 	@Test

@@ -396,7 +396,11 @@ Technology behaviour (settings with `auto` defaults):
   `messageSizeKb` per message), publishers block until it falls below 90% of that: they wait
   instead of failing (`publishBlockedMs`).
 - `visibilityTimeoutS` (SQS 30 s, Pub/Sub 10 s): a message still being processed when it runs
-  out becomes visible again and another consumer processes it too (`redeliveries`).
+  out becomes visible again as one message, and another consumer processes it too
+  (`redeliveries`). The delivery that ran out counts among its `maxDeliveries`, as a receive
+  counts for SQS, so a message whose consumers keep running out is dead-lettered when its last
+  delivery runs out, even if those consumers succeed
+  ([ADR-0135](adr/0135-count-a-delivery-whose-visibility-timeout-runs-out-and-keep-one-copy.md)).
 - `fifo` (SQS): publishes above `fifoLimitRps` (300) are throttled.
 - `delivery: at_most_once` (core NATS): a full backlog drops the message silently; the
   publisher still gets its acknowledgement (`dropped`).
@@ -916,9 +920,12 @@ Checked in every report (`invariantHolds`) and in tests:
 - **Client**, per cohort (warm-up, measured, total):
   `arrived == succeeded + failed + timedOut + outstanding`, where `outstanding` comes from an
   independently tracked in-flight gauge and must equal the difference.
-- **Every node:** `arrivals == completed + failedDownstream + rejected + inProgress`.
+- **Every node:** `arrivals == completed + failedDownstream + rejected + inProgress`, and its
+  requests in progress never fall below zero, which a request answered twice would cause.
 - **Links**, when the run drained (no request in flight at the end): the total attempts over
-  links into a node equal that node's arrivals.
+  links into a node, which the links count, equal that node's arrivals, which the node counts.
+
+A node's `invariantHolds` is false when any of its checks fails.
 
 ## Status classification and findings
 
@@ -964,7 +971,11 @@ Findings (`RunAnalysis`) are rule-based and cite the numbers they use:
 Comparisons (`RunComparer`) diff the two *resolved input snapshots* (so they explain actual
 parameter changes), compute KPI deltas with a 3% "about the same" band, report bottleneck
 shifts and the largest utilization/load/hit-ratio changes, and warn when seeds or engine
-versions differ.
+versions differ. A share of requests (the success, error and timeout rates) is judged on its side
+that was the smaller in the first run, so 99.9% to 97.0% succeeding, thirty times the requests
+that did not, is worse; and it is about the same when it moved within two standard errors of the
+difference between the two runs' shares, pooled over the requests each counted
+([ADR-0136](adr/0136-judge-a-share-of-requests-on-its-smaller-side-and-within-its-noise.md)).
 
 ## Determinism
 
@@ -988,7 +999,12 @@ A sampled run (`SimulationMode.SAMPLED`, `archsim run --sampled`) answers a long
 constant rate, no scheduled faults) from its warm-up plus a steady sample of at least 10 s and
 50,000 arrivals, when the sample is no more than half of the run. The sample must be stationary: the
 measured window's two halves agree on throughput (within 3%) and p95 (within 15%), the system keeps
-up with at least 97% of the offered load, and no queue, backlog or replica count is still growing.
+up with at least 97% of the offered load, and no part's queue (`queueMean`, or `lag` for a message
+queue), replica count or node count is still growing: its second half above 1.2 times its first
+plus 0.5. A queue also counts as growing when its halves are more than 0.5 apart and its trend,
+carried to the end of the run, would add more than 15% of its p95 to the wait: the requests' p95
+(the mean of the window's p95s by bucket) for a part's queue, the queue's p95 message age for a
+backlog ([ADR-0134](adr/0134-judge-a-quick-checks-queues-by-the-series-parts-write-and-the-wait-they-add.md)).
 Otherwise the whole run is simulated. A sampled report carries `simulationMode` (the requested and
 simulated durations, the checks, a note); its counts and time series cover the sample, and its
 rates, success and percentiles stand for the whole run. It is deterministic like any run. Validation

@@ -118,15 +118,35 @@ describe("Results across seeds", () => {
     expect(screen.queryByTestId("check-seeds")).toBeNull();
   });
 
-  it("keeps the confidence when every seed agrees, and counts runs still going", () => {
+  it("keeps the confidence and gives no verdict while a seed is still going, and counts the runs finished", () => {
     const g = { groupId: "g1" };
     seedGroup([run("a", 42, 90, g), run("b", 43, 95, g), run("c", 44, null, g)]);
     show(<AnswerPage />);
     const line = screen.getByTestId("seed-range");
-    expect(line).toHaveTextContent("Meets the objectives in 2 of 2 runs · p95 90–95 ms (median 93) · seeds 42–44");
-    expect(line).toHaveTextContent("(2 of 3 finished)");
+    expect(line).toHaveTextContent("Meets the objectives in 2 of 2 runs · 2 of 3 runs finished · p95 90–95 ms (median 93) · seeds 42–44");
+    expect(line.dataset.verdict).toBe("none");
     expect(screen.queryByTestId("borderline-badge")).toBeNull();
     expect(screen.getByTestId("confidence-badge").dataset.level).toBe("high");
+  });
+
+  it("says how many seeds did not finish once none is still going, and gives no verdict", () => {
+    const g = { groupId: "g1" };
+    seedGroup([run("a", 42, 90, g), run("b", 43, 95, g), run("c", 44, null, { ...g, status: "failed" })]);
+    show(<AnswerPage />);
+    const line = screen.getByTestId("seed-range");
+    expect(line).toHaveTextContent("Meets the objectives in 2 of 2 runs · 2 of 3 runs finished · p95 90–95 ms (median 93) · seeds 42–44");
+    expect(line).toHaveTextContent("(1 did not finish)");
+    expect(line.dataset.verdict).toBe("none");
+  });
+
+  it("does not say a group is running once every seed has stopped without a result", () => {
+    const g = { groupId: "g1" };
+    seedGroup([run("a", 42, null, { ...g, status: "failed" }), run("b", 43, null, { ...g, status: "cancelled" })]);
+    show(<AnswerPage />);
+    const line = screen.getByTestId("seed-range");
+    expect(line).toHaveTextContent("0 of 2 runs finished · seeds 42–43");
+    expect(line).toHaveTextContent("(2 did not finish)");
+    expect(line).not.toHaveTextContent("Running");
   });
 
   it("offers to check 5 seeds when one run's p95 is near the objective, and starts the group", async () => {

@@ -101,7 +101,7 @@ People compare runs and rely on reproducing them, so engine changes are held to 
    [When a parity test fails](docs/development.md#when-a-parity-test-fails). The analytic checks
    (`QueueingTheoryTests`, `StarterReferenceTests`, `EstimateAgreementTests`) must keep passing.
 3. Keep request accounting exact: every request ends in exactly one outcome, and each part keeps
-   `arrivals == completed + failedDownstream + rejected + inProgress`.
+   the [accounting invariants](docs/simulation-model.md#accounting-invariants).
 4. Update [docs/simulation-model.md](docs/simulation-model.md) so it matches the code.
 
 A **schema change** bumps `ArchitectureDocument.SCHEMA_VERSION`, adds a step at the end of

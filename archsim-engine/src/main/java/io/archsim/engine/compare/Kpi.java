@@ -37,6 +37,9 @@ enum Kpi {
 	/** The attempts per request, retries included. */
 	RETRY_AMPLIFICATION("retryAmplification", "Attempts per request", Unit.TIMES, Better.LOWER);
 
+	/** A share above this is judged on its other side. */
+	private static final double HALF = 0.5;
+
 	private final String key;
 
 	private final String label;
@@ -82,6 +85,27 @@ enum Kpi {
 	 */
 	Better better() {
 		return this.better;
+	}
+
+	/**
+	 * Whether the figure is a share of the requests a run counted (ADR-0136).
+	 * @return {@code true} for the success, error and timeout rates
+	 */
+	boolean shareOfRequests() {
+		return this == SUCCESS_RATE || this == ERROR_RATE || this == TIMEOUT_RATE;
+	}
+
+	/**
+	 * What a change of the figure is judged on: a share of requests on its side that was
+	 * the smaller in the first run, since near 1 a small part of the share is many times
+	 * the requests on its other side (99.9% to 97.0% succeeding is thirty times the
+	 * requests that did not); any other figure by itself.
+	 * @param first the figure in the first run, which picks the side
+	 * @param value the figure
+	 * @return what its change is judged on
+	 */
+	double judged(double first, double value) {
+		return (shareOfRequests() && first > HALF) ? 1 - value : value;
 	}
 
 	/**

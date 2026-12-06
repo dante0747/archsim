@@ -47,20 +47,17 @@ function SeedsCaveat({ run, report }: { run: Run; report: Report }) {
   const group = useSeedGroup(run.groupId);
   const starting = useRuns((s) => s.starting);
   if (run.groupId && group) {
+    // the range's text says how many runs have finished while some have not; once none is still going, the rest
+    // failed or were cancelled, and the group gives no verdict: a new group of seeds does (ADR-0138)
     const range = seedRange(group.runs, objectives);
-    const active = group.runs.filter((r) => r.status === "queued" || r.status === "running").length;
-    const failed = group.runs.filter((r) => r.status === "failed" || r.status === "cancelled").length;
+    const active = group.runs.some((r) => r.status === "queued" || r.status === "running");
+    const stopped = group.runs.filter((r) => r.status === "failed" || r.status === "cancelled").length;
     return (
       <li data-testid="seed-range" data-verdict={range.verdict ?? "none"} className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] leading-6 text-ink-2">
         {range.borderline && <BorderlineBadge />}
         <Dices className="size-4 shrink-0 text-ink-3" aria-hidden />
-        <span className="text-ink">{range.finished ? range.text : `Running ${range.runs} seeds…`}</span>
-        {active > 0 && range.finished > 0 && (
-          <span className="text-ink-3">
-            ({range.finished} of {range.runs} finished)
-          </span>
-        )}
-        {failed > 0 && active === 0 && <span className="text-ink-3">({failed} did not finish)</span>}
+        <span className="text-ink">{range.finished || !active ? range.text : `Running ${range.runs} seeds…`}</span>
+        {stopped > 0 && !active && <span className="text-ink-3">({stopped} did not finish)</span>}
       </li>
     );
   }

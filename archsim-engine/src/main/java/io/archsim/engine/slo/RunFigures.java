@@ -55,9 +55,14 @@ public record RunFigures(@Nullable Double p50, @Nullable Double p95, @Nullable D
 				StoredNumbers.number(summary, "messageAgeP95Ms"), summary.has("lostMessages"));
 	}
 
-	// a design with a queue's availability, counting its lost messages; else its success
-	// rate (ADR-0084)
-	private static @Nullable Double availability(@Nullable Double availability, @Nullable Double successRate) {
+	/**
+	 * The share a run's availability objective judges: a design with a queue's
+	 * availability, counting its lost messages; else its success rate (ADR-0084).
+	 * @param availability the run's availability, which only a design with a queue has
+	 * @param successRate the run's success rate
+	 * @return the share
+	 */
+	public static @Nullable Double availability(@Nullable Double availability, @Nullable Double successRate) {
 		return (availability != null) ? availability : successRate;
 	}
 

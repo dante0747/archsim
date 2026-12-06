@@ -120,6 +120,35 @@ for when that version changes.
   CLI on standard error, the MCP server's `validate_design` and `simulate`, and a run's report at
   the end of its model notes.
 
+- **A run is called healthy only when it meets its objectives, and a decision report says when the
+  design changed since its run.** The top bar and the Results overview judge a run as the Answer
+  page does.
+
+- **What did not finish is said (engine 1.6.8,
+  [ADR-0138](docs/adr/0138-say-what-did-not-finish.md), proposed).** A finding names the requests
+  a run's drain ended before, and a seed group or a sweep no longer answers for runs without a result.
+
+- **A sweep judges a design with a queue by its lost messages and its messages' age (engine 1.6.7,
+  [ADR-0137](docs/adr/0137-judge-a-sweeps-steps-by-the-objectives-a-runs-verdict-judges.md),
+  proposed).** The breaking point and the CI check's knee use the run verdict's objectives.
+
+- **A message whose visibility timeout runs out reappears without a duplicate, and that delivery
+  counts (engine 1.6.6, [ADR-0135](docs/adr/0135-count-a-delivery-whose-visibility-timeout-runs-out-and-keep-one-copy.md),
+  proposed).** Consumers that always outlive the timeout now dead-letter every message.
+
+- **A quick check no longer answers for a run in which a part falls behind (engine 1.6.5,
+  [ADR-0134](docs/adr/0134-judge-a-quick-checks-queues-by-the-series-parts-write-and-the-wait-they-add.md),
+  proposed).** Such a run is now simulated whole. Near a part's capacity it falls back more often.
+
+- **A comparison judges a success, error or timeout rate on its smaller side, and within its
+  noise ([ADR-0136](docs/adr/0136-judge-a-share-of-requests-on-its-smaller-side-and-within-its-noise.md),
+  proposed).** 99.9% to 97.0% succeeding was about the same; it is worse. A change within the
+  noise of the requests the runs counted is the same.
+
+- **A part's accounting check can fail when its counts do not add up.** `invariantHolds` held by
+  construction. It now also fails when a request was answered twice, or when a drained run's
+  links made more or fewer calls to a part than it counted. Every recorded run still holds.
+
 - **A part's periodic loop runs at most ten times a second (schema 1.12,
   [ADR-0121](docs/adr/0121-run-a-periodic-loop-at-most-ten-times-a-second.md), proposed).** A
   service's autoscaler evaluation interval, a Kubernetes cluster's autoscaler scan interval and a

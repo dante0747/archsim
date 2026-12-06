@@ -15,6 +15,9 @@ import io.archsim.engine.parity.CostDepartures;
 import io.archsim.engine.parity.EstimateDepartures;
 import io.archsim.engine.parity.KafkaSizingDepartures;
 import io.archsim.engine.parity.KneeDepartures;
+import io.archsim.engine.parity.RequestShareDepartures;
+import io.archsim.engine.parity.StationarityDepartures;
+import io.archsim.engine.parity.UnfinishedSeedDepartures;
 import io.archsim.parity.GoldenEntry;
 import io.archsim.parity.JsonDiff;
 import io.archsim.parity.Parity;
@@ -153,7 +156,6 @@ public final class GoldenDepartures {
 							"131.0 calls/s at the base load", "originals", "209.2 calls/s at the base load", "metadata",
 							"104.3 reads/s × 0.5 unit + 208.7 writes/s × 1 unit at the base load, on demand")),
 			carried("consumersPollingInCycles", Map.of("api", "220.3 calls/s at the base load")),
-			carried("anSqsQueueRedeliveringSlowMessages", Map.of("api", "72.8 calls/s at the base load")),
 			carried("aNatsSubjectDroppingOverflow", Map.of("api", "75.5 calls/s at the base load")));
 
 	private GoldenDepartures() {
@@ -188,8 +190,11 @@ public final class GoldenDepartures {
 	 * A Java counterpart whose output reads as the frozen engine wrote it where the
 	 * Java's estimate of a database that flushes its commits or of a cache departs
 	 * ({@link EstimateDepartures}), its caches ({@link CacheDepartures}), its Kafka
-	 * brokers' sizes ({@link KafkaSizingDepartures}) and its sweeps' knees
-	 * ({@link KneeDepartures}).
+	 * brokers' sizes ({@link KafkaSizingDepartures}), its sweeps' knees
+	 * ({@link KneeDepartures}), its comparisons of a share of requests
+	 * ({@link RequestShareDepartures}), its judgements of a quick check's sample
+	 * ({@link StationarityDepartures}) and its summaries of seeds that had not all
+	 * finished ({@link UnfinishedSeedDepartures}).
 	 * @param call the Java counterpart of an entry's function
 	 * @return the counterpart, its output read so when the entry returned
 	 */
@@ -204,7 +209,9 @@ public final class GoldenDepartures {
 	private static JsonNode asRecorded(JsonNode output, JsonNode expected) {
 		JsonNode departed = EstimateDepartures.asRecorded(output, expected);
 		JsonNode sized = KafkaSizingDepartures.asRecorded(CacheDepartures.asRecorded(departed, expected), expected);
-		return KneeDepartures.asRecorded(sized, expected);
+		JsonNode judged = StationarityDepartures.asRecorded(KneeDepartures.asRecorded(sized, expected), expected);
+		JsonNode compared = RequestShareDepartures.asRecorded(judged, expected);
+		return UnfinishedSeedDepartures.asRecorded(compared, expected);
 	}
 
 	/**

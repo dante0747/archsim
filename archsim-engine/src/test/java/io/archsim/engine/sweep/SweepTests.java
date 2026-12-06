@@ -43,7 +43,7 @@ class SweepTests {
 
 	@Test
 	void kneeRps_noCompletedStep_isEmpty() {
-		Sweep sweep = sweep(new SweepRow(100, 100.0, null, null, null, null, null, null, null, "d"));
+		Sweep sweep = sweep(new SweepRow(100, 100.0, null, null, null, null, null, null, null, null, null, null, "d"));
 
 		assertThat(sweep.kneeRps()).isEmpty();
 	}
@@ -56,7 +56,7 @@ class SweepTests {
 
 	// a completed step that kept up, all its requests succeeding
 	private static SweepRow row(double rps, @Nullable Double p95) {
-		return new SweepRow(rps, rps, rps, null, p95, p95, p95, 1.0, null, "d" + rps);
+		return new SweepRow(rps, rps, rps, null, p95, p95, p95, 1.0, null, null, null, null, "d" + rps);
 	}
 
 }

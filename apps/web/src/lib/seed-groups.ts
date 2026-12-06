@@ -165,12 +165,24 @@ export function seedRange(runs: Pick<Run, "seed" | "status" | "summary">[], obje
   }
   const finished = done.length;
   const borderline = met > 0 && missed > 0;
+  // runs that agree give a verdict only once every run has finished: one that has not could still miss, or meet
   const verdict =
-    total === 0 || finished === 0 ? null : borderline ? "borderline" : met === finished ? "holds" : missed === finished ? "fails" : null;
+    total === 0 || finished === 0
+      ? null
+      : borderline
+        ? "borderline"
+        : finished < runs.length
+          ? null
+          : met === finished
+            ? "holds"
+            : missed === finished
+              ? "fails"
+              : null;
   const p95 = rangeOf(done.map((r) => r.summary!.p95));
   const parts: (string | null)[] = [];
   if (finished && total) parts.push(met || !missed ? `Meets the objectives in ${met} of ${finished} runs` : `Misses the objectives in ${missed} of ${finished} runs`);
   else if (finished) parts.push(`${finished} runs, no objectives set`);
+  if (finished < runs.length) parts.push(`${finished} of ${runs.length} runs finished`);
   parts.push(rangeText("p95", p95), seedsText(runs.map((r) => r.seed)));
   return {
     runs: runs.length,
