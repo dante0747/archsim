@@ -66,27 +66,45 @@ public final class Campaign {
 	}
 
 	/**
-	 * The experiments to run on the stacks asked for by name, before any stack starts.
+	 * The experiments to run on the stacks asked for by name, before any stack starts: a
+	 * sealed one is left out, saying why, and the stack's others still run.
 	 * @param stacks the stacks
 	 * @param only the one experiment asked for, or null for all
 	 * @return each stack with something to run, and its experiments
-	 * @throws HarnessStopException when one of them is sealed
+	 * @throws HarnessStopException when every experiment asked for is sealed, saying why
+	 * for each
 	 */
 	public Map<String, List<String>> plan(List<String> stacks, @Nullable String only) {
-		return planned(stacks, only, (experiment, why) -> {
-			throw new HarnessStopException(why);
-		});
+		Map<String, List<String>> plan = new LinkedHashMap<>();
+		Map<String, String> sealed = new LinkedHashMap<>();
+		for (String stack : stacks) {
+			for (String experiment : asked(stack, only)) {
+				Optional<String> why = this.seal.apply(Experiments.standard().get(experiment));
+				if (why.isPresent()) {
+					sealed.put(experiment, why.get());
+				}
+				else {
+					plan.computeIfAbsent(stack, (key) -> new ArrayList<>()).add(experiment);
+				}
+			}
+		}
+		if (plan.isEmpty() && !sealed.isEmpty()) {
+			throw new HarnessStopException(String.join("\n", sealed.values()));
+		}
+		sealed.forEach((experiment, why) -> this.machine.log().line("leaving out " + experiment + ": " + why));
+		return plan;
 	}
 
 	/**
-	 * The experiments to run on every stack, before any stack starts: a sealed one is
-	 * left out, saying why.
+	 * The experiments to run on every stack, before any stack starts, as
+	 * {@link #plan(List, String)} plans them.
 	 * @param only the one experiment asked for, or null for all
 	 * @return each stack with something to run, and its experiments
+	 * @throws HarnessStopException when every experiment asked for is sealed, saying why
+	 * for each
 	 */
 	public Map<String, List<String>> planAll(@Nullable String only) {
-		return planned(new ArrayList<>(Experiments.standard().stacks().keySet()), only,
-				(experiment, why) -> this.machine.log().line("leaving out " + experiment + ": " + why));
+		return plan(new ArrayList<>(Experiments.standard().stacks().keySet()), only);
 	}
 
 	/**
@@ -101,22 +119,14 @@ public final class Campaign {
 		new CampaignRun(options, environment, siblings).run(plan);
 	}
 
-	private Map<String, List<String>> planned(List<String> stacks, @Nullable String only, Sealed sealed) {
-		Map<String, List<String>> plan = new LinkedHashMap<>();
-		for (String stack : stacks) {
-			for (String experiment : Experiments.standard().stacks().getOrDefault(stack, List.of())) {
-				if (only != null && !only.equals(experiment)) {
-					continue;
-				}
-				Optional<String> why = this.seal.apply(Experiments.standard().get(experiment));
-				if (why.isPresent()) {
-					sealed.found(experiment, why.get());
-					continue;
-				}
-				plan.computeIfAbsent(stack, (key) -> new ArrayList<>()).add(experiment);
-			}
-		}
-		return plan;
+	// the stack's experiments, or the one asked for alone when it is one of them
+	private static List<String> asked(String stack, @Nullable String only) {
+		return Experiments.standard()
+			.stacks()
+			.getOrDefault(stack, List.of())
+			.stream()
+			.filter((experiment) -> only == null || only.equals(experiment))
+			.toList();
 	}
 
 	/**
@@ -157,16 +167,6 @@ public final class Campaign {
 		 * @return the steps
 		 */
 		ExperimentSteps on(Instruments running, int serviceCpus);
-
-	}
-
-	/**
-	 * What the campaign does with a sealed experiment it finds while planning.
-	 */
-	@FunctionalInterface
-	private interface Sealed {
-
-		void found(String experiment, String why);
 
 	}
 

@@ -11,8 +11,8 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * A stack's command: a held-out experiment it would run stops it before Docker starts,
- * and an experiment it does not know is refused.
+ * A stack's command: a stack whose every experiment is sealed stops it before Docker
+ * starts, saying why, and an experiment it does not know is refused.
  */
 class StackCommandTests {
 

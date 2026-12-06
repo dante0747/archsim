@@ -208,6 +208,7 @@ the engine in its own process
 experiment takes 20 to 30 minutes on the machine below.
 
 ```bash
+./gradlew :archsim-benchmarks:run --args="postgres"                  # pg-mixed and pg-hot-row
 ./gradlew :archsim-benchmarks:run --args="cache"                     # cache-aside
 ./gradlew :archsim-benchmarks:run --args="kafka"                     # kafka
 ./gradlew :archsim-benchmarks:run --args="postgres --only pg-mixed"  # one experiment of a stack
@@ -218,9 +219,10 @@ experiment takes 20 to 30 minutes on the machine below.
 ```
 
 A held-out experiment runs only on its frozen engine, from a clean checkout
-([Held-out experiments](#held-out-experiments)): asked for by its stack it stops the command before
-Docker starts, and `all` leaves it out. pg-mixed, pg-hot-row, cache-aside and kafka were never held
-out and run on any engine. `make benchmark` runs `all`, `baselines` and `report --json`. The
+([Held-out experiments](#held-out-experiments)). Otherwise a stack's command, or `all`, leaves it
+out and says why, and stops before Docker starts if nothing is left to run: `postgres` skips
+pg-read and pg-bursty, `java-mixed` stops. pg-mixed, pg-hot-row, cache-aside and kafka were never
+held out and run on any engine. `make benchmark` runs `all`, `baselines` and `report --json`. The
 harness's [README](../archsim-benchmarks/README.md#commands) lists every command and its options.
 
 - Keep the machine otherwise idle and cool: other work, and a clock that has fallen after long

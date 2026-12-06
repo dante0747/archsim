@@ -14,7 +14,7 @@ public final class HarnessStopException extends RuntimeException {
 
 	/**
 	 * A stop.
-	 * @param reason why, in a sentence
+	 * @param reason why, a line for each reason
 	 */
 	public HarnessStopException(String reason) {
 		super(reason);

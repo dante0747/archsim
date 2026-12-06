@@ -18,8 +18,9 @@ import io.archsim.benchmarks.experiments.Experiments;
 /**
  * A stack's command ({@code postgres}, {@code cache}, ...) or {@code all}: each of its
  * experiments calibrated, predicted, measured and compared on Docker. A held-out
- * experiment runs only on a frozen engine with nothing uncommitted; asked for by its
- * stack it stops the command before any stack starts, and {@code all} leaves it out.
+ * experiment runs only on a frozen engine with nothing uncommitted; otherwise the command
+ * leaves it out, saying why, and stops before any stack starts when that leaves nothing
+ * to run.
  */
 @Command(
 		description = "calibrate, predict, measure and compare the stack's experiments on Docker (held-out "

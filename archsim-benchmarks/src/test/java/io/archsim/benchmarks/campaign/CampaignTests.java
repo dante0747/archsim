@@ -37,8 +37,6 @@ import static org.assertj.core.api.Assertions.catchThrowable;
  */
 class CampaignTests {
 
-	private static final String HELD_OUT = "held out";
-
 	// the laptop's Docker VM, as its kernel lists the CPUs' siblings
 	private static final String SIBLINGS = "0 0-1\n1 0-1\n2 2-3\n3 2-3\n4 4-5\n5 4-5\n6 6-7\n7 6-7\n";
 
@@ -46,14 +44,49 @@ class CampaignTests {
 
 	private final Logs logs = new Logs();
 
+	// pg-read and pg-bursty are held out on pg-mixed's stack
 	@Test
-	void plan_aStackOfASealedExperiment_stopsBeforeDocker(@TempDir Path root) throws IOException {
+	void plan_aStackWithSealedExperiments_plansTheOthers(@TempDir Path root) throws IOException {
+		Map<String, List<String>> plan = campaign(root, SIBLINGS, PlayedSteps.Script.TOP_MEETS)
+			.plan(List.of("postgres"), null);
+
+		assertThat(plan).containsExactly(Map.entry("postgres", List.of("pg-mixed", "pg-hot-row")));
+	}
+
+	@Test
+	void plan_aStackWithSealedExperiments_saysWhy(@TempDir Path root) throws IOException {
+		campaign(root, SIBLINGS, PlayedSteps.Script.TOP_MEETS).plan(List.of("postgres"), null);
+
+		assertThat(this.logs.text().lines()).contains("[12:34:56] leaving out pg-read: pg-read is held out",
+				"[12:34:56] leaving out pg-bursty: pg-bursty is held out");
+	}
+
+	@Test
+	void plan_aStackOfASealedExperiment_stopsSayingWhy(@TempDir Path root) throws IOException {
 		Campaign campaign = campaign(root, SIBLINGS, PlayedSteps.Script.TOP_MEETS);
 
 		Throwable thrown = catchThrowable(() -> campaign.plan(List.of("go-mixed"), null));
 
-		assertThat(thrown).isInstanceOf(HarnessStopException.class).hasMessage(HELD_OUT);
-		assertThat(this.events).isEmpty();
+		assertThat(thrown).isInstanceOf(HarnessStopException.class).hasMessage("go-mixed is held out");
+	}
+
+	@Test
+	void plan_aStackOfSealedExperiments_stopsSayingWhyForEach(@TempDir Path root) throws IOException {
+		Campaign campaign = campaign(root, SIBLINGS, PlayedSteps.Script.TOP_MEETS);
+
+		Throwable thrown = catchThrowable(() -> campaign.plan(List.of("java-mixed"), null));
+
+		assertThat(thrown).isInstanceOf(HarnessStopException.class)
+			.hasMessage("java-mixed is held out\njava-hot-row is held out");
+	}
+
+	@Test
+	void plan_onlyASealedExperiment_stopsSayingWhy(@TempDir Path root) throws IOException {
+		Campaign campaign = campaign(root, SIBLINGS, PlayedSteps.Script.TOP_MEETS);
+
+		Throwable thrown = catchThrowable(() -> campaign.plan(List.of("postgres"), "pg-read"));
+
+		assertThat(thrown).isInstanceOf(HarnessStopException.class).hasMessage("pg-read is held out");
 	}
 
 	@Test
@@ -68,7 +101,16 @@ class CampaignTests {
 	void planAll_sealedExperiments_saysWhy(@TempDir Path root) throws IOException {
 		campaign(root, SIBLINGS, PlayedSteps.Script.TOP_MEETS).planAll(null);
 
-		assertThat(this.logs.text().lines()).contains("[12:34:56] leaving out chain: held out");
+		assertThat(this.logs.text().lines()).contains("[12:34:56] leaving out chain: chain is held out");
+	}
+
+	@Test
+	void planAll_onlyASealedExperiment_stopsSayingWhy(@TempDir Path root) throws IOException {
+		Campaign campaign = campaign(root, SIBLINGS, PlayedSteps.Script.TOP_MEETS);
+
+		Throwable thrown = catchThrowable(() -> campaign.planAll("pg-read"));
+
+		assertThat(thrown).isInstanceOf(HarnessStopException.class).hasMessage("pg-read is held out");
 	}
 
 	@Test
@@ -209,7 +251,7 @@ class CampaignTests {
 	}
 
 	private static Optional<String> sealHeldOut(Experiment experiment) {
-		return experiment.isHeldOut() ? Optional.of(HELD_OUT) : Optional.empty();
+		return experiment.isHeldOut() ? Optional.of(experiment.id() + " is held out") : Optional.empty();
 	}
 
 }

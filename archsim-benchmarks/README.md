@@ -52,9 +52,9 @@ With Docker, on this machine:
 
 The stacks are `postgres`, `cache`, `kafka`, `java-mixed`, `go-mixed`, `python-mixed`, `chain`,
 `cache-ttl`, `python-cores`, `python-wide`, `go-pool`, `java-small-heap`, `java-narrow` and
-`go-pool-6`. A held-out experiment runs only on a frozen engine, from a clean checkout: asked for by
-name it stops before Docker starts, and `all` skips it. [Reproduce](../docs/validation.md#reproduce)
-gives the full procedure.
+`go-pool-6`. A held-out experiment runs only on a frozen engine, from a clean checkout; otherwise a
+stack's command, or `all`, skips it and says why, and stops before Docker starts if nothing is left.
+[Reproduce](../docs/validation.md#reproduce) gives the full procedure.
 
 ## Packages
 
