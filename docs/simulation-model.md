@@ -396,7 +396,11 @@ Technology behaviour (settings with `auto` defaults):
   `messageSizeKb` per message), publishers block until it falls below 90% of that: they wait
   instead of failing (`publishBlockedMs`).
 - `visibilityTimeoutS` (SQS 30 s, Pub/Sub 10 s): a message still being processed when it runs
-  out becomes visible again and another consumer processes it too (`redeliveries`).
+  out becomes visible again as one message, and another consumer processes it too
+  (`redeliveries`). The delivery that ran out counts among its `maxDeliveries`, as a receive
+  counts for SQS, so a message whose consumers keep running out is dead-lettered when its last
+  delivery runs out, even if those consumers succeed
+  ([ADR-0135](adr/0135-count-a-delivery-whose-visibility-timeout-runs-out-and-keep-one-copy.md)).
 - `fifo` (SQS): publishes above `fifoLimitRps` (300) are throttled.
 - `delivery: at_most_once` (core NATS): a full backlog drops the message silently; the
   publisher still gets its acknowledgement (`dropped`).

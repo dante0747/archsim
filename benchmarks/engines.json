@@ -78,5 +78,14 @@
     "tag": null,
     "tunedOn": ["pg-mixed", "pg-hot-row", "cache-aside", "kafka", "java-mixed", "go-mixed", "python-mixed", "chain", "cache-ttl"],
     "note": "1.6.5 has a quick check read a part's queue from queueMean, which every part writes, where 1.6.4 looked for a queueLength no part writes, and count a queue as growing when its trend, carried to the end of the run, would add more to the wait than the p95 may drift (ADR-0134). It changes only which quick checks are answered from their sample, which no benchmark runs; the inputs, the range and the host fit stay 1.6.0's, and so does tunedOn. Not frozen."
+  },
+  {
+    "version": "1.6.6",
+    "engine": "java",
+    "engineTree": null,
+    "frozenAt": null,
+    "tag": null,
+    "tunedOn": ["pg-mixed", "pg-hot-row", "cache-aside", "kafka", "java-mixed", "go-mixed", "python-mixed", "chain", "cache-ttl"],
+    "note": "1.6.6 makes a message whose visibility timeout runs out reappear as one message, the delivery that ran out counted among its deliveries, where 1.6.5 also put it back when that delivery then failed and its copy kept the deliveries from before (ADR-0135). It changes only designs with a visibility timeout, which no benchmark has; the inputs, the range and the host fit stay 1.6.0's, and so does tunedOn. Not frozen."
   }
 ]
