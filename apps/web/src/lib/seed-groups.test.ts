@@ -57,7 +57,18 @@ describe("seed ranges", () => {
     expect(fails.text.startsWith("Misses the objectives in 2 of 2 runs")).toBe(true);
     const waiting = seedRange([seedRun(42, 5.25), seedRun(43, null, "running")], {});
     expect([waiting.finished, waiting.runs, waiting.verdict]).toEqual([1, 2, null]);
-    expect(waiting.text).toBe("1 runs, no objectives set · p95 5.3 ms · seeds 42–43");
+    expect(waiting.text).toBe("1 runs, no objectives set · 1 of 2 runs finished · p95 5.3 ms · seeds 42–43");
+  });
+
+  it("gives no verdict while a run has not finished, and says how many have, as the engine does", () => {
+    const r = seedRange([seedRun(7, 90), seedRun(8, 90), seedRun(9, null, "failed")], OBJ);
+    expect(r.verdict).toBeNull();
+    expect(r.text).toBe("Meets the objectives in 2 of 2 runs · 2 of 3 runs finished · p95 90 ms · seeds 7–9");
+    expect(seedRange([seedRun(7, 300), seedRun(8, null, "failed")], OBJ).verdict).toBeNull();
+  });
+
+  it("stays borderline when the finished runs disagree, whatever the others do", () => {
+    expect(seedRange([seedRun(7, 90), seedRun(8, 300), seedRun(9, null, "running")], OBJ).verdict).toBe("borderline");
   });
 
   it("formats like the scorecard and finds medians", () => {

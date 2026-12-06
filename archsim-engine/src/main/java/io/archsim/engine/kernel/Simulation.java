@@ -66,6 +66,7 @@ public final class Simulation {
 	 * An event that happens after a delay.
 	 * @param delay milliseconds from now, at least 0
 	 * @return the event, scheduled
+	 * @throws IllegalArgumentException when the delay is negative or not a number
 	 */
 	public Timeout timeout(double delay) {
 		return new Timeout(this, delay);
@@ -77,8 +78,10 @@ public final class Simulation {
 	 * happens.
 	 * @param delay milliseconds from now; zero or less for none
 	 * @param next what to do then
+	 * @throws IllegalArgumentException when the delay is not a number
 	 */
 	public void after(double delay, Runnable next) {
+		Timeout.requireNumber(delay);
 		if (delay > 0) {
 			timeout(delay).then(next);
 		}

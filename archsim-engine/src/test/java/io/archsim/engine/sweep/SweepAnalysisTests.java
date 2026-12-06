@@ -108,6 +108,24 @@ class SweepAnalysisTests {
 	}
 
 	@Test
+	void of_aStepAboveTheHeaviestWithoutAResult_saysSoAndClaimsNoSaturation() {
+		SweepAnalysis analysis = SweepAnalysis
+			.of(List.of(row(100, 100.0, 50.0, null), row(200, 200.0, 60.0, null), row(300, null, null, null)), P95);
+
+		assertThat(analysis.verdict())
+			.isEqualTo("Holds 200 req/s within the objectives; the step above it has no result.");
+	}
+
+	@Test
+	void of_stepsAboveTheHeaviestWithoutAResult_countThem() {
+		SweepAnalysis analysis = SweepAnalysis
+			.of(List.of(row(100, 100.0, 50.0, null), row(200, null, null, null), row(300, null, null, null)), P95);
+
+		assertThat(analysis.verdict())
+			.isEqualTo("Holds 100 req/s within the objectives; the 2 steps above it have no result.");
+	}
+
+	@Test
 	void of_theLightestStepMissingTheObjectives_saysSo() {
 		SweepAnalysis analysis = SweepAnalysis.of(List.of(row(1234.5, 1234.0, 320.0, "API")), P95);
 

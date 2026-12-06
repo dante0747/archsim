@@ -36,6 +36,22 @@ class SimulationTests {
 	}
 
 	@Test
+	void timeout_aDelayThatIsNotANumber_isRefused() {
+		assertThatIllegalArgumentException().isThrownBy(() -> this.simulation.timeout(Double.NaN))
+			.withMessage("A delay that is not a number");
+	}
+
+	@Test
+	void after_aDelayThatIsNotANumber_isRefused() {
+		List<Double> went = new ArrayList<>();
+
+		assertThatIllegalArgumentException()
+			.isThrownBy(() -> this.simulation.after(Double.NaN, () -> went.add(this.simulation.now())))
+			.withMessage("A delay that is not a number");
+		assertThat(went).isEmpty();
+	}
+
+	@Test
 	void after_noDelay_goesOnAtOnceWithoutAnEvent() {
 		List<Double> went = new ArrayList<>();
 

@@ -111,6 +111,10 @@ for when that version changes.
 
 ### Fixed
 
+- **What did not finish is said (engine 1.6.8,
+  [ADR-0138](docs/adr/0138-say-what-did-not-finish.md), proposed).** A finding names the requests
+  a run's drain ended before, and a seed group or a sweep no longer answers for runs without a result.
+
 - **A sweep judges a design with a queue by its lost messages and its messages' age (engine 1.6.7,
   [ADR-0137](docs/adr/0137-judge-a-sweeps-steps-by-the-objectives-a-runs-verdict-judges.md),
   proposed).** The breaking point and the CI check's knee use the run verdict's objectives.
