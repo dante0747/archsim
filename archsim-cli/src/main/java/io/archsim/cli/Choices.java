@@ -55,7 +55,8 @@ abstract class Choices<T extends Enum<T> & JsonEnum> implements ITypeConverter<T
 	}
 
 	/**
-	 * What a design is imported from: {@code compose}, {@code k8s} or {@code terraform}.
+	 * What a design is imported from: {@code compose}, {@code k8s}, {@code terraform},
+	 * {@code mermaid} or {@code c4}.
 	 */
 	static final class ImportFormats extends Choices<ImportFormat> {
 

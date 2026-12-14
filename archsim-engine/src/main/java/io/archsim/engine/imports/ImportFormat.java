@@ -15,7 +15,16 @@ public enum ImportFormat implements JsonEnum {
 	K8S("k8s"),
 
 	/** A Terraform plan or state, as {@code terraform show -json} writes it. */
-	TERRAFORM("terraform");
+	TERRAFORM("terraform"),
+
+	/** A Mermaid flowchart, alone or in a markdown file (ADR-0140). */
+	MERMAID("mermaid"),
+
+	/**
+	 * A C4 model diagram in C4-PlantUML's macros or Mermaid's, alone or in markdown
+	 * (ADR-0140).
+	 */
+	C4("c4");
 
 	/** The formats' names, in the words of a refusal. */
 	private static final String NAMES = Arrays.stream(values())

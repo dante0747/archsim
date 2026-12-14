@@ -289,8 +289,8 @@ function useCommands(onShowShortcuts: () => void, onImport: () => void): Command
       {
         id: "import-infra",
         group: "Project",
-        label: "Import from docker-compose · Kubernetes · Terraform",
-        keywords: "k8s manifests yaml terraform plan infrastructure existing",
+        label: "Import from docker-compose · Kubernetes · Terraform · Mermaid · C4",
+        keywords: "k8s manifests yaml terraform plan infrastructure existing mermaid flowchart diagram rfc c4 plantuml",
         icon: <FileInput className={i} />,
         run: () => ui().setImportOpen(true),
       },

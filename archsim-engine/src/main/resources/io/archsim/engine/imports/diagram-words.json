@@ -1,0 +1,835 @@
+{
+  "about": "The words an architecture diagram's boxes say what they are with (ADR-0140), each found whole and in any case but exactWords. In each list the first term a text holds wins, so the specific come first. technologies make a box their part; qualifiers name a technology only for a part whose type is known; kinds say a part's type; roles make a box naming infrastructure a service that uses it; serverless words make a service serverless; offPath words are not on the request path.",
+  "technologies": [
+    {
+      "type": "message_queue",
+      "words": [
+        "dynamodb streams",
+        "kinesis",
+        "event hubs"
+      ]
+    },
+    {
+      "type": "message_queue",
+      "technology": "redis_streams",
+      "words": [
+        "redis streams",
+        "redis stream",
+        "redis queue"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "postgresql",
+      "words": [
+        "postgresql",
+        "postgres",
+        "aurora postgresql",
+        "timescaledb",
+        "postgis"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "mysql",
+      "words": [
+        "mysql",
+        "aurora mysql",
+        "percona"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "mariadb",
+      "words": [
+        "mariadb"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "sqlserver",
+      "words": [
+        "sql server",
+        "mssql",
+        "azure sql"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "oracle",
+      "words": [
+        "oracle database",
+        "oracle db"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "cockroachdb",
+      "words": [
+        "cockroachdb",
+        "cockroach"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "yugabytedb",
+      "words": [
+        "yugabytedb",
+        "yugabyte"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "mongodb",
+      "words": [
+        "mongodb",
+        "mongo",
+        "documentdb"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "cassandra",
+      "words": [
+        "cassandra",
+        "keyspaces"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "scylladb",
+      "words": [
+        "scylladb",
+        "scylla"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "dynamodb",
+      "words": [
+        "dynamodb",
+        "dynamo"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "couchbase",
+      "words": [
+        "couchbase"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "elasticsearch",
+      "words": [
+        "elasticsearch"
+      ]
+    },
+    {
+      "type": "database",
+      "technology": "opensearch",
+      "words": [
+        "opensearch"
+      ]
+    },
+    {
+      "type": "message_queue",
+      "technology": "kafka",
+      "words": [
+        "kafka",
+        "msk",
+        "confluent",
+        "redpanda"
+      ]
+    },
+    {
+      "type": "message_queue",
+      "technology": "rabbitmq",
+      "words": [
+        "rabbitmq",
+        "rabbit",
+        "amqp"
+      ]
+    },
+    {
+      "type": "message_queue",
+      "technology": "sqs",
+      "words": [
+        "sqs",
+        "elasticmq"
+      ]
+    },
+    {
+      "type": "message_queue",
+      "technology": "pubsub",
+      "words": [
+        "pub/sub",
+        "pubsub",
+        "sns",
+        "eventbridge",
+        "event grid"
+      ]
+    },
+    {
+      "type": "message_queue",
+      "technology": "nats",
+      "words": [
+        "nats",
+        "jetstream"
+      ]
+    },
+    {
+      "type": "cache",
+      "technology": "redis",
+      "words": [
+        "redis",
+        "elasticache",
+        "memorystore"
+      ]
+    },
+    {
+      "type": "cache",
+      "technology": "valkey",
+      "words": [
+        "valkey"
+      ]
+    },
+    {
+      "type": "cache",
+      "technology": "memcached",
+      "words": [
+        "memcached",
+        "memcache"
+      ]
+    },
+    {
+      "type": "cache",
+      "technology": "varnish",
+      "words": [
+        "varnish"
+      ]
+    },
+    {
+      "type": "cache",
+      "technology": "cdn",
+      "words": [
+        "cdn",
+        "cloudfront",
+        "cloudflare",
+        "fastly",
+        "akamai",
+        "front door"
+      ]
+    },
+    {
+      "type": "load_balancer",
+      "technology": "api_gateway",
+      "words": [
+        "api gateway",
+        "apigee",
+        "api management"
+      ]
+    },
+    {
+      "type": "load_balancer",
+      "technology": "aws_alb",
+      "words": [
+        "alb",
+        "elb",
+        "nlb",
+        "application load balancer"
+      ]
+    },
+    {
+      "type": "load_balancer",
+      "technology": "nginx",
+      "words": [
+        "nginx",
+        "openresty"
+      ]
+    },
+    {
+      "type": "load_balancer",
+      "technology": "haproxy",
+      "words": [
+        "haproxy"
+      ]
+    },
+    {
+      "type": "load_balancer",
+      "technology": "envoy",
+      "words": [
+        "envoy"
+      ]
+    },
+    {
+      "type": "load_balancer",
+      "technology": "traefik",
+      "words": [
+        "traefik"
+      ]
+    },
+    {
+      "type": "load_balancer",
+      "technology": "kong",
+      "words": [
+        "kong"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "payments",
+      "words": [
+        "stripe",
+        "paypal",
+        "adyen",
+        "braintree",
+        "payment gateway",
+        "payment provider",
+        "payment processor"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "email",
+      "words": [
+        "sendgrid",
+        "mailgun",
+        "postmark",
+        "amazon ses",
+        "ses",
+        "mailchimp",
+        "email gateway"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "sms",
+      "words": [
+        "twilio",
+        "vonage",
+        "sms gateway"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "identity",
+      "words": [
+        "auth0",
+        "okta",
+        "cognito",
+        "keycloak",
+        "identity provider",
+        "entra id",
+        "azure ad"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "llm",
+      "words": [
+        "openai",
+        "anthropic",
+        "claude",
+        "bedrock",
+        "gemini",
+        "vertex ai"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "object_storage",
+      "words": [
+        "s3",
+        "blob storage",
+        "gcs",
+        "cloud storage",
+        "object storage",
+        "minio",
+        "object store"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "maps",
+      "words": [
+        "google maps",
+        "mapbox"
+      ]
+    },
+    {
+      "type": "mobile_app",
+      "technology": "react_native",
+      "words": [
+        "react native"
+      ]
+    },
+    {
+      "type": "mobile_app",
+      "technology": "flutter",
+      "words": [
+        "flutter"
+      ]
+    },
+    {
+      "type": "mobile_app",
+      "technology": "ios",
+      "words": [
+        "ios",
+        "iphone"
+      ]
+    },
+    {
+      "type": "mobile_app",
+      "technology": "android",
+      "words": [
+        "android"
+      ]
+    },
+    {
+      "type": "mobile_app",
+      "technology": "mobile",
+      "words": [
+        "mobile app"
+      ]
+    },
+    {
+      "type": "web_client",
+      "technology": "browser",
+      "words": [
+        "web browser",
+        "browser",
+        "spa",
+        "single-page app",
+        "single-page application",
+        "single page app",
+        "single page application"
+      ]
+    },
+    {
+      "type": "web_client",
+      "technology": "react",
+      "words": [
+        "react"
+      ]
+    },
+    {
+      "type": "web_client",
+      "technology": "angular",
+      "words": [
+        "angular"
+      ]
+    },
+    {
+      "type": "web_client",
+      "technology": "vue",
+      "words": [
+        "vue"
+      ]
+    },
+    {
+      "type": "web_client",
+      "technology": "svelte",
+      "words": [
+        "svelte"
+      ]
+    },
+    {
+      "type": "api_consumer",
+      "technology": "api_client",
+      "words": [
+        "api client",
+        "api consumer"
+      ]
+    },
+    {
+      "type": "service",
+      "technology": "java",
+      "words": [
+        "java",
+        "spring boot",
+        "kotlin",
+        "quarkus",
+        "micronaut"
+      ]
+    },
+    {
+      "type": "service",
+      "technology": "nodejs",
+      "words": [
+        "node.js",
+        "nodejs",
+        "nestjs"
+      ]
+    },
+    {
+      "type": "service",
+      "technology": "go",
+      "words": [
+        "golang"
+      ],
+      "exactWords": [
+        "Go"
+      ]
+    },
+    {
+      "type": "service",
+      "technology": "python",
+      "words": [
+        "python",
+        "django",
+        "flask",
+        "fastapi"
+      ]
+    },
+    {
+      "type": "service",
+      "technology": "dotnet",
+      "words": [
+        ".net",
+        "dotnet",
+        "asp.net",
+        "c#"
+      ]
+    },
+    {
+      "type": "service",
+      "technology": "rust",
+      "words": [
+        "rust"
+      ]
+    },
+    {
+      "type": "service",
+      "technology": "php",
+      "words": [
+        "php",
+        "laravel",
+        "symfony"
+      ]
+    },
+    {
+      "type": "service",
+      "technology": "ruby",
+      "words": [
+        "ruby",
+        "ruby on rails"
+      ]
+    }
+  ],
+  "qualifiers": [
+    {
+      "type": "database",
+      "technology": "oracle",
+      "words": [
+        "oracle"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "payments",
+      "words": [
+        "payments",
+        "payment",
+        "billing"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "email",
+      "words": [
+        "email",
+        "e-mail",
+        "mail",
+        "smtp"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "sms",
+      "words": [
+        "sms",
+        "text messages"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "identity",
+      "words": [
+        "identity",
+        "auth",
+        "sso",
+        "login",
+        "oauth",
+        "idp"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "llm",
+      "words": [
+        "llm",
+        "gpt"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "object_storage",
+      "words": [
+        "storage",
+        "files",
+        "bucket"
+      ]
+    },
+    {
+      "type": "external_api",
+      "technology": "maps",
+      "words": [
+        "maps",
+        "geocoding"
+      ]
+    },
+    {
+      "type": "web_client",
+      "technology": "nextjs",
+      "words": [
+        "next.js",
+        "nextjs"
+      ]
+    },
+    {
+      "type": "web_client",
+      "technology": "browser",
+      "words": [
+        "web",
+        "website"
+      ]
+    },
+    {
+      "type": "mobile_app",
+      "technology": "mobile",
+      "words": [
+        "mobile"
+      ]
+    },
+    {
+      "type": "api_consumer",
+      "technology": "api_client",
+      "words": [
+        "partner",
+        "partners",
+        "integration",
+        "integrations"
+      ]
+    },
+    {
+      "type": "api_consumer",
+      "technology": "rest",
+      "words": [
+        "rest",
+        "openapi"
+      ]
+    },
+    {
+      "type": "api_consumer",
+      "technology": "graphql",
+      "words": [
+        "graphql"
+      ]
+    }
+  ],
+  "kinds": [
+    {
+      "type": "load_balancer",
+      "words": [
+        "load balancer",
+        "load-balancer",
+        "lb",
+        "reverse proxy",
+        "ingress",
+        "gateway",
+        "proxy"
+      ]
+    },
+    {
+      "type": "message_queue",
+      "words": [
+        "message queue",
+        "queue",
+        "topic",
+        "event bus",
+        "message bus",
+        "event stream",
+        "stream",
+        "broker",
+        "service bus",
+        "event hub"
+      ]
+    },
+    {
+      "type": "cache",
+      "words": [
+        "cache"
+      ]
+    },
+    {
+      "type": "database",
+      "words": [
+        "database",
+        "db",
+        "datastore",
+        "data store",
+        "store",
+        "search index",
+        "rds",
+        "aurora",
+        "cloud sql",
+        "spanner",
+        "firestore",
+        "cosmos db",
+        "sql",
+        "nosql",
+        "data warehouse"
+      ]
+    },
+    {
+      "type": "external_api",
+      "words": [
+        "external",
+        "third party",
+        "third-party",
+        "3rd party"
+      ]
+    },
+    {
+      "type": "traffic_source",
+      "words": [
+        "users",
+        "user",
+        "customers",
+        "customer",
+        "clients",
+        "client",
+        "visitors",
+        "visitor",
+        "shoppers",
+        "shopper",
+        "people",
+        "players"
+      ]
+    }
+  ],
+  "roles": [
+    "service",
+    "services",
+    "svc",
+    "api",
+    "worker",
+    "workers",
+    "consumer",
+    "consumers",
+    "producer",
+    "processor",
+    "handler",
+    "listener",
+    "job",
+    "jobs",
+    "app",
+    "application",
+    "backend",
+    "frontend",
+    "bff",
+    "exporter",
+    "connector",
+    "ui",
+    "admin",
+    "console",
+    "dashboard",
+    "manager",
+    "scheduler",
+    "indexer",
+    "projector",
+    "aggregator",
+    "sender",
+    "writer",
+    "reader",
+    "updater",
+    "migrator",
+    "loader",
+    "ingest",
+    "ingestion",
+    "warmer"
+  ],
+  "serverless": [
+    "lambda",
+    "aws lambda",
+    "function",
+    "functions",
+    "cloud function",
+    "cloud functions",
+    "azure functions",
+    "serverless",
+    "faas"
+  ],
+  "offPath": [
+    {
+      "what": "monitoring",
+      "words": [
+        "prometheus",
+        "grafana",
+        "datadog",
+        "new relic",
+        "dynatrace",
+        "monitoring",
+        "alertmanager",
+        "pagerduty",
+        "alerting"
+      ]
+    },
+    {
+      "what": "logging",
+      "words": [
+        "logging",
+        "logs",
+        "loki",
+        "splunk",
+        "kibana",
+        "logstash",
+        "fluentd",
+        "fluent bit",
+        "elk"
+      ]
+    },
+    {
+      "what": "tracing",
+      "words": [
+        "tracing",
+        "jaeger",
+        "zipkin",
+        "opentelemetry",
+        "otel"
+      ]
+    },
+    {
+      "what": "error tracking",
+      "words": [
+        "sentry"
+      ]
+    },
+    {
+      "what": "CI/CD",
+      "words": [
+        "ci/cd",
+        "ci",
+        "cd",
+        "jenkins",
+        "github actions",
+        "gitlab ci",
+        "argo cd",
+        "argocd",
+        "circleci",
+        "spinnaker"
+      ]
+    }
+  ]
+}

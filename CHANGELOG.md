@@ -8,6 +8,36 @@ for when that version changes.
 
 ## [Unreleased]
 
+### Added
+
+- **Import a design from a C4 diagram
+  ([ADR-0140](docs/adr/0140-build-a-design-from-an-architecture-diagram.md), proposed).**
+  `archsim import c4`, `POST /import`, `import_design` and the web app's import dialog read a C4
+  model diagram in C4-PlantUML's macros or a Mermaid C4 diagram (which the `mermaid` format reads
+  too), alone or in a markdown file: people, systems, containers and components become parts by
+  the same rules as a flowchart's boxes, a container's technology first, and relations become
+  links; `Rel_Back` is drawn from its second element to its first, `BiRel` is suggested, and
+  boundaries and deployment nodes are groups.
+
+- **Import a design from a Mermaid flowchart
+  ([ADR-0140](docs/adr/0140-build-a-design-from-an-architecture-diagram.md), proposed).**
+  `archsim import mermaid`, `POST /import`, the MCP server's `import_design` and the web app's
+  import dialog read a flowchart, alone or in a markdown file such as an RFC: a part per box on the
+  request path, by its shape (a cylinder is a database) and the technology or kind its words name,
+  and a link per arrow, with the report listing each guess. Lines without arrowheads, two-way
+  arrows and arrows out of a database are suggested, not linked; monitoring and CI boxes and
+  subgraphs are left out. A diagram sets no number, and one with more boxes or arrows than a design
+  holds is refused. ArchSim's own Mermaid export reads back with its technologies, replicas,
+  autoscaling ranges, shards, read replicas, timeouts and cache misses, marked assumed.
+
+- **An agent can build a design from an architecture diagram through the MCP server
+  ([ADR-0140](docs/adr/0140-build-a-design-from-an-architecture-diagram.md), proposed).** The
+  prompt `design_from_diagram` has the agent turn a diagram (Mermaid, C4, Excalidraw or Miro JSON,
+  draw.io, a picture of a whiteboard, prose) into a design: one part per box, one link per arrow,
+  no number the diagram does not state, then validation and analysis, with a report of what it
+  mapped, guessed and ignored. The guide it follows is also a resource,
+  `archsim://guides/design-from-diagram`, which the server's instructions name.
+
 ## [2.0.0] - 2026-12-07
 
 The fixes of a review of how far the simulations can be trusted, and more of the accuracy

@@ -31,8 +31,9 @@ import io.archsim.model.text.PythonText;
  * {@code session.json.gz} ({@code scripts/export_mcp_cases.py}, since deleted) sent, in
  * order, to one Java server, serving the files the Python server served, and its answer
  * compared with Python's ({@link Answers}): the same tools, resources and instructions,
- * the same results, the same refusals, but for the engine a result names, its own, and
- * the departures ADR-0058 lists, checked here as they are.
+ * the same results, the same refusals, but for the engine a result names, its own, the
+ * departures ADR-0058 lists, checked here as they are, and the later ones each
+ * {@code *Answers} class reads.
  */
 class McpSessionTests {
 
@@ -136,8 +137,10 @@ class McpSessionTests {
 			this.pricedAtZero.learn(request.at("/params/arguments/document"), python, McpSession.JSON.readTree(text));
 			JsonNode design = exchange.get("request").toString().contains(RUN) ? this.runDesign : designOf(request);
 			JsonNode costed = QueueCarriedCosts.asPython(request, python, this.pricedAtZero.asPython(text));
-			JsonNode answered = UpgradeAnswers.asPython(request,
-					KneeAnswers.asPython(request, python, CompareAnswers.asPython(request, python, costed)), design);
+			JsonNode compared = CompareAnswers.asPython(request, python, costed);
+			JsonNode knees = KneeAnswers.asPython(request, python, compared);
+			JsonNode upgraded = UpgradeAnswers.asPython(request, knees, design);
+			JsonNode answered = DiagramAnswers.asPython(request, python, upgraded);
 			AnswerComparison.assertAnsweredAs(python, answered, request);
 		}
 

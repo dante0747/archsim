@@ -46,7 +46,33 @@ final class ImportFinish {
 	 */
 	void finish() {
 		fitMemory();
-		wireCacheMisses();
+		List<String> databases = this.design.nodes()
+			.stream()
+			.filter((node) -> isType(node, "database"))
+			.map((node) -> node.path("id").stringValue())
+			.toList();
+		for (UnroutedCache cache : unroutedCaches()) {
+			if (isCacheAside(cache.callers(), cache.databaseLinks())) {
+				readOnMiss(cache.cacheId(), cache.databaseLinks());
+			}
+			else {
+				missTo(cache.cacheId(), cache.callers(), databases);
+			}
+		}
+	}
+
+	/**
+	 * Fits memory limits and reads a cache's misses as cache-aside where its callers'
+	 * links allow it, adding no link: for a design whose every link is stated, such as
+	 * ArchSim's own export.
+	 */
+	void finishAsDrawn() {
+		fitMemory();
+		for (UnroutedCache cache : unroutedCaches()) {
+			if (isCacheAside(cache.callers(), cache.databaseLinks())) {
+				readOnMiss(cache.cacheId(), cache.databaseLinks());
+			}
+		}
 	}
 
 	/**
@@ -98,18 +124,16 @@ final class ImportFinish {
 	}
 
 	/**
-	 * Who reads the data on a cache miss (a guess). When every service that uses a cache
-	 * also calls one database, they do it themselves (cache-aside): their links to it get
-	 * reads only on a miss. Otherwise the cache's misses go to the database its callers
-	 * use, when there is one, or to the design's only database (read-through). A cache
-	 * whose misses go nowhere makes the design invalid.
+	 * The caches whose misses no link reads (a CDN aside, whose misses go to its origin),
+	 * with who calls them and those callers' links to databases. When every service that
+	 * uses a cache also calls one database, they do it themselves (cache-aside): their
+	 * links to it get reads only on a miss. Otherwise the cache's misses go to the
+	 * database its callers use, when there is one, or to the design's only database
+	 * (read-through), a guess. A cache whose misses go nowhere makes the design invalid.
+	 * @return the caches, in the design's order
 	 */
-	private void wireCacheMisses() {
-		List<String> databases = this.design.nodes()
-			.stream()
-			.filter((node) -> isType(node, "database"))
-			.map((node) -> node.path("id").stringValue())
-			.toList();
+	private List<UnroutedCache> unroutedCaches() {
+		List<UnroutedCache> caches = new ArrayList<>();
 		for (ObjectNode cache : List.copyOf(this.design.nodes())) {
 			String cacheId = cache.path("id").stringValue();
 			if (!isType(cache, "cache") || "cdn".equals(cache.path("config").path("technology").asString(null))
@@ -119,16 +143,11 @@ final class ImportFinish {
 			List<String> callers = this.design.callers(cacheId);
 			List<ObjectNode> databaseLinks = databaseLinks(callers);
 			if (databaseLinks.stream()
-				.anyMatch((link) -> PythonValues.truthy(link.path("config").path("readsOnMiss")))) {
-				continue;
-			}
-			if (isCacheAside(callers, databaseLinks)) {
-				readOnMiss(cacheId, databaseLinks);
-			}
-			else {
-				missTo(cacheId, callers, databases);
+				.noneMatch((link) -> PythonValues.truthy(link.path("config").path("readsOnMiss")))) {
+				caches.add(new UnroutedCache(cacheId, callers, databaseLinks));
 			}
 		}
+		return caches;
 	}
 
 	private List<ObjectNode> databaseLinks(List<String> callers) {
@@ -225,6 +244,17 @@ final class ImportFinish {
 
 	private static boolean isType(JsonNode node, String type) {
 		return node.path("type").stringValue().equals(type);
+	}
+
+	/**
+	 * A cache whose misses no link reads.
+	 *
+	 * @param cacheId the cache
+	 * @param callers the parts that call it
+	 * @param databaseLinks its callers' links to databases
+	 */
+	private record UnroutedCache(String cacheId, List<String> callers, List<ObjectNode> databaseLinks) {
+
 	}
 
 }

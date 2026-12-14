@@ -80,7 +80,7 @@ export const api = {
   example: (id: string) => request<ArchitectureDocument>(`/examples/${encodeURIComponent(id)}`),
   /** Set inputs from telemetry (Prometheus or OpenTelemetry) and replay; returns a new document. */
   calibrate: (body: CalibrateRequest) => request<CalibrateResult>("/calibrate", { method: "POST", body: json(body) }),
-  /** A design from a docker-compose file, Kubernetes manifests or a Terraform plan, with the import report. */
+  /** A design from a docker-compose file, Kubernetes manifests, a Terraform plan, a Mermaid flowchart or a C4 diagram, with the import report. */
   importDesign: (body: { format: ImportFormat; text: string; name?: string | null }) =>
     request<ImportResult>("/import", { method: "POST", body: json(body) }),
   /** Price sources a design can name: generic and the snapshots on the API's machine. */
@@ -141,7 +141,7 @@ export const api = {
     request<Comparison>(`/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),
 };
 
-export type ImportFormat = "compose" | "k8s" | "terraform";
+export type ImportFormat = "compose" | "k8s" | "terraform" | "mermaid" | "c4";
 
 /** What an import mapped, guessed (marked assumed), ignored and suggests linking. */
 export interface ImportReport {

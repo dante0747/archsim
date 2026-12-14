@@ -385,7 +385,7 @@ export function TopBar({
               <Upload /> Import JSON
             </MenuItem>
             <MenuItem onSelect={() => setImportOpen(true)}>
-              <FileInput /> Import from compose, Kubernetes, Terraform…
+              <FileInput /> Import from compose, Kubernetes, Terraform, Mermaid, C4…
             </MenuItem>
             <MenuSeparator />
             <MenuItem onSelect={() => setLabs(!labs)}>

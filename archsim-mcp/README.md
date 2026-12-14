@@ -16,8 +16,9 @@ It runs on the Java 25 that `JAVA_HOME` names, else the `java` on the `PATH`.
 
 ## What it serves
 
-The tools, resources and instructions are data, in
+The tools, resources, prompts and instructions are data, in
 `src/main/resources/io/archsim/mcp/server.json`: names, descriptions, input and output schemas.
+The guide the `design_from_diagram` prompt follows is `design-from-diagram.md` beside it.
 A tool answers with `structuredContent` and the same as text. A refusal is a result marked
 `isError`.
 

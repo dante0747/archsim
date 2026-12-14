@@ -1,6 +1,6 @@
 {
   "name": "archsim",
-  "instructions": "ArchSim simulates distributed-system designs (services, databases, caches, queues, load balancers) with a discrete-event engine. Start with list_templates or list_part_types, get_template for a ready-made design document, validate_design and analyze_design before simulate. Documents are ArchSim JSON (schema at archsim://schema/architecture). Numbers are estimates from the model and its assumptions, not measurements.",
+  "instructions": "ArchSim simulates distributed-system designs (services, databases, caches, queues, load balancers) with a discrete-event engine. Start with list_templates or list_part_types, get_template for a ready-made design document, validate_design and analyze_design before simulate. Documents are ArchSim JSON (schema at archsim://schema/architecture). Numbers are estimates from the model and its assumptions, not measurements. To build a design from an architecture diagram, follow archsim://guides/design-from-diagram.",
   "tools": [
     {
       "annotations": {
@@ -531,14 +531,16 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "A design from a docker-compose file, Kubernetes manifests or a Terraform plan (the JSON of\n    `terraform show -json`), with the import report: what was mapped, what was guessed (marked\n    assumed), what was ignored, links to confirm, and validation issues to fix before a run.",
+      "description": "A design from a docker-compose file, Kubernetes manifests, a Terraform plan (the JSON of\n    `terraform show -json`), a Mermaid flowchart or a C4 diagram (C4-PlantUML or Mermaid C4; either\n    alone or in markdown such as an RFC), with the import report: what was mapped, what was guessed\n    (marked assumed), what was ignored, links to confirm, and validation issues to fix before a run.",
       "inputSchema": {
         "properties": {
           "format": {
             "enum": [
               "compose",
               "k8s",
-              "terraform"
+              "terraform",
+              "mermaid",
+              "c4"
             ],
             "title": "Format",
             "type": "string"
@@ -587,6 +589,12 @@
       "mimeType": "text/markdown",
       "name": "simulation_model",
       "uri": "archsim://docs/simulation-model"
+    },
+    {
+      "description": "How to build a design from an architecture diagram, and report what was guessed.",
+      "mimeType": "text/markdown",
+      "name": "design_from_diagram",
+      "uri": "archsim://guides/design-from-diagram"
     }
   ],
   "resourceTemplates": [
@@ -595,6 +603,20 @@
       "mimeType": "application/json",
       "name": "template",
       "uriTemplate": "archsim://templates/{template_id}"
+    }
+  ],
+  "prompts": [
+    {
+      "name": "design_from_diagram",
+      "title": "Design from a diagram",
+      "description": "Build an ArchSim design from an architecture diagram (Mermaid, C4, Excalidraw or Miro JSON, draw.io, a picture of a whiteboard, prose), with a report of what was mapped, guessed and ignored.",
+      "arguments": [
+        {
+          "name": "diagram",
+          "description": "The diagram's text. Leave it empty to attach or paste the diagram instead.",
+          "required": false
+        }
+      ]
     }
   ]
 }

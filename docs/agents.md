@@ -34,15 +34,24 @@ For Claude Desktop, Cursor and other clients, configure a stdio server with that
 | `compare` | Two scenarios side by side: KPI deltas and the input changes behind them. |
 | `breaking_point` | Steps the load to find the knee, the highest load that meets the objectives (interpolated between the steps either side of it), where the design saturates and at what throughput, and the bottleneck (the steps run in parallel). |
 | `export` | docker-compose, Kubernetes manifests or a Mermaid diagram of the design. |
-| `import_design` | A design from a docker-compose file, Kubernetes manifests or a Terraform plan, with the import report (mapped, guessed, ignored, links to confirm). |
+| `import_design` | A design from a docker-compose file, Kubernetes manifests, a Terraform plan, a Mermaid flowchart or a C4 diagram, with the import report (mapped, guessed, ignored, links to confirm). |
 | `calibrate` | Sets inputs from telemetry files (recorded Prometheus responses plus a mapping, or an OTLP trace export); returns the calibrated document and the replay check. |
 
-Resources: `archsim://schema/architecture` (the JSON Schema), `archsim://templates/{template_id}`
-and `archsim://docs/simulation-model`. Results are compact JSON; a document that cannot be used
-comes back as an error listing each issue with its fix. `calibrate` opens the files at the paths
-the agent passes, with your permissions, and never queries a Prometheus server: record the
-responses first with `archsim calibrate prometheus --record`. There is no HTTP transport: it
-would need authentication first ([roadmap](roadmap.md#mcp-over-http)).
+Resources: `archsim://schema/architecture` (the JSON Schema), `archsim://templates/{template_id}`,
+`archsim://docs/simulation-model` and `archsim://guides/design-from-diagram`. Results are compact
+JSON; a document that cannot be used comes back as an error listing each issue with its fix.
+`calibrate` opens the files at the paths the agent passes, with your permissions, and never queries
+a Prometheus server: record the responses first with `archsim calibrate prometheus --record`.
+There is no HTTP transport: it would need authentication first ([roadmap](roadmap.md#mcp-over-http)).
+
+To start from an architecture diagram (Mermaid, C4, Excalidraw or Miro JSON, draw.io, a picture of
+a whiteboard, prose), pick the prompt `design_from_diagram` (in Claude Code,
+`/mcp__archsim__design_from_diagram`) and give it the diagram. The agent builds the design by
+[the guide](../archsim-mcp/src/main/resources/io/archsim/mcp/design-from-diagram.md): one part per
+box, one link per arrow, no number the diagram does not state, then `validate_design` and
+`analyze_design`. It answers with the design and a report like an import's: mapped, guessed,
+ignored, links to confirm ([ADR-0140](adr/0140-build-a-design-from-an-architecture-diagram.md)).
+The server's instructions name the guide, so an agent asked for the same thing follows it too.
 
 ## WebMCP in the browser
 

@@ -14,9 +14,9 @@ import io.archsim.model.pricing.PriceSnapshots;
 import io.archsim.model.validation.DocumentValidator;
 
 /**
- * Designs from what teams already have: a docker-compose file, Kubernetes manifests or a
- * Terraform plan, read as a design and validated. The import report carries what
- * validation found, for the user to fix before a run.
+ * Designs from what teams already have: a docker-compose file, Kubernetes manifests, a
+ * Terraform plan, a Mermaid flowchart or a C4 diagram, read as a design and validated.
+ * The import report carries what validation found, for the user to fix before a run.
  */
 public final class DesignImporter {
 
@@ -25,6 +25,10 @@ public final class DesignImporter {
 	private final KubernetesImport kubernetes;
 
 	private final TerraformImport terraform;
+
+	private final MermaidImport mermaid;
+
+	private final C4Import c4;
 
 	private final DocumentValidator validator;
 
@@ -37,6 +41,8 @@ public final class DesignImporter {
 		this.compose = new ComposeImport(registry);
 		this.kubernetes = new KubernetesImport(registry);
 		this.terraform = new TerraformImport(registry);
+		this.c4 = new C4Import(registry);
+		this.mermaid = new MermaidImport(registry, this.c4);
 		this.validator = new DocumentValidator(registry, prices);
 	}
 
@@ -57,6 +63,8 @@ public final class DesignImporter {
 			case COMPOSE -> this.compose.read(text, name);
 			case K8S -> this.kubernetes.read(text, name);
 			case TERRAFORM -> this.terraform.read(text, name);
+			case MERMAID -> this.mermaid.read(text, name);
+			case C4 -> this.c4.read(text, name);
 		};
 		ArchitectureDocument document = DesignDocuments.load(built.document());
 		List<ObjectNode> issues = this.validator.validate(document).issues().stream().map(Issue::toJson).toList();

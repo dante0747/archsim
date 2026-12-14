@@ -8,6 +8,8 @@ import java.io.UncheckedIOException;
 import java.nio.channels.Channels;
 import java.nio.channels.Pipe;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
 
 import io.modelcontextprotocol.server.McpSyncServer;
@@ -17,6 +19,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
+import io.archsim.engine.simulation.SimulationLimits;
+
 /**
  * A session with the Java server as an agent has one: JSON-RPC messages, one per line,
  * over the SDK's stdio transport, here in-process on two pipes.
@@ -25,6 +29,9 @@ final class McpSession implements AutoCloseable {
 
 	/** JSON as the server writes it, NaN included. */
 	static final JsonMapper JSON = JsonMapper.builder().enable(JsonReadFeature.ALLOW_NON_NUMERIC_NUMBERS).build();
+
+	/** The limits the Python server ran with, its defaults. */
+	private static final SimulationLimits LIMITS = new SimulationLimits(2_000_000, 120);
 
 	private final McpSyncServer server;
 
@@ -56,6 +63,22 @@ final class McpSession implements AutoCloseable {
 		McpSyncServer server = ArchsimMcp.server(settings, lines, Channels.newOutputStream(fromServer.sink()));
 		return new McpSession(server, lines, Channels.newOutputStream(toServer.sink()), new BufferedReader(
 				new InputStreamReader(Channels.newInputStream(fromServer.source()), StandardCharsets.UTF_8)));
+	}
+
+	/**
+	 * Starts the server with the Python server's default limits and initializes the
+	 * session, as an agent does before its first request.
+	 * @param examples the templates' folder; {@code null} for none
+	 * @return the session, initialized
+	 * @throws IOException when the pipes cannot be opened
+	 */
+	static McpSession initialized(@Nullable Path examples) throws IOException {
+		McpSession session = start(new McpSettings(examples, LIMITS, Clock.systemUTC()));
+		session.request("initialize", JSON.readTree("""
+				{"protocolVersion": "2025-06-18", "capabilities": {},
+				 "clientInfo": {"name": "test", "version": "1"}}"""));
+		session.notify("notifications/initialized");
+		return session;
 	}
 
 	/**

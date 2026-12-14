@@ -25,11 +25,14 @@ import io.archsim.model.issue.DocumentInvalidException;
 import io.archsim.model.pricing.PriceSnapshots;
 
 /**
- * {@code archsim import}: a design from a docker-compose file, Kubernetes manifests or a
- * Terraform plan, on standard output or to a file, with what the import mapped, guessed
- * and ignored on standard error; text that is not the format refused with exit code 2.
+ * {@code archsim import}: a design from a docker-compose file, Kubernetes manifests, a
+ * Terraform plan, a Mermaid flowchart or a C4 diagram, on standard output or to a file,
+ * with what the import mapped, guessed and ignored on standard error; text that is not
+ * the format refused with exit code 2.
  */
-@Command(name = "import", description = "a design from docker-compose, Kubernetes manifests or a Terraform plan",
+@Command(name = "import",
+		description = "a design from docker-compose, Kubernetes manifests, a Terraform plan, a Mermaid flowchart or "
+				+ "a C4 diagram",
 		mixinStandardHelpOptions = true, versionProvider = VersionProvider.class)
 final class ImportCommand implements Callable<Integer> {
 

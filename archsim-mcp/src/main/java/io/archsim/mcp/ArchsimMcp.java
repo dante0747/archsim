@@ -64,6 +64,7 @@ public final class ArchsimMcp {
 			.tools(new McpTools(definitions, settings, templates).specifications())
 			.resources(resources.resources())
 			.resourceTemplates(resources.templates())
+			.prompts(DesignFromDiagram.prompt(definitions))
 			.build();
 	}
 

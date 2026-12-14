@@ -6,20 +6,16 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
-
-import io.archsim.engine.simulation.SimulationLimits;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -34,14 +30,12 @@ class McpServerTests {
 
 	private static final String SLF4J_PROVIDERS = "META-INF/services/org.slf4j.spi.SLF4JServiceProvider";
 
-	private static final SimulationLimits LIMITS = new SimulationLimits(2_000_000, 120);
-
 	/** A message longer than the 16 MiB the SDK's transport reads by default. */
 	private static final int LONG_MESSAGE = 17 * 1024 * 1024;
 
 	@Test
 	void server_noTemplatesFolder_saysThePageIsNotThere() throws IOException {
-		try (McpSession session = started(null)) {
+		try (McpSession session = McpSession.initialized(null)) {
 			JsonNode page = session.request("resources/read",
 					McpSession.JSON.readTree("{\"uri\": \"archsim://docs/simulation-model\"}"));
 
@@ -52,7 +46,7 @@ class McpServerTests {
 
 	@Test
 	void server_noTemplatesFolder_listsNoTemplates() throws IOException {
-		try (McpSession session = started(null)) {
+		try (McpSession session = McpSession.initialized(null)) {
 			JsonNode templates = session.request("tools/call",
 					McpSession.JSON.readTree("{\"name\": \"list_templates\", \"arguments\": {}}"));
 
@@ -63,7 +57,7 @@ class McpServerTests {
 	@Test
 	void server_aTemplatesFolderThatIsNotThere_hasNoTemplates(@TempDir Path folder) throws IOException {
 		// as Python's glob found none in it
-		try (McpSession session = started(folder.resolve("nowhere"))) {
+		try (McpSession session = McpSession.initialized(folder.resolve("nowhere"))) {
 			JsonNode template = session.request("tools/call",
 					McpSession.JSON.readTree("{\"name\": \"get_template\", \"arguments\": {\"id\": \"x\"}}"));
 
@@ -79,7 +73,7 @@ class McpServerTests {
 		Files.writeString(examples.resolve("queueing-lab.json"), "{}");
 		Files.createDirectories(installation.resolve("docs"));
 		Files.writeString(installation.resolve("docs/simulation-model.md"), "# Model\r\nqueues\rand links\n");
-		try (McpSession session = started(examples)) {
+		try (McpSession session = McpSession.initialized(examples)) {
 			JsonNode page = session.request("resources/read",
 					McpSession.JSON.readTree("{\"uri\": \"archsim://docs/simulation-model\"}"));
 
@@ -104,7 +98,7 @@ class McpServerTests {
 			.put("recorded_path", unnamed.toString());
 		arguments.set("document",
 				McpSession.JSON.readTree(files.get("examples/cache-aside-starter.json").stringValue()));
-		try (McpSession session = started(null)) {
+		try (McpSession session = McpSession.initialized(null)) {
 			JsonNode answer = session.request("tools/call",
 					McpSession.JSON.createObjectNode().put("name", "calibrate").set("arguments", arguments));
 
@@ -116,7 +110,7 @@ class McpServerTests {
 	@Test
 	void session_linesThatAreNotMessages_areSkippedAndTheNextRequestAnswered() throws IOException {
 		// as the Python SDK skipped them, where the Java SDK's transport stops reading
-		try (McpSession session = started(null)) {
+		try (McpSession session = McpSession.initialized(null)) {
 			List.of("{not json", "{}", "", "null").forEach(session::sendLine);
 
 			JsonNode pong = session.request("ping", null);
@@ -127,7 +121,7 @@ class McpServerTests {
 
 	@Test
 	void session_inputEndingAfterALineThatIsNotAMessage_ends() throws IOException, InterruptedException {
-		try (McpSession session = started(null)) {
+		try (McpSession session = McpSession.initialized(null)) {
 			session.sendLine("{not json");
 
 			session.endInput();
@@ -139,7 +133,7 @@ class McpServerTests {
 	@Test
 	void session_aMessageLongerThanTheSdksDefault_isAnswered() throws IOException {
 		// an imported plan can be that long; Python read a line of any length
-		try (McpSession session = started(null)) {
+		try (McpSession session = McpSession.initialized(null)) {
 			JsonNode pong = session.request("ping",
 					McpSession.JSON.createObjectNode().put("padding", "x".repeat(LONG_MESSAGE)));
 
@@ -158,16 +152,6 @@ class McpServerTests {
 		}
 
 		assertThat(providers).containsExactly("org.slf4j.nop.NOPServiceProvider");
-	}
-
-	// a server serving the templates of a folder, initialized
-	private static McpSession started(@Nullable Path examples) throws IOException {
-		McpSession session = McpSession.start(new McpSettings(examples, LIMITS, Clock.systemUTC()));
-		session.request("initialize", McpSession.JSON.readTree("""
-				{"protocolVersion": "2025-06-18", "capabilities": {},
-				 "clientInfo": {"name": "test", "version": "1"}}"""));
-		session.notify("notifications/initialized");
-		return session;
 	}
 
 }

@@ -61,7 +61,7 @@ Domain errors use one shape:
 | GET | `/examples/{exampleId}` | One example design. |
 | POST | `/validate` | `{document, scenarioId?}` returns `{valid, issues[]}`, and `upgrades[]` when upgrading the document to the current schema changed a value ([schema.md](schema.md#versioning-and-migrations)). Never saves or simulates. |
 | POST | `/export` | `{document, format: "compose" \| "k8s" \| "mermaid"}` returns `{format, text, suffix, mediaType}`: scaffolding the engine writes, with empty specs filled in from its auto sizes. |
-| POST | `/import` | `{format: "compose" \| "k8s" \| "terraform", text, name?}` (Terraform: the JSON of `terraform show -json`) returns `{document, report}`. The report lists `mapped`, `guessed`, `ignored`, `suggestions` (links to confirm) and validation `issues`. Nothing is stored. 422 when the text cannot be read as that format ([import.md](import.md)). |
+| POST | `/import` | `{format: "compose" \| "k8s" \| "terraform" \| "mermaid" \| "c4", text, name?}` (Terraform: the JSON of `terraform show -json`; Mermaid: a flowchart or a C4 diagram, or markdown holding one; C4: C4-PlantUML or Mermaid C4) returns `{document, report}`. The report lists `mapped`, `guessed`, `ignored`, `suggestions` (links to confirm) and validation `issues`. Nothing is stored. 422 when the text cannot be read as that format ([import.md](import.md)). |
 | POST | `/calibrate` | Sets a design's inputs from telemetry and checks them by replaying the observed traffic ([below](#post-calibrate)). |
 | POST | `/analyze` | What a run would use, computed without simulating ([below](#post-analyze)). |
 

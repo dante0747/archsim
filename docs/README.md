@@ -19,7 +19,7 @@ Everything about using, running, trusting and changing ArchSim. New here? Start 
 | [Simulation model](simulation-model.md) | What is and isn't modeled, and how each component behaves |
 | [Assumptions](assumptions.md) | Every default the engine uses, documented or illustrative (generated from the code) |
 | [Calibration](calibration.md) | Setting a design's inputs from Prometheus metrics or OpenTelemetry traces |
-| [Importing a design](import.md) | Starting from docker-compose, Kubernetes manifests or a Terraform plan |
+| [Importing a design](import.md) | Starting from docker-compose, Kubernetes manifests, a Terraform plan, a Mermaid flowchart or a C4 diagram |
 | [Prices and machine shapes](pricing.md) | Real instance types and price snapshots behind every cost line |
 | [Checking designs in CI](ci.md) | `archsim check` and the GitHub Action that comments on pull requests, run as a warning |
 | [AI agents](agents.md) | The MCP server for coding agents and the WebMCP tools in the browser |

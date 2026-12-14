@@ -26,7 +26,7 @@ word for word.
 | `archsim analyze FILE [--scenario ID]` | Auto sizes, cost, design review, technology tiers, inputs, instant estimate and confidence, as JSON, without simulating. |
 | `archsim calibrate prometheus FILE --map FILE (--url URL \| --recorded FILE) [--range START/END] [--step S] [--record FILE] [--no-replay] [-o FILE]` | Sets a design's inputs from Prometheus range queries ([calibration](../docs/calibration.md)). |
 | `archsim calibrate otlp FILE --traces FILE [--map FILE] [-o FILE]` | Sets a design's inputs from an OpenTelemetry trace export (OTLP JSON). |
-| `archsim import compose\|k8s\|terraform FILE [--name NAME] [-o FILE] [--report FILE]` | A design from a docker-compose file, Kubernetes manifests or a Terraform plan (`-` reads standard input) ([import](../docs/import.md)). |
+| `archsim import compose\|k8s\|terraform\|mermaid\|c4 FILE [--name NAME] [-o FILE] [--report FILE]` | A design from a docker-compose file, Kubernetes manifests, a Terraform plan, a Mermaid flowchart or a C4 diagram (`-` reads standard input) ([import](../docs/import.md)). |
 | `archsim export compose\|k8s\|mermaid FILE [-o FILE]` | docker-compose, Kubernetes manifests or a Mermaid diagram of a design, auto-sized. |
 | `archsim check FILE [options]` | The CI check: the design against its objectives and, optionally, a baseline ([ci.md](../docs/ci.md)). |
 | `archsim catalog` | Every component type, as JSON. |

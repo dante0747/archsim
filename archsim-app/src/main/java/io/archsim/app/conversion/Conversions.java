@@ -18,8 +18,8 @@ import io.archsim.model.issue.DocumentInvalidException;
 
 /**
  * Designs converted, in Java: exported as docker-compose, Kubernetes manifests or a
- * Mermaid diagram, and imported from docker-compose, Kubernetes manifests or a Terraform
- * plan. Nothing is stored.
+ * Mermaid diagram, and imported from docker-compose, Kubernetes manifests, a Terraform
+ * plan, a Mermaid flowchart or a C4 diagram. Nothing is stored.
  */
 @Service
 class Conversions {
