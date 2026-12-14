@@ -26,12 +26,13 @@ import io.archsim.model.pricing.PriceSnapshots;
 
 /**
  * {@code archsim import}: a design from a docker-compose file, Kubernetes manifests, a
- * Terraform plan or a Mermaid flowchart, on standard output or to a file, with what the
- * import mapped, guessed and ignored on standard error; text that is not the format
- * refused with exit code 2.
+ * Terraform plan, a Mermaid flowchart or a C4 diagram, on standard output or to a file,
+ * with what the import mapped, guessed and ignored on standard error; text that is not
+ * the format refused with exit code 2.
  */
 @Command(name = "import",
-		description = "a design from docker-compose, Kubernetes manifests, a Terraform plan or a Mermaid flowchart",
+		description = "a design from docker-compose, Kubernetes manifests, a Terraform plan, a Mermaid flowchart or "
+				+ "a C4 diagram",
 		mixinStandardHelpOptions = true, versionProvider = VersionProvider.class)
 final class ImportCommand implements Callable<Integer> {
 

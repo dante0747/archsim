@@ -16,6 +16,12 @@ describe("import format detection", () => {
     expect(guessFormat("diagram.txt", "---\ntitle: Shop\n---\nflowchart LR\n  a --> b\n")).toBe("mermaid");
   });
 
+  it("recognises C4 diagrams, in PlantUML or Mermaid", () => {
+    expect(guessFormat("context.puml", "@startuml\n!include <C4/C4_Context>\n@enduml\n")).toBe("c4");
+    expect(guessFormat("c4.txt", 'C4Container\n  Container(api, "API", "Go")\n')).toBe("c4");
+    expect(guessFormat("rfc.md", '```plantuml\nPerson(user, "User")\n```\n')).toBe("c4");
+  });
+
   it("leaves the choice to the user when it cannot tell", () => {
     expect(guessFormat("notes.yaml", "hello: world\n")).toBeNull();
   });

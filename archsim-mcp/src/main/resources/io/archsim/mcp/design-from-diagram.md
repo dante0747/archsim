@@ -4,9 +4,10 @@ A diagram says who calls whom. It rarely says how big anything is or how fast. M
 diagram states, guess only each part's type and technology, leave every number at ArchSim's
 defaults, and say what you guessed.
 
-A Mermaid flowchart, alone or in markdown such as an RFC, has an importer: call `import_design`
-with `format: "mermaid"`, check each guess in its report against the diagram, confirm or drop the
-links it suggests, and go on from step 7. Build any other diagram by these steps.
+A Mermaid flowchart and a C4 diagram (C4-PlantUML or Mermaid C4), alone or in markdown such as an
+RFC, have importers: call `import_design` with `format: "mermaid"` or `"c4"`, check each guess in
+its report against the diagram, confirm or drop the links it suggests, and go on from step 7.
+Build any other diagram by these steps.
 
 ## Steps
 

@@ -78,8 +78,8 @@
 And beyond the canvas:
 
 - **Calibrate** a design from Prometheus metrics or OpenTelemetry traces ([calibration](docs/calibration.md)).
-- **Import** docker-compose, Kubernetes manifests, a Terraform plan or a Mermaid flowchart, and
-  **export** compose, Kubernetes or Mermaid ([import](docs/import.md)).
+- **Import** docker-compose, Kubernetes manifests, a Terraform plan, or an RFC's Mermaid or C4
+  diagram, and **export** compose, Kubernetes or Mermaid ([import](docs/import.md)).
 - **Check designs in pull requests** with `archsim check` and a GitHub Action that comments on how
   a change fares against your objectives and the base branch, as a warning to read rather than a
   gate ([CI](docs/ci.md)).
@@ -133,8 +133,9 @@ Give Claude Code, Claude Desktop, Cursor or another MCP client the engine as too
 claude mcp add archsim -- "$PWD/archsim-mcp/build/install/archsim-mcp/bin/archsim-mcp"
 ```
 
-Then ask your agent to find the breaking point of `examples/cache-aside-starter.json`. The tools
-are listed in [docs/agents.md](docs/agents.md).
+Then ask your agent to find the breaking point of `examples/cache-aside-starter.json`, or to turn
+an architecture diagram into a design (the `design_from_diagram` prompt). The tools are listed in
+[docs/agents.md](docs/agents.md).
 
 ## How it works
 

@@ -1,10 +1,7 @@
 package io.archsim.engine.imports;
 
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
-import tools.jackson.databind.JsonNode;
 
 import io.archsim.model.component.standard.StandardComponents;
 import io.archsim.model.pricing.PriceSnapshots;
@@ -28,7 +25,7 @@ class MermaidImportTests {
 				  orders --> db[(Orders DB)]
 				""");
 
-		assertThat(links(imported)).contains("web->orders", "orders->db");
+		assertThat(ImportedDesigns.links(imported)).contains("web->orders", "orders->db");
 	}
 
 	@Test
@@ -39,7 +36,7 @@ class MermaidImportTests {
 				  orders --> db[(Orders DB)]
 				""");
 
-		assertThat(parts(imported)).contains("web service Web API", "orders service Orders service",
+		assertThat(ImportedDesigns.parts(imported)).contains("web service Web API", "orders service Orders service",
 				"db database Orders DB");
 	}
 
@@ -47,7 +44,7 @@ class MermaidImportTests {
 	void importDesign_noClientsDrawn_addsClientsSendingToTheEntryPoint() {
 		ImportedDesign imported = imported("flowchart LR\n  web[Web API] --> orders[Orders service]\n");
 
-		assertThat(links(imported)).contains("clients->web");
+		assertThat(ImportedDesigns.links(imported)).contains("clients->web");
 	}
 
 	@Test
@@ -58,8 +55,8 @@ class MermaidImportTests {
 				  lb --> api[Catalog API]
 				""");
 
-		assertThat(parts(imported)).containsExactly("users traffic_source Users", "lb load_balancer Load balancer",
-				"api service Catalog API");
+		assertThat(ImportedDesigns.parts(imported)).containsExactly("users traffic_source Users",
+				"lb load_balancer Load balancer", "api service Catalog API");
 	}
 
 	@Test
@@ -74,7 +71,7 @@ class MermaidImportTests {
 	void importDesign_labelNamingATechnologyBesideARole_isAServiceUsingIt() {
 		ImportedDesign imported = imported("flowchart LR\n  q[[Orders topic]] --> c[Order consumer - Kafka]\n");
 
-		assertThat(parts(imported)).contains("c service Order consumer - Kafka");
+		assertThat(ImportedDesigns.parts(imported)).contains("c service Order consumer - Kafka");
 	}
 
 	@Test
@@ -88,14 +85,14 @@ class MermaidImportTests {
 	void importDesign_queueToItsConsumer_isALink() {
 		ImportedDesign imported = imported("flowchart LR\n  api[API] --> q[Orders queue] --> worker[Fulfilment]\n");
 
-		assertThat(links(imported)).contains("api->q", "q->worker");
+		assertThat(ImportedDesigns.links(imported)).contains("api->q", "q->worker");
 	}
 
 	@Test
 	void importDesign_lineWithoutArrowhead_isSuggestedNotLinked() {
 		ImportedDesign imported = imported("flowchart LR\n  api[API] --- billing[Billing]\n");
 
-		assertThat(links(imported)).doesNotContain("api->billing", "billing->api");
+		assertThat(ImportedDesigns.links(imported)).doesNotContain("api->billing", "billing->api");
 		assertThat(imported.report().suggestions()).extracting((link) -> link.path("target").stringValue())
 			.contains("billing");
 	}
@@ -104,7 +101,7 @@ class MermaidImportTests {
 	void importDesign_arrowOutOfADatabase_suggestsTheCallTheOtherWay() {
 		ImportedDesign imported = imported("flowchart LR\n  db[(Orders DB)] --> api[API]\n");
 
-		assertThat(links(imported)).doesNotContain("db->api");
+		assertThat(ImportedDesigns.links(imported)).doesNotContain("db->api");
 		assertThat(imported.report().suggestions())
 			.extracting((link) -> link.path("source").stringValue() + "->" + link.path("target").stringValue())
 			.containsExactly("api->db");
@@ -114,7 +111,7 @@ class MermaidImportTests {
 	void importDesign_monitoringBox_isLeftOut() {
 		ImportedDesign imported = imported("flowchart LR\n  api[API] --> prom[Prometheus]\n");
 
-		assertThat(parts(imported)).noneMatch((part) -> part.startsWith("prom "));
+		assertThat(ImportedDesigns.parts(imported)).noneMatch((part) -> part.startsWith("prom "));
 		assertThat(imported.report().ignored()).contains("prom: 'Prometheus' is monitoring, not on the request path");
 	}
 
@@ -127,7 +124,7 @@ class MermaidImportTests {
 				  end
 				""");
 
-		assertThat(parts(imported)).noneMatch((part) -> part.startsWith("vpc "));
+		assertThat(ImportedDesigns.parts(imported)).noneMatch((part) -> part.startsWith("vpc "));
 		assertThat(imported.report().ignored()).contains("subgraph 'Production VPC': a group, not a part");
 	}
 
@@ -135,7 +132,7 @@ class MermaidImportTests {
 	void importDesign_chainsAndAmpersands_linkEveryPair() {
 		ImportedDesign imported = imported("flowchart LR\n  a[A] & b[B] --> c[C] --> d[D]\n");
 
-		assertThat(links(imported)).contains("a->c", "b->c", "c->d");
+		assertThat(ImportedDesigns.links(imported)).contains("a->c", "b->c", "c->d");
 	}
 
 	@Test
@@ -149,7 +146,7 @@ class MermaidImportTests {
 				```
 				""");
 
-		assertThat(links(imported)).contains("api->db");
+		assertThat(ImportedDesigns.links(imported)).contains("api->db");
 	}
 
 	@Test
@@ -163,7 +160,8 @@ class MermaidImportTests {
 	void importDesign_sequenceDiagram_isRefusedNamingWhatIsRead() {
 		assertThatExceptionOfType(ImportRefusedException.class)
 			.isThrownBy(() -> imported("sequenceDiagram\n  a->>b: hi\n"))
-			.withMessage("not a Mermaid flowchart: a sequenceDiagram (ArchSim reads flowchart and graph diagrams)");
+			.withMessage("not a Mermaid flowchart or C4 diagram: a sequenceDiagram "
+					+ "(ArchSim reads flowchart, graph and C4 diagrams)");
 	}
 
 	@Test
@@ -176,7 +174,7 @@ class MermaidImportTests {
 	void importDesign_flowchartElk_isAFlowchart() {
 		ImportedDesign imported = imported("flowchart-elk LR\n  api[API] --> db[(DB)]\n");
 
-		assertThat(links(imported)).contains("api->db");
+		assertThat(ImportedDesigns.links(imported)).contains("api->db");
 	}
 
 	@Test
@@ -245,7 +243,7 @@ class MermaidImportTests {
 		ImportedDesign imported = imported(
 				"flowchart LR\n  " + "a & ".repeat(2000) + "a --> " + "b & ".repeat(2000) + "b\n");
 
-		assertThat(links(imported)).containsOnlyOnce("a->b");
+		assertThat(ImportedDesigns.links(imported)).containsOnlyOnce("a->b");
 	}
 
 	@Test
@@ -287,7 +285,8 @@ class MermaidImportTests {
 				  agg -->|"writes"| history
 				""");
 
-		assertThat(links(imported)).contains("agg->board", "agg->history").doesNotContain("board->history");
+		assertThat(ImportedDesigns.links(imported)).contains("agg->board", "agg->history")
+			.doesNotContain("board->history");
 	}
 
 	@Test
@@ -351,33 +350,6 @@ class MermaidImportTests {
 
 	private ImportedDesign imported(String text) {
 		return this.importer.importDesign(ImportFormat.MERMAID, text, null);
-	}
-
-	/**
-	 * The parts of a design.
-	 * @param imported the design
-	 * @return each part's id, type and label, separated by spaces
-	 */
-	static List<String> parts(ImportedDesign imported) {
-		return imported.document()
-			.at("/architecture/nodes")
-			.valueStream()
-			.map((node) -> node.path("id").stringValue() + " " + node.path("type").stringValue() + " "
-					+ node.path("label").stringValue())
-			.toList();
-	}
-
-	/**
-	 * The links of a design.
-	 * @param imported the design
-	 * @return each link as {@code source->target}
-	 */
-	static List<String> links(ImportedDesign imported) {
-		return imported.document().at("/architecture/edges").valueStream().map(MermaidImportTests::link).toList();
-	}
-
-	private static String link(JsonNode edge) {
-		return edge.path("source").stringValue() + "->" + edge.path("target").stringValue();
 	}
 
 }

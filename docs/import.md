@@ -1,12 +1,12 @@
 # Importing a design
 
 Start from what you already run, or from what you have drawn: a docker-compose file, Kubernetes
-manifests, a Terraform plan or a Mermaid flowchart become an ArchSim design plus an **import
-report**. Infrastructure files say what runs and how big it is; they rarely say who calls whom,
-and never how fast anything is. A diagram is the opposite: it says who calls whom and little
-else. So the import maps what the text states, marks every number it set as **assumed** (with
-where it came from), lists what it guessed and what it ignored, and suggests links instead of
-inventing them. Service times, hit ratios and timeouts start at ArchSim's illustrative defaults;
+manifests, a Terraform plan, a Mermaid flowchart or a C4 diagram become an ArchSim design plus an
+**import report**. Infrastructure files say what runs and how big it is; they rarely say who calls
+whom, and never how fast anything is. A diagram is the opposite: it says who calls whom and little
+else. So the import maps what the text states, marks every number it set as **assumed** (with where
+it came from), lists what it guessed and what it ignored, and suggests links instead of inventing
+them. Service times, hit ratios and timeouts start at ArchSim's illustrative defaults;
 [calibration](calibration.md) can replace them with measurements.
 
 ```bash
@@ -14,10 +14,11 @@ archsim import compose docker-compose.yml -o design.json --report import-report.
 archsim import k8s manifests.yaml -o design.json
 terraform show -json plan.out > plan.json && archsim import terraform plan.json -o design.json
 archsim import mermaid docs/rfc-42.md -o design.json
+archsim import c4 docs/architecture/containers.puml -o design.json
 ```
 
-In the web app, **Import from compose, Kubernetes, Terraform, Mermaid…** is in the editor's ⋯
-menu and command palette. It recognizes the format of a file you choose, shows the report, and
+In the web app, **Import from compose, Kubernetes, Terraform, Mermaid, C4…** is in the editor's
+⋯ menu and command palette. It recognizes the format of a file you choose, shows the report, and
 replaces the current design when you apply it (Ctrl Z undoes it). The API does the same with
 `POST /import` ([api.md](api.md)). Nothing is sent anywhere: the API reads only the text you
 give it.
@@ -126,8 +127,22 @@ not parts, and styling is skipped. A statement the import cannot read is listed 
 the rest is still read. Clients drawn are kept when they send to a part; when none is, the import
 adds them at the entry point. A diagram sets no number, not even one written on an arrow: sizes,
 timeouts, service times and the workload are ArchSim's defaults. A flowchart with more boxes or
-arrows than a design holds parts (200) or links (1,000) is refused. Other Mermaid diagrams
-(sequence, class, C4) are refused with what was found.
+arrows than a design holds parts (200) or links (1,000) is refused. A Mermaid C4 diagram is read as
+C4 (below); other Mermaid diagrams (sequence, class) are refused with what was found.
+
+**C4** (ADR-0140). A C4 model diagram in C4-PlantUML's macros, or a Mermaid C4 diagram (`C4Context`,
+`C4Container`, ...; the `mermaid` format reads those too), alone or in a markdown file's code block.
+`Person`, `System`, `Container` and `Component`, with their `Db`, `Queue` and `_Ext` forms, are
+boxes, read as a flowchart's are: a person is clients, a `Db` a database, a `Queue` a queue, an
+`_Ext` element a third party unless its words name another part, and a container's technology
+(`"Java and Spring MVC"`, `$techn="PostgreSQL"`) is read before its label. A person who uses only
+client apps (a single-page app, a mobile app) is left out: the apps send the requests. `Rel` and its
+directions are links from their first element to their second; `Rel_Back` is the arrow it draws,
+from its second element to its first; `BiRel` is a suggestion. Boundaries and deployment nodes are
+groups, and layout, styling and tags are skipped; a macro it does not know is listed under
+`ignored`. `title` names the design, and the report's source is `C4` whichever format read it. A
+diagram with more elements or relations than a design holds parts or links is refused, and one with
+none.
 
 For a diagram no importer reads (Excalidraw or Miro JSON, draw.io, a picture of a whiteboard),
 the MCP server's `design_from_diagram` prompt has an agent build the design by the same rules

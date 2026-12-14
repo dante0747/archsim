@@ -25,6 +25,9 @@ import io.archsim.model.document.Architecture;
  */
 final class DiagramDesign {
 
+	/** The most characters of a statement the report quotes. */
+	private static final int LONGEST_QUOTE = 80;
+
 	private final DesignBuilder design;
 
 	private final ImportLog log;
@@ -53,6 +56,18 @@ final class DiagramDesign {
 		this.parts = new DiagramParts(registry);
 		this.source = source;
 		this.exported = exported;
+	}
+
+	/**
+	 * A statement the import cannot read, as the report lists it: quoted, and cut to its
+	 * first 80 characters, a character outside the BMP counted as one.
+	 * @param statement the statement
+	 * @return the report's line
+	 */
+	static String notRead(String statement) {
+		String shown = (statement.codePointCount(0, statement.length()) > LONGEST_QUOTE)
+				? statement.substring(0, statement.offsetByCodePoints(0, LONGEST_QUOTE)) + "…" : statement;
+		return "'" + shown + "': not read";
 	}
 
 	/**

@@ -2,7 +2,7 @@
 
 /**
  * Import a design from what a team already has: a docker-compose file, Kubernetes manifests, a
- * Terraform plan (`terraform show -json`) or a Mermaid flowchart (ADR-0140). The engine reads it and
+ * Terraform plan (`terraform show -json`), a Mermaid flowchart or a C4 diagram (ADR-0140). The engine reads it and
  * says what it mapped, what it guessed (marked assumed), what it ignored and which links to confirm;
  * nothing changes until the design is replaced (undoable).
  */
@@ -32,7 +32,15 @@ const FORMATS: { key: ImportFormat; label: string; accept: string; hint: string 
     accept: ".mmd,.mermaid,.md",
     hint: "A flowchart, or a markdown file such as an RFC holding one: boxes become parts by their words and shapes, arrows become links.",
   },
+  {
+    key: "c4",
+    label: "C4",
+    accept: ".puml,.plantuml,.md",
+    hint: "C4-PlantUML or Mermaid C4: people, systems, containers and components become parts, relations become links.",
+  },
 ];
+
+const C4_ELEMENT = /^\s*(Person|System|Container|Component)(Db|Queue)?(_Ext)?\s*\(/m;
 
 const MERMAID_BLOCK = /^\s*(`{3,}|~{3,})\s*mermaid\b/m;
 const MERMAID_FLOWCHART = /^(flowchart|graph)\b/;
@@ -55,10 +63,12 @@ const PLACEHOLDERS: Record<ImportFormat, string> = {
   k8s: "apiVersion: apps/v1\nkind: Deployment\n…",
   terraform: '{"format_version": "1.2", "planned_values": {…}}',
   mermaid: "flowchart LR\n  api[Orders API] --> db[(Orders DB)]",
+  c4: 'Container(api, "Orders API", "Java")\nContainerDb(db, "Orders DB", "PostgreSQL")\nRel(api, db, "Reads and writes")',
 };
 
 /** The likely format of a file from its name and first lines. */
 export function guessFormat(name: string, text: string): ImportFormat | null {
+  if (/\.(puml|plantuml)$/i.test(name) || C4_ELEMENT.test(text)) return "c4";
   if (/\.(mmd|mermaid)$/i.test(name) || MERMAID_BLOCK.test(text) || isFlowchart(text)) return "mermaid";
   if (/\.json$/i.test(name) || /^\s*\{/.test(text)) return "terraform";
   if (/^\s*services\s*:/m.test(text)) return "compose";
@@ -146,7 +156,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           >
             <Upload className="size-3.5" />
             <span className="min-w-0 flex-1 truncate">{fileName ? `File: ${fileName}` : `Choose a file (${current.accept}) or paste it below`}</span>
-            <input type="file" accept={`${current.accept},.yml,.yaml,.json,.mmd,.md`} className="sr-only" onChange={(e) => void onFile(e.target.files?.[0] ?? null)} />
+            <input type="file" accept={`${current.accept},.yml,.yaml,.json,.mmd,.md,.puml`} className="sr-only" onChange={(e) => void onFile(e.target.files?.[0] ?? null)} />
           </label>
           <div className="mt-3 space-y-1.5">
             <Label htmlFor="import-text">Content</Label>

@@ -8,16 +8,18 @@ import tools.jackson.databind.node.ObjectNode;
  * The recorded session's listings, read as the Python server's where the Java has added
  * what builds a design from a diagram (ADR-0140): the sentence of its instructions that
  * names the guide, the guide among its resources, the prompt among its prompts, and the
- * Mermaid format among those {@code import_design} takes, with its description saying so.
- * Each must be exactly the one listed here, word for word, else the comparison fails.
+ * Mermaid and C4 formats among those {@code import_design} takes, with its description
+ * saying so. Each must be exactly the one listed here, word for word, else the comparison
+ * fails.
  */
 final class DiagramAnswers {
 
 	/** The {@code import_design} tool's description, as the Java's server gives it. */
 	static final String IMPORT_DESIGN = "A design from a docker-compose file, Kubernetes manifests, a Terraform plan "
-			+ "(the JSON of\n    `terraform show -json`) or a Mermaid flowchart (alone, or in markdown such as an "
-			+ "RFC), with the\n    import report: what was mapped, what was guessed (marked assumed), what was "
-			+ "ignored, links to\n    confirm, and validation issues to fix before a run.";
+			+ "(the JSON of\n    `terraform show -json`), a Mermaid flowchart or a C4 diagram (C4-PlantUML or Mermaid "
+			+ "C4; either\n    alone or in markdown such as an RFC), with the import report: what was mapped, what "
+			+ "was guessed\n    (marked assumed), what was ignored, links to confirm, and validation issues to fix "
+			+ "before a run.";
 
 	/** The guide, as the Java lists it among its resources. */
 	static final JsonNode GUIDE = McpSession.JSON.readTree("""
@@ -40,6 +42,8 @@ final class DiagramAnswers {
 			+ DesignFromDiagram.GUIDE_URI + ".";
 
 	private static final String MERMAID = "mermaid";
+
+	private static final String C4 = "c4";
 
 	private DiagramAnswers() {
 	}
@@ -82,11 +86,11 @@ final class DiagramAnswers {
 		if (expected instanceof ObjectNode tool
 				&& tool.at("/inputSchema/properties/format/enum") instanceof ArrayNode formats) {
 			tool.put("description", IMPORT_DESIGN);
-			formats.add(MERMAID);
+			formats.add(MERMAID).add(C4);
 		}
 		JsonNode javas = importDesign(java);
 		if (!expected.equals(javas) || !(javas instanceof ObjectNode tool)) {
-			throw new AssertionError("the Java's import_design is not Python's taking Mermaid too: " + javas);
+			throw new AssertionError("the Java's import_design is not Python's taking Mermaid and C4 too: " + javas);
 		}
 		tool.removeAll();
 		tool.setAll((ObjectNode) pythons.deepCopy());

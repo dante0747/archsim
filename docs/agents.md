@@ -34,7 +34,7 @@ For Claude Desktop, Cursor and other clients, configure a stdio server with that
 | `compare` | Two scenarios side by side: KPI deltas and the input changes behind them. |
 | `breaking_point` | Steps the load to find the knee, the highest load that meets the objectives (interpolated between the steps either side of it), where the design saturates and at what throughput, and the bottleneck (the steps run in parallel). |
 | `export` | docker-compose, Kubernetes manifests or a Mermaid diagram of the design. |
-| `import_design` | A design from a docker-compose file, Kubernetes manifests, a Terraform plan or a Mermaid flowchart, with the import report (mapped, guessed, ignored, links to confirm). |
+| `import_design` | A design from a docker-compose file, Kubernetes manifests, a Terraform plan, a Mermaid flowchart or a C4 diagram, with the import report (mapped, guessed, ignored, links to confirm). |
 | `calibrate` | Sets inputs from telemetry files (recorded Prometheus responses plus a mapping, or an OTLP trace export); returns the calibrated document and the replay check. |
 
 Resources: `archsim://schema/architecture` (the JSON Schema), `archsim://templates/{template_id}`,

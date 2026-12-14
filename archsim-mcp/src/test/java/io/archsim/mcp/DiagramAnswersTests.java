@@ -87,9 +87,9 @@ class DiagramAnswersTests {
 	}
 
 	@Test
-	void asPython_importDesignTakingMermaid_isThePythonServers() {
+	void asPython_importDesignTakingMermaidAndC4_isThePythonServers() {
 		JsonNode python = tools("A design from a file.", "compose", "terraform");
-		JsonNode java = tools(DiagramAnswers.IMPORT_DESIGN, "compose", "terraform", "mermaid");
+		JsonNode java = tools(DiagramAnswers.IMPORT_DESIGN, "compose", "terraform", "mermaid", "c4");
 
 		JsonNode read = DiagramAnswers.asPython(request("tools/list"), python, java);
 
@@ -99,7 +99,7 @@ class DiagramAnswersTests {
 	@Test
 	void asPython_importDesignTakingAnotherFormat_failsTheComparison() {
 		JsonNode python = tools("A design from a file.", "compose", "terraform");
-		JsonNode java = tools(DiagramAnswers.IMPORT_DESIGN, "compose", "terraform", "plantuml");
+		JsonNode java = tools(DiagramAnswers.IMPORT_DESIGN, "compose", "terraform", "mermaid", "plantuml");
 
 		assertThatExceptionOfType(AssertionError.class)
 			.isThrownBy(() -> DiagramAnswers.asPython(request("tools/list"), python, java));

@@ -101,7 +101,7 @@ final class MermaidFlowchart {
 			this.arrows.addAll(read.arrows());
 			DiagramDesign.refuseMoreBoxes(MermaidImport.WHAT, this.nodes.size());
 			DiagramDesign.refuseMoreArrows(MermaidImport.WHAT, this.arrows.size());
-		}, () -> this.ignored.add("'" + statement + "': not read"));
+		}, () -> this.ignored.add(DiagramDesign.notRead(statement)));
 	}
 
 	// a node written again: its text the last one given

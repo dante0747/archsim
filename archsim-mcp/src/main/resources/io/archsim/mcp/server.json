@@ -531,7 +531,7 @@
         "openWorldHint": false,
         "readOnlyHint": true
       },
-      "description": "A design from a docker-compose file, Kubernetes manifests, a Terraform plan (the JSON of\n    `terraform show -json`) or a Mermaid flowchart (alone, or in markdown such as an RFC), with the\n    import report: what was mapped, what was guessed (marked assumed), what was ignored, links to\n    confirm, and validation issues to fix before a run.",
+      "description": "A design from a docker-compose file, Kubernetes manifests, a Terraform plan (the JSON of\n    `terraform show -json`), a Mermaid flowchart or a C4 diagram (C4-PlantUML or Mermaid C4; either\n    alone or in markdown such as an RFC), with the import report: what was mapped, what was guessed\n    (marked assumed), what was ignored, links to confirm, and validation issues to fix before a run.",
       "inputSchema": {
         "properties": {
           "format": {
@@ -539,7 +539,8 @@
               "compose",
               "k8s",
               "terraform",
-              "mermaid"
+              "mermaid",
+              "c4"
             ],
             "title": "Format",
             "type": "string"

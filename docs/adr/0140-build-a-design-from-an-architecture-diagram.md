@@ -76,9 +76,8 @@ with the design and a report in the import report's shape. The same text is a re
 `archsim://guides/design-from-diagram`, which the server's instructions name, so an agent finds it
 without the user asking for the prompt.
 
-**In steps.** The prompt and the guide came first, then the `mermaid` importer; the `c4` one
-follows. As each lands, the guide sends its format to `import_design` before anything is built by
-hand, and this record's confirmation names its tests.
+**In steps.** The prompt and the guide came first, then the `mermaid` importer, then the `c4` one.
+As each landed, the guide sent its format to `import_design` before anything is built by hand.
 
 ### Consequences
 
@@ -99,7 +98,8 @@ the reading of a box, `DiagramWordsTests` each technology of the vocabulary agai
 `MermaidScannerTests`, `MermaidLabelsTests` and `MermaidTextTests` the flowchart's syntax and its
 bounds, `MermaidImportTests` each kind of box, arrow and refusal, the limits among them, and
 `MermaidRoundTripTests` imports the Mermaid export of every template and compares its parts, kinds,
-technologies, sizes and links, ports, request types and timeouts included.
+technologies, sizes and links, ports, request types and timeouts included. `C4ImportTests` holds
+each C4 element and relation, Mermaid's C4 diagrams, arguments, comments, groups and the limits.
 
 ## Pros and Cons of the Options
 

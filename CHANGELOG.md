@@ -10,6 +10,15 @@ for when that version changes.
 
 ### Added
 
+- **Import a design from a C4 diagram
+  ([ADR-0140](docs/adr/0140-build-a-design-from-an-architecture-diagram.md), proposed).**
+  `archsim import c4`, `POST /import`, `import_design` and the web app's import dialog read a C4
+  model diagram in C4-PlantUML's macros or a Mermaid C4 diagram (which the `mermaid` format reads
+  too), alone or in a markdown file: people, systems, containers and components become parts by
+  the same rules as a flowchart's boxes, a container's technology first, and relations become
+  links; `Rel_Back` is drawn from its second element to its first, `BiRel` is suggested, and
+  boundaries and deployment nodes are groups.
+
 - **Import a design from a Mermaid flowchart
   ([ADR-0140](docs/adr/0140-build-a-design-from-an-architecture-diagram.md), proposed).**
   `archsim import mermaid`, `POST /import`, the MCP server's `import_design` and the web app's
