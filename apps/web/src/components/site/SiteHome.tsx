@@ -305,7 +305,7 @@ const WAYS_IN: { label: string; text: string; href: string }[] = [
   { label: "Command line", text: "The same engine and answers, without a server or database.", href: repositoryUrl("archsim-cli/README.md") },
   { label: "MCP server", text: "Give AI agents the engine as tools.", href: "/docs/agents/" },
   { label: "CI check", text: "Comment on a pull request whose design misses its objectives or regresses: a warning to read, not a gate.", href: "/docs/ci/" },
-  { label: "Import and export", text: "From docker-compose, Kubernetes or Terraform; to Compose, Kubernetes or Mermaid.", href: "/docs/import/" },
+  { label: "Import and export", text: "From docker-compose, Kubernetes, Terraform, Mermaid or C4; to Compose, Kubernetes or Mermaid.", href: "/docs/import/" },
 ];
 
 function QuickStart({ quickStart }: Pick<SiteHomeProps, "quickStart">) {
