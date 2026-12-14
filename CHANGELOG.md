@@ -8,6 +8,14 @@ for when that version changes.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-14
+
+An architecture diagram becomes a starting design. The import reads a Mermaid flowchart or a C4
+diagram, alone or in a markdown file such as an RFC, and the MCP server's `design_from_diagram`
+prompt has an agent build a design from any other diagram by the same rules: a part per box, a
+link per arrow, and no number the diagram does not state. Results do not change: the engine stays
+1.6.9, designs stay on schema 1.12, and the database gets no migration.
+
 ### Added
 
 - **Import a design from a C4 diagram
@@ -1070,7 +1078,8 @@ cost, and publishes how accurate it is. Start with [Getting started](docs/gettin
 - Exports are scaffolding to review, not production configuration.
 - The editor is designed for desktop screens.
 
-[Unreleased]: https://github.com/dante0747/archsim/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/dante0747/archsim/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/dante0747/archsim/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/dante0747/archsim/compare/v1.7.0...v2.0.0
 [1.7.0]: https://github.com/dante0747/archsim/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/dante0747/archsim/compare/v1.5.0...v1.6.0
