@@ -10,6 +10,17 @@ for when that version changes.
 
 ### Added
 
+- **Import a design from a Mermaid flowchart
+  ([ADR-0140](docs/adr/0140-build-a-design-from-an-architecture-diagram.md), proposed).**
+  `archsim import mermaid`, `POST /import`, the MCP server's `import_design` and the web app's
+  import dialog read a flowchart, alone or in a markdown file such as an RFC: a part per box on the
+  request path, by its shape (a cylinder is a database) and the technology or kind its words name,
+  and a link per arrow, with the report listing each guess. Lines without arrowheads, two-way
+  arrows and arrows out of a database are suggested, not linked; monitoring and CI boxes and
+  subgraphs are left out. A diagram sets no number, and one with more boxes or arrows than a design
+  holds is refused. ArchSim's own Mermaid export reads back with its technologies, replicas,
+  autoscaling ranges, shards, read replicas, timeouts and cache misses, marked assumed.
+
 - **An agent can build a design from an architecture diagram through the MCP server
   ([ADR-0140](docs/adr/0140-build-a-design-from-an-architecture-diagram.md), proposed).** The
   prompt `design_from_diagram` has the agent turn a diagram (Mermaid, C4, Excalidraw or Miro JSON,

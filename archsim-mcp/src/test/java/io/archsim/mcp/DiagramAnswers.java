@@ -7,10 +7,17 @@ import tools.jackson.databind.node.ObjectNode;
 /**
  * The recorded session's listings, read as the Python server's where the Java has added
  * what builds a design from a diagram (ADR-0140): the sentence of its instructions that
- * names the guide, the guide among its resources, and the prompt among its prompts. Each
- * must be exactly the one listed here, word for word, else the comparison fails.
+ * names the guide, the guide among its resources, the prompt among its prompts, and the
+ * Mermaid format among those {@code import_design} takes, with its description saying so.
+ * Each must be exactly the one listed here, word for word, else the comparison fails.
  */
 final class DiagramAnswers {
+
+	/** The {@code import_design} tool's description, as the Java's server gives it. */
+	static final String IMPORT_DESIGN = "A design from a docker-compose file, Kubernetes manifests, a Terraform plan "
+			+ "(the JSON of\n    `terraform show -json`) or a Mermaid flowchart (alone, or in markdown such as an "
+			+ "RFC), with the\n    import report: what was mapped, what was guessed (marked assumed), what was "
+			+ "ignored, links to\n    confirm, and validation issues to fix before a run.";
 
 	/** The guide, as the Java lists it among its resources. */
 	static final JsonNode GUIDE = McpSession.JSON.readTree("""
@@ -32,6 +39,8 @@ final class DiagramAnswers {
 	private static final String INSTRUCTION = " To build a design from an architecture diagram, follow "
 			+ DesignFromDiagram.GUIDE_URI + ".";
 
+	private static final String MERMAID = "mermaid";
+
 	private DiagramAnswers() {
 	}
 
@@ -48,6 +57,7 @@ final class DiagramAnswers {
 			case "initialize" -> withPythonsInstructions(python, java);
 			case "resources/list" -> without(java.at("/result/resources"), GUIDE);
 			case "prompts/list" -> without(java.at("/result/prompts"), PROMPT);
+			case "tools/list" -> withPythonsImportDesign(python, java);
 			default -> {
 				// the other answers add nothing
 			}
@@ -63,6 +73,31 @@ final class DiagramAnswers {
 			throw new AssertionError("the Java's instructions are not Python's and the guide's sentence: " + java);
 		}
 		result.put("instructions", pythons);
+	}
+
+	// the import_design tool as Python's, once the Java's takes Mermaid too and says so
+	private static void withPythonsImportDesign(JsonNode python, JsonNode java) {
+		JsonNode pythons = importDesign(python);
+		JsonNode expected = pythons.deepCopy();
+		if (expected instanceof ObjectNode tool
+				&& tool.at("/inputSchema/properties/format/enum") instanceof ArrayNode formats) {
+			tool.put("description", IMPORT_DESIGN);
+			formats.add(MERMAID);
+		}
+		JsonNode javas = importDesign(java);
+		if (!expected.equals(javas) || !(javas instanceof ObjectNode tool)) {
+			throw new AssertionError("the Java's import_design is not Python's taking Mermaid too: " + javas);
+		}
+		tool.removeAll();
+		tool.setAll((ObjectNode) pythons.deepCopy());
+	}
+
+	private static JsonNode importDesign(JsonNode answer) {
+		return answer.at("/result/tools")
+			.valueStream()
+			.filter((tool) -> "import_design".equals(tool.path("name").stringValue("")))
+			.findFirst()
+			.orElseThrow(() -> new AssertionError("no import_design in " + answer));
 	}
 
 	// a listing without the item the Java adds, which it must list once

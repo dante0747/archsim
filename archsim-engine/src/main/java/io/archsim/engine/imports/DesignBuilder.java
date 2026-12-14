@@ -249,6 +249,16 @@ final class DesignBuilder {
 		}
 	}
 
+	/**
+	 * The link from one part to another.
+	 * @param source the calling part
+	 * @param target the part it calls
+	 * @return the link; empty when there is none
+	 */
+	Optional<ObjectNode> edge(String source, String target) {
+		return this.edges.stream().filter((edge) -> isBetween(edge, source, target)).findFirst();
+	}
+
 	ComponentFamily kind(String nodeId) {
 		return node(nodeId).map((node) -> ComponentFamily.of(node.path("type").stringValue(), this.registry))
 			.orElse(ComponentFamily.OTHER);
@@ -310,27 +320,36 @@ final class DesignBuilder {
 	/**
 	 * Every number the import set, assumed (someone wrote it in the file), with its
 	 * source and, when it was derived or guessed, how.
-	 * @return {@code {nodes/<id>/<key>: {kind, source, note}}}
+	 * @return {@code {nodes/<id>/<key>: {kind, source, note}}}, and
+	 * {@code edges/<id>/<key>} for a link's
 	 */
 	private ObjectNode provenance() {
 		ObjectNode provenance = NODES.objectNode();
 		for (ObjectNode node : this.nodes) {
 			String nodeId = node.path("id").stringValue();
 			String origin = this.fromArchsim.contains(nodeId) ? "ArchSim's export" : this.source;
-			for (Map.Entry<String, JsonNode> setting : node.path("config").properties()) {
-				if (setting.getValue().isNumber()) {
-					String path = "nodes/" + nodeId + "/" + setting.getKey();
-					ObjectNode entry = provenance.putObject(path)
-						.put("kind", "assumed")
-						.put("source", "imported from " + origin);
-					String note = this.notes.get(path);
-					if (note != null) {
-						entry.put("note", note);
-					}
+			assumed(provenance, "nodes/" + nodeId + "/", node.path("config"), origin);
+		}
+		for (ObjectNode edge : this.edges) {
+			assumed(provenance, "edges/" + edge.path("id").stringValue() + "/", edge.path("config"), this.source);
+		}
+		return provenance;
+	}
+
+	// each number of some settings, assumed, imported from where they came from
+	private void assumed(ObjectNode provenance, String prefix, JsonNode config, String origin) {
+		for (Map.Entry<String, JsonNode> setting : config.properties()) {
+			if (setting.getValue().isNumber()) {
+				String path = prefix + setting.getKey();
+				ObjectNode entry = provenance.putObject(path)
+					.put("kind", "assumed")
+					.put("source", "imported from " + origin);
+				String note = this.notes.get(path);
+				if (note != null) {
+					entry.put("note", note);
 				}
 			}
 		}
-		return provenance;
 	}
 
 	private String edgeId(String source, String target) {

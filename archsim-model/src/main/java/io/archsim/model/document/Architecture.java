@@ -26,13 +26,19 @@ import io.archsim.model.codec.Ui;
  * that sets none of its own (schema 1.11): 1 for whole cores; {@code null}: each part's
  * instance family and platform say, else hyperthread pairs at the default speed
  */
-public record Architecture(@Default("[]") @MaxItems(200) List<NodeSpec> nodes,
-		@Default("[]") @MaxItems(1000) List<EdgeSpec> edges,
+public record Architecture(@Default("[]") @MaxItems(MOST_PARTS) List<NodeSpec> nodes,
+		@Default("[]") @MaxItems(MOST_LINKS) List<EdgeSpec> edges,
 		@Default("true") @Description(Descriptions.ARCHITECTURE_AUTO_SIZE) boolean autoSize,
 		@OmitWhenDefault @Description(Descriptions.ARCHITECTURE_HOST) @Nullable HostSpec host,
 		@OmitWhenDefault @Description(Descriptions.ARCHITECTURE_SIBLING_SPEED) @Ui(label = "vCPU sibling speed",
 				group = Descriptions.ARCHITECTURE_MACHINES_GROUP,
 				step = 0.05) @Gt(0) @Le(1) @Nullable Double siblingSpeed) {
+
+	/** The most parts a design holds. */
+	public static final int MOST_PARTS = 200;
+
+	/** The most links a design holds. */
+	public static final int MOST_LINKS = 1000;
 
 	/**
 	 * Copies the lists, so the architecture does not change.

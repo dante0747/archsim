@@ -9,6 +9,13 @@ describe("import format detection", () => {
     expect(guessFormat("plan.txt", '  {"planned_values": {}}')).toBe("terraform");
   });
 
+  it("recognises Mermaid flowcharts, alone or in markdown", () => {
+    expect(guessFormat("arch.mmd", "flowchart LR\n  a --> b\n")).toBe("mermaid");
+    expect(guessFormat("notes.txt", "%% the shop\ngraph TD\n  a --> b\n")).toBe("mermaid");
+    expect(guessFormat("rfc.md", "# RFC 42\n\n```mermaid\nflowchart LR\n  a --> b\n```\n")).toBe("mermaid");
+    expect(guessFormat("diagram.txt", "---\ntitle: Shop\n---\nflowchart LR\n  a --> b\n")).toBe("mermaid");
+  });
+
   it("leaves the choice to the user when it cannot tell", () => {
     expect(guessFormat("notes.yaml", "hello: world\n")).toBeNull();
   });

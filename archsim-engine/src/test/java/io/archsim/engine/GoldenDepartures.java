@@ -41,7 +41,10 @@ public final class GoldenDepartures {
 	private static final Map<Recorded, Departure> DEPARTURES = Map.of(
 			new Recorded("fixtures/importers", "/cases/compose-bad-yaml/entries/import_design"),
 			new Departure("not valid YAML: while parsing a flow sequence\n",
-					"SnakeYAML marks where the problem is in its own words, not PyYAML's (ADR-0043)"));
+					"SnakeYAML marks where the problem is in its own words, not PyYAML's (ADR-0043)"),
+			new Recorded("fixtures/importers", "/cases/unknown-format/entries/import_design"),
+			new Departure("unknown import format 'helm' (compose, k8s, terraform",
+					"the Java imports Mermaid flowcharts too, which the formats it names end with (ADR-0140)"));
 
 	/**
 	 * The functions whose output holds a cost, and its key there: empty for the whole

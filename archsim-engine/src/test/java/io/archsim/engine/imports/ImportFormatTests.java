@@ -18,7 +18,7 @@ class ImportFormatTests {
 	@Test
 	void named_nameOfNoFormat_isRefusedInThePythonEnginesWords() {
 		assertThatExceptionOfType(ImportRefusedException.class).isThrownBy(() -> ImportFormat.named("helm"))
-			.withMessage("unknown import format 'helm' (compose, k8s, terraform)");
+			.withMessage("unknown import format 'helm' (compose, k8s, terraform, mermaid)");
 	}
 
 }

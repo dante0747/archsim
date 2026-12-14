@@ -38,29 +38,36 @@ Chosen option: (a), because Mermaid and C4 are text with a structure that states
 and each arrow's direction, so a parser reads them deterministically, while a drawing's boxes are
 free shapes whose meaning is only in their words, which an agent reads better than a parser.
 
-**Two formats.** `mermaid` reads a flowchart (`flowchart` or `graph`) and a Mermaid C4 diagram
-(`C4Context`, `C4Container`, ...). `c4` reads C4-PlantUML's macros, which Mermaid's C4 diagrams
-share: `Person`, `System`, `Container` and `Component`, with their `Db`, `Queue` and `_Ext` forms,
-and `Rel` with its directions. Both go wherever the other formats go: `archsim import`,
-`POST /import`, the MCP server's `import_design` and the web app's import dialog.
+**Two formats.** `mermaid` reads a flowchart (`flowchart`, `graph`, `flowchart-elk`). `c4` reads
+C4-PlantUML's macros, which Mermaid's C4 diagrams share, and with it `mermaid` reads those too:
+`Person`, `System`, `Container` and `Component`, with their `Db`, `Queue` and `_Ext` forms, and
+`Rel` with its directions. Both go wherever the other formats go: `archsim import`,
+`POST /import`, the MCP server's `import_design` and the web app's import dialog. A diagram with
+more boxes or arrows than a design holds parts or links is refused before it is read further.
 
-**Reading a box.** A box's part type and technology come, in order, from what the diagram states
-it is (a C4 element kind, a cylinder, a person), from its technology text (C4's `techn`), and from
-the words of its label (`Orders DB (PostgreSQL)`, `Redis`, `API Gateway`, `Stripe`). Each is a
-guess the report lists with its reason; a box nothing names becomes a service. A box for
-monitoring, logging or CI is not on the request path and is listed as ignored. Groups (subgraphs,
-boundaries) are not parts.
+**Reading a box.** A box's part type and technology come, in order, from the kind the diagram
+draws it as (a person, a cylinder, a C4 `Db` or `Queue`; a store of another kind its words name
+overrules the drawing, so a cylinder naming Redis is a cache), from the infrastructure its words
+name (C4's technology first, then its label: `Orders DB (PostgreSQL)`, `Redis`, `API Gateway`,
+`Stripe`), from words of what is not on the request path (monitoring, logging, CI: ignored), from a
+C4 element outside the design, and from the kind its words say. A box nothing names is a service.
+A language names a service's technology, never a box's kind. A role beside named infrastructure,
+or after a kind's word, makes a service (`Kafka consumer`, `Users service`; `Admin users` are
+clients). Each is a guess the report lists with its reason. The words are data, a vocabulary file
+the formats share. Groups (subgraphs, boundaries) are not parts.
 
 **Reading an arrow.** An arrow is a call from its tail to its head. A line without an arrowhead, a
 two-way arrow, an arrow out of a database and an arrow out of a cache to anything but what fills its
 misses are suggestions to confirm, not links. `Rel_Back` is read as the arrow it draws, from its
 second element to its first.
 
-**Numbers.** A diagram's words set no number: sizes, service times and the workload stay at
-ArchSim's defaults, as after the other imports. The one exception is ArchSim's own Mermaid export,
-which reads back as it was written: its shapes give each part's kind, its captions the technology,
-replicas, autoscaling range, shards and read replicas, and its link labels the request types,
-timeouts and cache misses. Those numbers are marked assumed, imported from Mermaid.
+**Numbers.** A diagram's words set no number, not even one written on an arrow: sizes, timeouts,
+service times and the workload stay at ArchSim's defaults, as after the other imports. The one
+exception is ArchSim's own Mermaid export, which reads back as it was written: its shapes give each
+part's kind, its captions the technology, replicas, autoscaling range, shards and read replicas,
+and its link labels the request types, timeouts and cache misses. Those numbers, a link's
+included, are marked assumed, imported from Mermaid, and the import adds no link the export does
+not draw.
 
 **The prompt.** The MCP server offers a prompt, `design_from_diagram`, for any diagram: Mermaid,
 C4, Excalidraw or Miro JSON, draw.io, a picture of a whiteboard, prose. It has the agent build the
@@ -69,9 +76,9 @@ with the design and a report in the import report's shape. The same text is a re
 `archsim://guides/design-from-diagram`, which the server's instructions name, so an agent finds it
 without the user asking for the prompt.
 
-**In steps.** The prompt and the guide come first. The `mermaid` importer follows, then the `c4`
-one; as each lands, the guide sends its format to `import_design` before anything is built by hand,
-and this record's confirmation names its tests.
+**In steps.** The prompt and the guide came first, then the `mermaid` importer; the `c4` one
+follows. As each lands, the guide sends its format to `import_design` before anything is built by
+hand, and this record's confirmation names its tests.
 
 ### Consequences
 
@@ -80,14 +87,19 @@ and this record's confirmation names its tests.
 - Good, because a Mermaid export of ArchSim's goes back into ArchSim.
 - Bad, because people label boxes freely: guesses will sometimes be wrong. The report lists each
   one, and the user is meant to check them before a run.
-- Bad, because the frozen Python server recorded no prompts and no guide. The MCP session replay
-  reads the Java's instructions, resources and prompts through `DiagramAnswers`, which fails unless
-  each addition is exactly the one listed.
+- Bad, because the frozen Python server recorded no prompts, no guide and three import formats. The
+  MCP session replay reads the Java's instructions, resources, prompts and `import_design` through
+  `DiagramAnswers`, which fails unless each addition is exactly the one listed.
 
 ### Confirmation
 
 `DesignFromDiagramTests` holds the prompt, with and without a diagram, and the guide it shares with
-the resource; `DiagramAnswersTests` holds the departures the replay reads.
+the resource; `DiagramAnswersTests` holds the departures the replay reads. `DiagramPartsTests` holds
+the reading of a box, `DiagramWordsTests` each technology of the vocabulary against its part type,
+`MermaidScannerTests`, `MermaidLabelsTests` and `MermaidTextTests` the flowchart's syntax and its
+bounds, `MermaidImportTests` each kind of box, arrow and refusal, the limits among them, and
+`MermaidRoundTripTests` imports the Mermaid export of every template and compares its parts, kinds,
+technologies, sizes and links, ports, request types and timeouts included.
 
 ## Pros and Cons of the Options
 

@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Import a design from what a team already has: a docker-compose file, Kubernetes manifests or a
- * Terraform plan (`terraform show -json`). The engine reads it and says what it mapped, what it
- * guessed (marked assumed), what it ignored and which links to confirm; nothing changes until the
- * design is replaced (undoable).
+ * Import a design from what a team already has: a docker-compose file, Kubernetes manifests, a
+ * Terraform plan (`terraform show -json`) or a Mermaid flowchart (ADR-0140). The engine reads it and
+ * says what it mapped, what it guessed (marked assumed), what it ignored and which links to confirm;
+ * nothing changes until the design is replaced (undoable).
  */
 import { FileInput, Upload } from "lucide-react";
 import { Dialog as RDialog } from "radix-ui";
@@ -26,10 +26,40 @@ const FORMATS: { key: ImportFormat; label: string; accept: string; hint: string 
     accept: ".json",
     hint: "The JSON of `terraform show -json plan.out` (or of a state): databases, caches, queues, functions, clusters.",
   },
+  {
+    key: "mermaid",
+    label: "Mermaid",
+    accept: ".mmd,.mermaid,.md",
+    hint: "A flowchart, or a markdown file such as an RFC holding one: boxes become parts by their words and shapes, arrows become links.",
+  },
 ];
+
+const MERMAID_BLOCK = /^\s*(`{3,}|~{3,})\s*mermaid\b/m;
+const MERMAID_FLOWCHART = /^(flowchart|graph)\b/;
+
+/** Whether a text is a Mermaid flowchart: its first line that is not front matter or a comment starts one. */
+function isFlowchart(text: string): boolean {
+  const lines = text.split(/\r?\n/).map((line) => line.trim());
+  let next = 0;
+  while (next < lines.length && !lines[next]) next++;
+  if (lines[next] === "---") {
+    next = lines.indexOf("---", next + 1) + 1;
+    if (next === 0) return false;
+  }
+  const first = lines.slice(next).find((line) => line && !line.startsWith("%%"));
+  return first !== undefined && MERMAID_FLOWCHART.test(first);
+}
+
+const PLACEHOLDERS: Record<ImportFormat, string> = {
+  compose: "services:\n  api:\n    image: …",
+  k8s: "apiVersion: apps/v1\nkind: Deployment\n…",
+  terraform: '{"format_version": "1.2", "planned_values": {…}}',
+  mermaid: "flowchart LR\n  api[Orders API] --> db[(Orders DB)]",
+};
 
 /** The likely format of a file from its name and first lines. */
 export function guessFormat(name: string, text: string): ImportFormat | null {
+  if (/\.(mmd|mermaid)$/i.test(name) || MERMAID_BLOCK.test(text) || isFlowchart(text)) return "mermaid";
   if (/\.json$/i.test(name) || /^\s*\{/.test(text)) return "terraform";
   if (/^\s*services\s*:/m.test(text)) return "compose";
   if (/^\s*apiVersion\s*:/m.test(text) && /^\s*kind\s*:/m.test(text)) return "k8s";
@@ -93,8 +123,9 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             <p className="microlabel">Import</p>
             <RDialog.Title className="mt-1 text-[15px] font-semibold text-ink">Start from what you already run</RDialog.Title>
             <RDialog.Description className="mt-1 text-xs leading-relaxed text-ink-2">
-              Infrastructure files say what runs, rarely who calls whom or how fast it is. The import maps what it can, lists what it guessed and what
-              it left out, and suggests links instead of inventing them. It replaces the current design when you apply it (undo with Ctrl Z).
+              Infrastructure files say what runs, rarely who calls whom or how fast it is; a diagram says who calls whom and little else. The import
+              maps what it can, lists what it guessed and what it left out, and suggests links instead of inventing them. It replaces the current
+              design when you apply it (undo with Ctrl Z).
             </RDialog.Description>
           </div>
           <Tabs value={format} onValueChange={(v) => { setFormat(v as ImportFormat); setResult(null); setError(null); }}>
@@ -115,7 +146,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           >
             <Upload className="size-3.5" />
             <span className="min-w-0 flex-1 truncate">{fileName ? `File: ${fileName}` : `Choose a file (${current.accept}) or paste it below`}</span>
-            <input type="file" accept={`${current.accept},.yml,.yaml,.json`} className="sr-only" onChange={(e) => void onFile(e.target.files?.[0] ?? null)} />
+            <input type="file" accept={`${current.accept},.yml,.yaml,.json,.mmd,.md`} className="sr-only" onChange={(e) => void onFile(e.target.files?.[0] ?? null)} />
           </label>
           <div className="mt-3 space-y-1.5">
             <Label htmlFor="import-text">Content</Label>
@@ -124,7 +155,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               rows={8}
               value={text}
               onChange={(e) => { setText(e.target.value); setFileName(null); setResult(null); }}
-              placeholder={format === "terraform" ? '{"format_version": "1.2", "planned_values": {…}}' : "services:\n  api:\n    image: …"}
+              placeholder={PLACEHOLDERS[format]}
               className="font-mono text-xs"
             />
           </div>

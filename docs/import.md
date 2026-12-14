@@ -1,22 +1,24 @@
 # Importing a design
 
-Start from what you already run instead of drawing it: a docker-compose file, Kubernetes
-manifests or a Terraform plan become an ArchSim design plus an **import report**. Infrastructure
-files say what runs and how big it is; they rarely say who calls whom, and never how fast
-anything is. So the import maps what the file states, marks every number it set as **assumed**
-(with where it came from), lists what it guessed and what it ignored, and suggests links instead
-of inventing them. Service times, hit ratios and timeouts start at ArchSim's illustrative
-defaults; [calibration](calibration.md) can replace them with measurements.
+Start from what you already run, or from what you have drawn: a docker-compose file, Kubernetes
+manifests, a Terraform plan or a Mermaid flowchart become an ArchSim design plus an **import
+report**. Infrastructure files say what runs and how big it is; they rarely say who calls whom,
+and never how fast anything is. A diagram is the opposite: it says who calls whom and little
+else. So the import maps what the text states, marks every number it set as **assumed** (with
+where it came from), lists what it guessed and what it ignored, and suggests links instead of
+inventing them. Service times, hit ratios and timeouts start at ArchSim's illustrative defaults;
+[calibration](calibration.md) can replace them with measurements.
 
 ```bash
 archsim import compose docker-compose.yml -o design.json --report import-report.json
 archsim import k8s manifests.yaml -o design.json
 terraform show -json plan.out > plan.json && archsim import terraform plan.json -o design.json
+archsim import mermaid docs/rfc-42.md -o design.json
 ```
 
-In the web app, **Import from compose, Kubernetes, Terraform…** is in the editor's ⋯ menu and
-command palette. It recognizes the format of a file you choose, shows the report, and replaces
-the current design when you apply it (Ctrl Z undoes it). The API does the same with
+In the web app, **Import from compose, Kubernetes, Terraform, Mermaid…** is in the editor's ⋯
+menu and command palette. It recognizes the format of a file you choose, shows the report, and
+replaces the current design when you apply it (Ctrl Z undoes it). The API does the same with
 `POST /import` ([api.md](api.md)). Nothing is sent anywhere: the API reads only the text you
 give it.
 
@@ -93,6 +95,44 @@ Plans rarely say what a load balancer routes to, so it is linked to the services
 calls, and a CDN's misses go to the only load balancer; both are listed as guesses. Everything
 else is a suggestion; a Kubernetes cluster is never suggested as a caller or a target.
 
+**Mermaid** (ADR-0140: [build a design from an architecture
+diagram](adr/0140-build-a-design-from-an-architecture-diagram.md)). A flowchart (`flowchart`,
+`graph` or `flowchart-elk`), alone or in a markdown file such as an RFC: the first `mermaid` block
+that is a flowchart is read, and its front matter's `title` names the design. Each node is a box:
+its text's first line is the part's label, and its further lines (`Orders DB<br/>PostgreSQL`), like
+words in parentheses, say what it runs. What a box is, each listed as a guess with its reason, in
+this order:
+
+- A cylinder (`db[(Orders DB)]`, or `@{shape: cyl}`) is a database, or the cache or queue its
+  words name (a cylinder naming Redis is a cache).
+- The infrastructure its words name makes it that part: PostgreSQL, MongoDB, DynamoDB, Redis,
+  Kafka, SQS, Nginx, an API gateway, Stripe, Twilio, S3, a mobile app, a browser. Beside a role
+  (`Order consumer (Kafka)`, `Mobile app backend`) it makes a service that uses it.
+- A box naming monitoring, logging, tracing or CI/CD (Prometheus, Grafana, Jaeger, Jenkins) is not
+  on the request path and is ignored, unless a role follows the word (`Logging API`).
+- Otherwise its words say its kind: users or clients, a load balancer or gateway, a queue or topic,
+  a cache, a database or store, something external. A role after the kind's word makes a service
+  (`Users service`, `Queue worker`), not before it (`Admin users`, `Job queue`).
+- A box nothing names is a service. A language (Java, Go, Python) names a service's technology,
+  never a box's kind; a function or Lambda is a serverless service.
+
+The words are data:
+[diagram-words.json](../archsim-engine/src/main/resources/io/archsim/engine/imports/diagram-words.json).
+Each arrow is a link from its tail to its head, carrying reads and writes (a guess); a cache's link
+leaves its miss port and carries reads. A line without an arrowhead (`---`), a two-way arrow
+(`<-->`), an arrow out of a database, and an arrow out of a cache to anything but a store or a CDN's
+origin are suggestions to confirm instead; an arrow into clients is ignored. Subgraphs are groups,
+not parts, and styling is skipped. A statement the import cannot read is listed under `ignored`, and
+the rest is still read. Clients drawn are kept when they send to a part; when none is, the import
+adds them at the entry point. A diagram sets no number, not even one written on an arrow: sizes,
+timeouts, service times and the workload are ArchSim's defaults. A flowchart with more boxes or
+arrows than a design holds parts (200) or links (1,000) is refused. Other Mermaid diagrams
+(sequence, class, C4) are refused with what was found.
+
+For a diagram no importer reads (Excalidraw or Miro JSON, draw.io, a picture of a whiteboard),
+the MCP server's `design_from_diagram` prompt has an agent build the design by the same rules
+([AI agents](agents.md)).
+
 ## A design that runs
 
 The import finishes the design so it validates and simulates, and lists each step as a guess:
@@ -126,6 +166,16 @@ Knative Service's replicas as `autoscaling.knative.dev/initial-scale`), and an `
 `target[/port][:types]`, for example `db/miss:read,queue:write`. An export imported again gives
 the same parts, types, technologies, replicas, autoscaling and links, with no guesses; the
 engine's tests check this for every template, in both formats.
+
+The Mermaid export comes back too, by its shapes (one per kind of part), its captions
+(`Orders API · Java · ×3`: the technology, replicas or autoscaling range, serverless, a
+database's shards and read replicas) and its link labels (`reads 300ms`, a cache's `miss`); its
+numbers are marked assumed, imported from Mermaid, and the import adds no link it does not draw.
+It carries less: part ids become Mermaid ids (`orders-db` is `orders_db`), every kind of client is
+drawn alike, and a cache's shards, the link settings (a cache-aside link's reads only on a miss,
+which the import guesses and lists) and the workload are not drawn. A design whose clients only
+read, or only write, needs its workload's read ratio set again. The engine's tests import the
+Mermaid export of every template and compare the parts, kinds, technologies, sizes and links.
 
 It is not the same design, and it does not simulate the same. Not carried: service times, cache
 hit ratios and TTLs, link timeouts and retries, workers per replica and queue sizes, connection

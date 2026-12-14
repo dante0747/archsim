@@ -61,6 +61,20 @@ class ImportExportTests {
 		assertThat(back.path("report").path("guessed").isEmpty()).isTrue();
 	}
 
+	@Test
+	void import_mermaidFlowchart_givesTheDesignAndWhatItGuessed(ApiClient client) {
+		String text = "flowchart LR\n  users((Users)) --> api[Orders API]\n  api --> db[(Orders DB<br/>PostgreSQL)]\n";
+
+		ApiResponse response = client.post("/import", Json.object("format", "mermaid", "text", text));
+
+		assertThat(response.status()).as(response.text()).isEqualTo(200);
+		JsonNode out = response.json();
+		assertThat(Json.strings(out.path("document").path("architecture").path("nodes"), "type"))
+			.containsExactly("traffic_source", "service", "database");
+		assertThat(out.path("report").path("source").asString()).isEqualTo("Mermaid");
+		assertThat(out.path("report").path("guessed").isEmpty()).isFalse();
+	}
+
 	/**
 	 * A CPU figure of 10,000 digits, which Python's {@code float()} reads as infinity:
 	 * the design comes back without the figure and with the issue it raises, not with an
@@ -105,7 +119,9 @@ class ImportExportTests {
 				Arguments.of("k8s", "kind: Deployment\nmetadata: just-a-string\n"),
 				Arguments.of("k8s", "kind: Service\nmetadata: {name: s}\nspec: [1]\n"), Arguments.of("terraform", "[]"),
 				Arguments.of("terraform", "{\"values\": {\"root_module\": {\"resources\": [1]}}}"),
-				Arguments.of("terraform", "[".repeat(100_000) + "]".repeat(100_000)));
+				Arguments.of("terraform", "[".repeat(100_000) + "]".repeat(100_000)),
+				Arguments.of("mermaid", "sequenceDiagram\n  a->>b: hi\n"), Arguments.of("mermaid", "flowchart LR\n"),
+				Arguments.of("mermaid", "services:\n  a: {image: x}\n"));
 	}
 
 	@ParameterizedTest

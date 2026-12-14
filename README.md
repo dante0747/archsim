@@ -78,8 +78,8 @@
 And beyond the canvas:
 
 - **Calibrate** a design from Prometheus metrics or OpenTelemetry traces ([calibration](docs/calibration.md)).
-- **Import** docker-compose, Kubernetes manifests or a Terraform plan, and **export** compose,
-  Kubernetes or Mermaid ([import](docs/import.md)).
+- **Import** docker-compose, Kubernetes manifests, a Terraform plan or a Mermaid flowchart, and
+  **export** compose, Kubernetes or Mermaid ([import](docs/import.md)).
 - **Check designs in pull requests** with `archsim check` and a GitHub Action that comments on how
   a change fares against your objectives and the base branch, as a warning to read rather than a
   gate ([CI](docs/ci.md)).

@@ -113,8 +113,8 @@ final class DesignTools {
 	}
 
 	/**
-	 * {@code import_design}: a design from a docker-compose file, Kubernetes manifests or
-	 * a Terraform plan, with the import's report.
+	 * {@code import_design}: a design from a docker-compose file, Kubernetes manifests, a
+	 * Terraform plan or a Mermaid flowchart, with the import's report.
 	 * @param arguments {@code format}, {@code text}, {@code name}
 	 * @return {@code {document, report}}
 	 * @throws ToolRefusal when the text cannot be imported

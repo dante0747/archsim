@@ -86,6 +86,42 @@ class DiagramAnswersTests {
 			.isThrownBy(() -> DiagramAnswers.asPython(request("prompts/list"), python, java));
 	}
 
+	@Test
+	void asPython_importDesignTakingMermaid_isThePythonServers() {
+		JsonNode python = tools("A design from a file.", "compose", "terraform");
+		JsonNode java = tools(DiagramAnswers.IMPORT_DESIGN, "compose", "terraform", "mermaid");
+
+		JsonNode read = DiagramAnswers.asPython(request("tools/list"), python, java);
+
+		assertThat(read).isEqualTo(python);
+	}
+
+	@Test
+	void asPython_importDesignTakingAnotherFormat_failsTheComparison() {
+		JsonNode python = tools("A design from a file.", "compose", "terraform");
+		JsonNode java = tools(DiagramAnswers.IMPORT_DESIGN, "compose", "terraform", "plantuml");
+
+		assertThatExceptionOfType(AssertionError.class)
+			.isThrownBy(() -> DiagramAnswers.asPython(request("tools/list"), python, java));
+	}
+
+	// a list of tools holding import_design, described so and taking those formats
+	private static JsonNode tools(String description, String... formats) {
+		ObjectNode tool = McpSession.JSON.createObjectNode()
+			.put("name", "import_design")
+			.put("description", description);
+		ArrayNode taken = tool.putObject("inputSchema").putObject("properties").putObject("format").putArray("enum");
+		for (String format : formats) {
+			taken.add(format);
+		}
+		ObjectNode answer = McpSession.JSON.createObjectNode();
+		answer.putObject("result")
+			.putArray("tools")
+			.add(McpSession.JSON.createObjectNode().put("name", "simulate"))
+			.add(tool);
+		return answer;
+	}
+
 	private static JsonNode request(String method) {
 		return McpSession.JSON.createObjectNode().put("method", method);
 	}
