@@ -188,6 +188,16 @@ describe("SiteHome", () => {
     for (const name of ["Command line", "MCP server", "CI check", "Import and export"]) expect(within(quick).getByRole("link", { name })).toBeInTheDocument();
   });
 
+  it("names every format the import reads", () => {
+    render(<SiteHome {...props} />);
+
+    const quick = screen.getByRole("region", { name: "Run ArchSim locally." });
+    const entry = within(quick).getByRole("link", { name: "Import and export" }).closest("li");
+    const imports = entry?.textContent?.split(";")[0] ?? "";
+
+    for (const format of ["docker-compose", "Kubernetes", "Terraform", "Mermaid", "C4"]) expect(imports).toContain(format);
+  });
+
   it("ends with one call to action", () => {
     render(<SiteHome {...props} demoUrl="https://app.archsim.io/" />);
 

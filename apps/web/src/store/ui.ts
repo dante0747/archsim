@@ -49,7 +49,7 @@ export interface UiState {
   exportOpen: boolean;
   /** The calibration dialog (Prometheus, OpenTelemetry) is open. */
   calibrateOpen: boolean;
-  /** The import dialog (docker-compose, Kubernetes, Terraform) is open. */
+  /** The import dialog (docker-compose, Kubernetes, Terraform, Mermaid, C4) is open. */
   importOpen: boolean;
   /** The guided tour of the editor is showing. */
   tourOpen: boolean;
