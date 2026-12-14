@@ -39,6 +39,11 @@ final class ResimulateCommand implements Callable<Integer>, HarnessRules.JavaEng
 					+ "folder's checks of the same calibrations, committed or not")
 	private @Nullable String label;
 
+	@Option(names = "--cpu-queues",
+			description = "keep, in each simulated step, each sized part's CPU queue (cpuQueues, ADR-0133), which "
+					+ "changes no other figure")
+	private boolean cpuQueues;
+
 	private final HarnessSetup setup;
 
 	private final RepositoryLayout layout;
@@ -69,8 +74,9 @@ final class ResimulateCommand implements Callable<Integer>, HarnessRules.JavaEng
 			throw new ParameterException(this.spec.commandLine(), ex.getMessage(), ex);
 		}
 		CheckStamp stamp = CheckStamp.of(folder, this.layout.root(), this.log.clock());
-		new Resimulation(this.layout.results(), this.setup.modelInputs(Simulations.onTheEngine()), stamp, this.log)
-			.resimulate(runs)
+		Simulations onTheEngine = Simulations.onTheEngine();
+		Simulations simulations = this.cpuQueues ? onTheEngine.withCpuQueues() : onTheEngine;
+		new Resimulation(this.layout.results(), this.setup.modelInputs(simulations), stamp, this.log).resimulate(runs)
 			.forEach((written) -> this.log.line("wrote " + this.layout.name(written)));
 		return 0;
 	}

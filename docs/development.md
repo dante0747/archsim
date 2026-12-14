@@ -116,7 +116,9 @@ When one of these tests fails:
      its report that move, and why, in
      `archsim-engine/src/test/resources/io/archsim/engine/simulator/departed-runs.json`. Those
      parts are checked by their digest instead, and the rest of the report is still compared.
-   - The document schema: extend `SchemaDepartures`, in `archsim-model`'s test fixtures.
+   - The document schema, or the component catalog's text, which `archsim-model` checks: extend
+     `SchemaDepartures`, in `archsim-model`'s test fixtures, as `RedeliveryDepartures` does for a
+     queue's descriptions.
    - The CLI's or the MCP server's own output: read it through your departure in their replays
      (`Replays` in `archsim-cli`, `McpSessionTests` in `archsim-mcp`, as `KneeAnswers` does).
 4. **Say in the pull request** which recorded outputs changed and why, and link the ADR if the

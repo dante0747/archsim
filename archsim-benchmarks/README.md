@@ -32,7 +32,7 @@ Without Docker, on the recorded results:
 | `resources` | Adds predicted CPU and memory where the latest predictions have none, then `compare`. |
 | `baselines [--rewrite]` | Estimates each kept run's knee three simple ways, to set beside the simulator ([ADR-0087](../docs/adr/0087-compare-the-simulator-with-simple-estimates.md)). |
 | `calibration-check [--rewrite]` | Simulates each kept run's model at its calibration's rates and compares ([ADR-0125](../docs/adr/0125-check-the-model-against-its-own-calibration.md)). |
-| `resimulate [--only <experiment>] [--label <label>]` | Checks today's model against every kept run, in-sample; writes `results/dev/<label>/`. |
+| `resimulate [--only <experiment>] [--label <label>] [--cpu-queues]` | Checks today's model against every kept run, in-sample; writes `results/dev/<label>/`. `--cpu-queues` keeps each step's `cpuQueues`, each sized part's CPU queue ([ADR-0133](../docs/adr/0133-report-how-much-of-each-parts-cpu-work-waits-for-a-core-when-a-run-asks.md)), and changes no other figure. |
 | `judge --before <label> --after <label> [--target <name>]... [--calibration]` | Judges a model change from two `resimulate` labels ([ADR-0126](../docs/adr/0126-judge-a-model-by-how-it-reaches-its-knee.md)). |
 | `range-fit [--reuse-dev <label>]` | Fits the knee's predicted range; writes `benchmarks/knee-range.json`. |
 | `report [--json] [--dev]` | Rewrites the generated blocks and charts of `docs/validation.md`; `--json` also `accuracy.json`, `--dev` the development pages. |

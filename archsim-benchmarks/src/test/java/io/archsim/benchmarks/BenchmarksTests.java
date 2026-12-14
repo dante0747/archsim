@@ -15,6 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import picocli.CommandLine;
+import tools.jackson.databind.JsonNode;
 
 import io.archsim.benchmarks.results.ResultFiles;
 import io.archsim.engine.version.EngineVersions;
@@ -87,6 +88,21 @@ class BenchmarksTests {
 		assertThat(out.toString().lines()).last()
 			.isEqualTo("[12:34:56] wrote benchmarks/results/dev/" + EngineVersions.ENGINE
 					+ "/kafka/2026-10-30T11-20-01Z.json");
+	}
+
+	@Test
+	void resimulate_askingForCpuQueues_keepsEachStepsCpuQueues(@TempDir Path root) throws IOException {
+		Path run = root.resolve("benchmarks/results/kafka/run-2");
+		ResultCopies.copy(RepositoryLayout.current().results().resolve("kafka/run-2"), run);
+
+		int exitCode = commandLine(root, new StringWriter()).execute("resimulate", "--only", "kafka", "--cpu-queues");
+
+		JsonNode check = ResultFiles
+			.read(root.resolve("benchmarks/results/dev/" + EngineVersions.ENGINE + "/kafka/2026-10-30T11-20-01Z.json"))
+			.orElseThrow();
+		assertThat(exitCode).isZero();
+		assertThat(check.get("steps")).isNotEmpty()
+			.allSatisfy((step) -> assertThat(step.path("cpuQueues").has("api")).isTrue());
 	}
 
 	@ParameterizedTest

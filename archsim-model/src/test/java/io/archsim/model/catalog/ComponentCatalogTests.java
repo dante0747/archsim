@@ -74,21 +74,30 @@ class ComponentCatalogTests {
 
 	@Test
 	void of_anApisPricePerMillionCalls_mayBeLeftEmptyForItsPresetsPrice() {
-		JsonNode api = CATALOG.path("components")
-			.valueStream()
-			.filter((type) -> "external_api".equals(type.path("type").stringValue("")))
-			.findFirst()
-			.orElseThrow();
-		JsonNode price = api.path("fields")
-			.valueStream()
-			.filter((field) -> "costPerMillionRequests".equals(field.path("key").stringValue("")))
-			.findFirst()
-			.orElseThrow();
+		JsonNode api = entryOf("external_api");
+		JsonNode price = fieldOf(api, "costPerMillionRequests");
 
 		assertThat(List.of(price.path("nullable").booleanValue(), price.path("default").isNull(),
 				api.path("defaultConfig").has("costPerMillionRequests")))
 			.containsExactly(true, true, false);
 		assertThat(price.path("description").stringValue("")).contains("Empty: the price of the technology's preset");
+	}
+
+	@Test
+	void of_aQueuesMaxDeliveries_isDescribedAsCountingADeliveryWhoseVisibilityTimeoutRunsOut() {
+		JsonNode deliveries = fieldOf(entryOf("message_queue"), "maxDeliveries");
+
+		assertThat(deliveries.path("description").stringValue("")).contains(
+				"including one whose visibility timeout runs out",
+				"after the last fails or runs out, the message goes to the dead-letter queue");
+	}
+
+	@Test
+	void of_aQueuesVisibilityTimeout_isDescribedAsCountingTheDeliveryThatRanOut() {
+		JsonNode timeout = fieldOf(entryOf("message_queue"), "visibilityTimeoutS");
+
+		assertThat(timeout.path("description").stringValue(""))
+			.contains("the delivery that ran out counts toward max deliveries");
 	}
 
 	@Test
@@ -188,6 +197,14 @@ class ComponentCatalogTests {
 			.filter((entry) -> entry.path("type").asString().equals(type))
 			.findFirst()
 			.orElseThrow(() -> new AssertionError("no catalog entry for " + type));
+	}
+
+	private static JsonNode fieldOf(JsonNode entry, String key) {
+		return entry.path("fields")
+			.valueStream()
+			.filter((field) -> field.path("key").asString().equals(key))
+			.findFirst()
+			.orElseThrow(() -> new AssertionError("no field " + key + " of " + entry.path("type").asString()));
 	}
 
 	/** A component type nobody described for the editor. */

@@ -11,6 +11,7 @@ import tools.jackson.databind.node.ObjectNode;
 import io.archsim.benchmarks.experiments.Experiment;
 import io.archsim.benchmarks.values.PythonValues;
 import io.archsim.engine.numeric.PythonRound;
+import io.archsim.engine.reporting.CpuQueues;
 import io.archsim.engine.simulation.SimulationLimits;
 import io.archsim.engine.simulator.RunRequest;
 import io.archsim.engine.simulator.Simulator;
@@ -20,7 +21,8 @@ import io.archsim.model.pricing.PriceSnapshots;
 /**
  * Simulations of the benchmark designs on the engine, in this process, and what the
  * harness reads from their reports: latency, success, throughput, each node's CPU and
- * memory, and the database's, cache's and queue's own figures.
+ * memory, the database's, cache's and queue's own figures, and each sized part's CPU
+ * queue when they ask for it.
  */
 public final class Simulations {
 
@@ -54,9 +56,22 @@ public final class Simulations {
 	 * @param simulator the engine
 	 */
 	public Simulations(Simulator simulator) {
+		this(simulator, RunRequest.of(null)
+			.withLimits(new SimulationLimits(SimulationLimits.DEFAULT.maxRequests(), WALL_SECONDS)));
+	}
+
+	private Simulations(Simulator simulator, RunRequest request) {
 		this.simulator = simulator;
-		this.request = RunRequest.of(null)
-			.withLimits(new SimulationLimits(SimulationLimits.DEFAULT.maxRequests(), WALL_SECONDS));
+		this.request = request;
+	}
+
+	/**
+	 * These simulations, each step also carrying each sized part's CPU queue
+	 * ({@code cpuQueues}, ADR-0133), and nothing else changed.
+	 * @return the simulations
+	 */
+	public Simulations withCpuQueues() {
+		return new Simulations(this.simulator, this.request.withCpuQueues());
 	}
 
 	/**
@@ -71,7 +86,8 @@ public final class Simulations {
 	 * A design's simulation, as the harness reads it.
 	 * @param design the design
 	 * @return its offered load, latency percentiles, success rate, throughput, result
-	 * digest, resources, and the database's, cache's and queue's figures when it has them
+	 * digest, resources, its parts' CPU queues when these simulations ask for them, and
+	 * the database's, cache's and queue's figures when it has them
 	 */
 	public ObjectNode simulate(ObjectNode design) {
 		ObjectNode report = this.simulator.run(design, this.request);
@@ -85,6 +101,10 @@ public final class Simulations {
 		out.set("throughputRps", PythonValues.get(summary, "throughputRps"));
 		out.set("resultDigest", report.at("/provenance/resultDigest"));
 		out.set("resources", resources(design, report));
+		JsonNode queues = report.get(CpuQueues.SECTION);
+		if (queues != null) {
+			out.set(CpuQueues.SECTION, queues);
+		}
 		Map<String, JsonNode> nodes = new HashMap<>();
 		report.get("nodes").forEach((node) -> nodes.put(node.get("id").stringValue(), node.get("summary")));
 		parts(design, nodes, out);

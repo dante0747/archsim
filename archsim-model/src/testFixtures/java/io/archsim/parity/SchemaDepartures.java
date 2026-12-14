@@ -14,16 +14,17 @@ import io.archsim.model.document.ArchitectureDocument;
 
 /**
  * Where the Java's output departs from the frozen engine's because the document schema
- * moved on from 1.7, the one the frozen engine wrote, and how it is compared all the
- * same. Schema 1.8 adds {@code workload.peakHoursPerMonth} (ADR-0074), left out of a
- * document while it is 0, so a document differs from the frozen engine's by its version
- * alone. Schema 1.9 lets a third-party API's price per million calls be left unset
- * (ADR-0081), where 1.7's defaulted to 0: compared with the frozen engine's output, the
- * Java's reads as it where that output records the price as 0
- * ({@link ApiPriceDepartures}). Schema 1.10 adds {@code objectives.messageAgeP95Ms}
- * (ADR-0084), left out of a document while it is unset. Schema 1.11 counts a vCPU as a
- * hyperthread by default and adds {@code architecture.siblingSpeed} (ADR-0091): a 1.7
- * document is given to the Java pinned to whole cores, as the upgrade pins a saved design
+ * moved on from 1.7, the one the frozen engine wrote, or because the catalog says what a
+ * later engine does, and how it is compared all the same. Schema 1.8 adds
+ * {@code workload.peakHoursPerMonth} (ADR-0074), left out of a document while it is 0, so
+ * a document differs from the frozen engine's by its version alone. Schema 1.9 lets a
+ * third-party API's price per million calls be left unset (ADR-0081), where 1.7's
+ * defaulted to 0: compared with the frozen engine's output, the Java's reads as it where
+ * that output records the price as 0 ({@link ApiPriceDepartures}). Schema 1.10 adds
+ * {@code objectives.messageAgeP95Ms} (ADR-0084), left out of a document while it is
+ * unset. Schema 1.11 counts a vCPU as a hyperthread by default and adds
+ * {@code architecture.siblingSpeed} (ADR-0091): a 1.7 document is given to the Java
+ * pinned to whole cores, as the upgrade pins a saved design
  * ({@link SiblingSpeedDepartures}). Schema 1.12 runs a periodic loop at most ten times a
  * second (ADR-0121): a service's autoscaler evaluation interval, a Kubernetes cluster's
  * scan interval and a cache's snapshot interval are at least 0.1 s, where 1.7 took any
@@ -49,6 +50,9 @@ import io.archsim.model.document.ArchitectureDocument;
  * its own, is given to the Java at the schema after the current one, and the message that
  * names it names 1.10.</li>
  * </ul>
+ * The catalog's descriptions of a message queue's deliveries and visibility timeout,
+ * which say what engine 1.6.6 counts (ADR-0135), read as the frozen engine's too
+ * ({@link RedeliveryDepartures}).
  */
 public final class SchemaDepartures {
 
@@ -166,13 +170,14 @@ public final class SchemaDepartures {
 
 	/**
 	 * Text the Java printed as the frozen engine would have printed it at schema 1.7: a
-	 * message that names the supported schema names 1.7.
+	 * message that names the supported schema names 1.7, and a description that departs
+	 * reads as the frozen engine wrote it.
 	 * @param java the Java's text
 	 * @return the text, its schema's departures put back
 	 */
 	public static String asRecordedText(String java) {
-		String named = NAMES_THE_NEWER.matcher(SiblingSpeedDepartures.asRecordedText(java))
-			.replaceAll("$1" + NEWER_THAN_RECORDED);
+		String described = RedeliveryDepartures.asRecordedText(SiblingSpeedDepartures.asRecordedText(java));
+		String named = NAMES_THE_NEWER.matcher(described).replaceAll("$1" + NEWER_THAN_RECORDED);
 		return NAMES_THE_SCHEMA.matcher(named).replaceAll("$1" + RECORDED);
 	}
 
