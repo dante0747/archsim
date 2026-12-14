@@ -21,7 +21,8 @@ import io.archsim.model.text.PythonJson;
  * The server's resources, as the Python server gave them: the design document's JSON
  * Schema and each template, as {@code json.dumps(value, indent=1)} wrote them, and the
  * page on what the simulation models. A template that does not exist is the JSON-RPC
- * error the Python SDK answered with.
+ * error the Python SDK answered with. The Java adds the guide to building a design from a
+ * diagram (ADR-0140).
  */
 final class McpResources {
 
@@ -56,19 +57,24 @@ final class McpResources {
 	}
 
 	/**
-	 * The fixed resources: the schema and the page on the simulation model.
+	 * The fixed resources: the schema, the page on the simulation model and the guide to
+	 * building a design from a diagram.
 	 * @return their specifications
 	 */
 	List<SyncResourceSpecification> resources() {
 		McpSchema.Resource schema = Objects.requireNonNull(this.definitions.resources().get(SCHEMA), SCHEMA);
 		McpSchema.Resource page = Objects.requireNonNull(this.definitions.resources().get(SIMULATION_MODEL),
 				SIMULATION_MODEL);
+		McpSchema.Resource guide = Objects.requireNonNull(this.definitions.resources().get(DesignFromDiagram.GUIDE_URI),
+				DesignFromDiagram.GUIDE_URI);
 		return List.of(
 				new SyncResourceSpecification(schema,
 						(exchange, request) -> text(request.uri(), schema.mimeType(),
 								PythonJson.writeIndented(DesignDocuments.jsonSchema(), INDENT))),
 				new SyncResourceSpecification(page,
-						(exchange, request) -> text(request.uri(), page.mimeType(), simulationModel())));
+						(exchange, request) -> text(request.uri(), page.mimeType(), simulationModel())),
+				new SyncResourceSpecification(guide,
+						(exchange, request) -> text(request.uri(), guide.mimeType(), DesignFromDiagram.guide())));
 	}
 
 	/**

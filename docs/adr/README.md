@@ -184,3 +184,4 @@ what the repository shows.
 | [0137](0137-judge-a-sweeps-steps-by-the-objectives-a-runs-verdict-judges.md) | Judge a sweep's steps by the objectives a run's verdict judges | Proposed | 2026-12-06 |
 | [0138](0138-say-what-did-not-finish.md) | Say what did not finish | Proposed | 2026-12-06 |
 | [0139](0139-say-what-upgrading-a-design-changed.md) | Say what upgrading a design changed | Proposed | 2026-12-06 |
+| [0140](0140-build-a-design-from-an-architecture-diagram.md) | Build a design from an architecture diagram | Proposed | 2026-12-14 |

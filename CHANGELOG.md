@@ -10,6 +10,14 @@ for when that version changes.
 
 ### Added
 
+- **An agent can build a design from an architecture diagram through the MCP server
+  ([ADR-0140](docs/adr/0140-build-a-design-from-an-architecture-diagram.md), proposed).** The
+  prompt `design_from_diagram` has the agent turn a diagram (Mermaid, C4, Excalidraw or Miro JSON,
+  draw.io, a picture of a whiteboard, prose) into a design: one part per box, one link per arrow,
+  no number the diagram does not state, then validation and analysis, with a report of what it
+  mapped, guessed and ignored. The guide it follows is also a resource,
+  `archsim://guides/design-from-diagram`, which the server's instructions name.
+
 - **A run can ask how much of each part's CPU work waits for a core
   ([ADR-0133](docs/adr/0133-report-how-much-of-each-parts-cpu-work-waits-for-a-core-when-a-run-asks.md),
   proposed).** A whole run asked with `RunRequest.withCpuQueues()` gets a top-level `cpuQueues`:
