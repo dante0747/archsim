@@ -116,7 +116,7 @@ final class ServiceFindings {
 						.put("maxReplicas", config.maxReplicas())
 						.put("utilization", utilization)));
 		}
-		return findings;
+		return List.copyOf(findings);
 	}
 
 	// How an autoscaled service grew to its peak, and what it rejected meanwhile.

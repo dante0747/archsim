@@ -91,7 +91,7 @@ final class MermaidScanner {
 	}
 
 	private boolean chain() {
-		List<Node> sources = nodeGroup();
+		List<Node> sources = new ArrayList<>(nodeGroup());
 		if (sources.isEmpty()) {
 			return false;
 		}
@@ -124,7 +124,7 @@ final class MermaidScanner {
 			this.nodes.add(node.get());
 		}
 		while (take(AMPERSAND).isPresent());
-		return new ArrayList<>(group.values());
+		return List.copyOf(group.values());
 	}
 
 	private Optional<Node> node() {

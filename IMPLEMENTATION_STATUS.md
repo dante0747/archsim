@@ -131,3 +131,6 @@ cache replicas, request coalescing and circuit breakers that open and close are 
 
 - TypeScript 7 and ESLint 10 wait until typescript-eslint and eslint-config-next support them;
   `.github/dependabot.yml` ignores both until then.
+- Spring Boot 4.2 and springdoc 3.2.1 wait until Spring Security's user services and JWT decoder
+  take a `RestClient`: Spring Framework 7.1 marks `RestTemplate` for removal, which fails the
+  build. `.github/dependabot.yml` ignores both until then.

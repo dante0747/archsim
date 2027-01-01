@@ -235,7 +235,7 @@ public final class CheckText {
 					+ figure(check.key(), check.actual()) + " | " + mark(check.pass()) + " |");
 		}
 		lines.add("");
-		return lines;
+		return List.copyOf(lines);
 	}
 
 	/**

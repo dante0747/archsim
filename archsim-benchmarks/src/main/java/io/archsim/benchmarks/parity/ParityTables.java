@@ -51,7 +51,7 @@ final class ParityTables {
 			lines.addAll(List.of("Runs that failed otherwise than Python's:", ""));
 			lines.addAll(failures);
 		}
-		return lines;
+		return List.copyOf(lines);
 	}
 
 	// a row per metric a case missed, by its numbers
@@ -113,7 +113,7 @@ final class ParityTables {
 				"| Experiment | Calibration | Python's knee (req/s) | Java's knee (req/s) | Same inputs | Within 2% |",
 				"| --- | --- | --- | --- | --- | --- |"));
 		rows.forEach((row) -> lines.add(kneeRow(row)));
-		return lines;
+		return List.copyOf(lines);
 	}
 
 	private static String kneeRow(JsonNode row) {

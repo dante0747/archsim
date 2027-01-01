@@ -57,7 +57,7 @@ final class NodeInputs {
 						NodeSources.of(document, part, setting.key())));
 			}
 		}
-		return inputs;
+		return List.copyOf(inputs);
 	}
 
 	/**

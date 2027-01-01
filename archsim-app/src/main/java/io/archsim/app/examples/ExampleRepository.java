@@ -84,7 +84,7 @@ class ExampleRepository {
 			throw new UncheckedIOException("cannot list the examples in " + folder, ex);
 		}
 		files.sort(null);
-		return files;
+		return List.copyOf(files);
 	}
 
 }

@@ -96,7 +96,7 @@ record ChartPanel(int left, String title, List<JsonNode> loads, List<Series> ser
 			objectiveLine(axis, this.objective, lines);
 		}
 		this.series.forEach((drawn) -> drawn(axis, loadMax, drawn, lines));
-		return lines;
+		return List.copyOf(lines);
 	}
 
 	private List<String> frame() {

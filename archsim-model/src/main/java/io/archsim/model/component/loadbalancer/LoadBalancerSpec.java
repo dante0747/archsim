@@ -72,7 +72,7 @@ public final class LoadBalancerSpec extends ComponentSpec<LoadBalancerConfig> {
 					.atPath("upstreamTimeoutMs"));
 			}
 		}
-		return issues;
+		return List.copyOf(issues);
 	}
 
 	private static List<Issue> unroutableTypes(NodeSpec node, GraphView view, List<EdgeSpec> outs) {
