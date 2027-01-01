@@ -56,12 +56,15 @@ their copyright, and its signatures stay in the repository with no outside servi
   request. The owner and the bots are exempt.
 - **Write access, but no pull request code**: the workflow runs on `pull_request_target`, so it can
   comment on a pull request from a fork; it never checks out or runs that pull request's code.
+  GitHub blocks that event in public repositories by default (here since 3 December 2026), so an
+  Actions policy of the repository has to allow it, for `cla.yml` alone.
 - **Off until the lawyer approves**: the job runs only when the repository variable `CLA_ENABLED`
   is `true`. Until then `CLA.md` says it is a draft, and outside pull requests wait.
 
 This ADR is accepted when the owner puts the agreement in force: a lawyer has reviewed `CLA.md`
 and settled its bracketed points (the date, section 4, an employer's agreement, the governing
-law), the `cla-signatures` branch exists, and `CLA_ENABLED` is set.
+law), the `cla-signatures` branch exists and holds an empty file of signatures, the Actions policy
+allows the workflow's events, and `CLA_ENABLED` is set.
 
 ### Consequences
 
