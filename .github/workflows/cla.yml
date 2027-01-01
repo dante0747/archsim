@@ -4,13 +4,17 @@ name: CLA
 # on their pull request. CLA Assistant Lite records each signature in the `cla-signatures` branch
 # and sets the pull request's "Contributor License Agreement" check.
 #
-# OFF until the owner turns it on, once a lawyer has approved CLA.md: create the branch
-# (`git push origin origin/main:refs/heads/cla-signatures`), then set the repository variable
-# CLA_ENABLED to true (Settings > Secrets and variables > Actions > Variables). Without the
-# variable, the job is skipped and uses no minutes.
+# OFF until the owner turns it on, once a lawyer has approved CLA.md:
+# 1. Create the branch: `git push origin origin/main:refs/heads/cla-signatures`.
+# 2. Add the file of signatures to it, signatures/version1/cla.json, holding
+#    `{"signedContributors": []}`. The action means to create it, but fails with "Status: 404".
+# 3. Set the repository variable CLA_ENABLED to true (Settings > Secrets and variables > Actions >
+#    Variables). Without the variable, the job is skipped and uses no minutes.
 #
 # pull_request_target runs with write access, so that a pull request from a fork can be commented
-# on: this workflow never checks out or runs the pull request's code.
+# on: this workflow never checks out or runs the pull request's code. GitHub blocks that event in
+# public repositories, and every run fails to start, unless an Actions policy (Settings > Actions >
+# Policies) allows it. The policy names this file alone and allows both events below.
 on:
   issue_comment:
     types: [created]
