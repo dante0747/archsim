@@ -47,7 +47,7 @@ export function useAddComponent() {
       const preset = findPreset(useEditor.getState().catalog, type, presetId);
       if (preset) addPresetNode(type, pos, preset);
       else addNode(type, pos);
-      window.setTimeout(() => void rf.fitView({ padding: 0.2, maxZoom: 1, duration: 250 }), 40);
+      window.setTimeout(() => void rf.fitView({ padding: "8.3%", maxZoom: 1, duration: 250 }), 40);
     },
     [rf, addNode, addPresetNode],
   );

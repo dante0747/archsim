@@ -80,6 +80,16 @@ async function waitForHydration(page: Page) {
 // Wide enough that the editor's top bar shows its theme picker.
 test.use({ viewport: { width: 1600, height: 900 } });
 
+test("the canvas is light for a reader who chose light on a computer set to dark", async ({ page, request }) => {
+  const url = await PAGES[1].path(request);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await arrive(page, "light");
+
+  await page.goto(url);
+
+  await expect(page.locator(".react-flow")).toHaveCSS("color-scheme", "light");
+});
+
 for (const { name, path } of PAGES) {
   for (const { theme, stored, who } of READERS) {
     test(`${name} is ${theme} ${who} before any script file has loaded`, async ({ page, request }) => {

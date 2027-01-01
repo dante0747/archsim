@@ -83,7 +83,7 @@ export function CanvasToolbar() {
         <ToolButton label="Zoom out" onClick={() => void rf.zoomOut({ duration: 150 })}>
           <Minus />
         </ToolButton>
-        <ToolButton label="Fit to screen" onClick={() => void rf.fitView({ padding: 0.15, maxZoom: 1, duration: 250 })}>
+        <ToolButton label="Fit to screen" onClick={() => void rf.fitView({ padding: "6.5%", maxZoom: 1, duration: 250 })}>
           <Maximize />
         </ToolButton>
         <ToolButton label="Zoom in" onClick={() => void rf.zoomIn({ duration: 150 })}>

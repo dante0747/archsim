@@ -3,8 +3,10 @@
  * file of the web app, React Flow's styles for the canvas, the design system (theme.css) and the
  * app's own classes below. The website loads site.css instead (ADR-0100).
  */
+/* React Flow's styles (the xyflow layer) come over Tailwind's reset and under its utilities. */
+@layer theme, base, xyflow, components, utilities;
 @import "tailwindcss";
-@import "@xyflow/react/dist/style.css";
+@import "@xyflow/react/style.css";
 @import "./theme.css";
 
 /* React Flow theming */

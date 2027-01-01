@@ -238,7 +238,7 @@ function useCommands(onShowShortcuts: () => void, onImport: () => void): Command
         },
       },
       { id: "layout", group: "Canvas", label: "Tidy up layout", shortcut: "Shift L", keywords: "auto layout arrange elk", icon: <LayoutGrid className={i} />, run: () => void ed().autoLayout() },
-      { id: "fit", group: "Canvas", label: "Fit to screen", keywords: "zoom view center", icon: <Maximize className={i} />, run: () => void rf.fitView({ padding: 0.15, maxZoom: 1, duration: 250 }) },
+      { id: "fit", group: "Canvas", label: "Fit to screen", keywords: "zoom view center", icon: <Maximize className={i} />, run: () => void rf.fitView({ padding: "6.5%", maxZoom: 1, duration: 250 }) },
       { id: "zin", group: "Canvas", label: "Zoom in", icon: <ZoomIn className={i} />, run: () => void rf.zoomIn({ duration: 150 }) },
       { id: "zout", group: "Canvas", label: "Zoom out", icon: <ZoomOut className={i} />, run: () => void rf.zoomOut({ duration: 150 }) },
       { id: "library", group: "Canvas", label: "Search parts", keywords: "library browse palette technology add", icon: <Library className={i} />, run: findParts },
