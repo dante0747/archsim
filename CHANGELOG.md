@@ -13,6 +13,12 @@ for when that version changes.
 - **The hosted demo.** app.archsim.io is offline, and "Try ArchSim" goes to the quick start, which
   runs ArchSim on your own machine with Docker.
 
+### Fixed
+
+- **One undo brings back a part deleted with the Delete key and its links.** It took two: the
+  first brought back the part without them. The key also left the sources of the part's settings
+  in the design, for a later part of the same ID to take on.
+
 ## [2.1.0] - 2026-12-14
 
 An architecture diagram becomes a starting design. The import reads a Mermaid flowchart or a C4
