@@ -10,6 +10,7 @@ import {
   type IsValidConnection,
   MarkerType,
   MiniMap,
+  type OnBeforeDelete,
   ReactFlow,
   useNodesInitialized,
   useReactFlow,
@@ -151,6 +152,7 @@ export function Canvas() {
   const onEdgesChange = useEditor((s) => s.onEdgesChange);
   const connect = useEditor((s) => s.connect);
   const addNode = useEditor((s) => s.addNode);
+  const deleteElements = useEditor((s) => s.deleteElements);
   const setRightTab = useEditor((s) => s.setRightTab);
   const layoutVersion = useEditor((s) => s.layoutVersion);
   const overlay = useRuns((s) => s.overlay);
@@ -264,6 +266,19 @@ export function Canvas() {
     if (!check.ok && !checkConnection(reversed(conn), s.nodes, s.edges, s.catalog).ok) toast.error("Cannot link these components", { description: check.reason });
   }, []);
 
+  // The Delete key deletes as the Delete buttons do, a part and its links in one undo step. Left to
+  // delete them itself, React Flow reports the links first and the part after, as two edits.
+  const onBeforeDelete: OnBeforeDelete<ArchNode, ArchEdge> = useCallback(
+    async ({ nodes, edges }) => {
+      deleteElements(
+        nodes.map((n) => n.id),
+        edges.map((e) => e.id),
+      );
+      return false;
+    },
+    [deleteElements],
+  );
+
   const onDrop = useCallback(
     (e: React.DragEvent) => {
       const raw = e.dataTransfer.getData(DND_MIME);
@@ -308,6 +323,7 @@ export function Canvas() {
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onConnectEnd={onConnectEnd}
+        onBeforeDelete={onBeforeDelete}
         onMoveStart={(e) => {
           if (e) userMoved.current = true;
         }}
