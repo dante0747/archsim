@@ -1,5 +1,7 @@
+import { NodeChangeset } from "@xyflow/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api } from "@/lib/api";
+import type { ArchNode } from "@/lib/document";
 import type { ArchitectureDocument, Catalog, Project } from "@/lib/types";
 import { useEditor } from "@/store/editor";
 import catalogJson from "@/test/fixtures/catalog.json";
@@ -90,11 +92,13 @@ describe("saving a design by itself", () => {
 
   it("saves a part being dragged once the drag has ended", async () => {
     const update = savesGoThrough();
+    const drag = (to: number, dragging: boolean) =>
+      useEditor.getState().onNodesChange(new NodeChangeset<ArchNode>([{ id: "api", type: "position", position: { x: to, y: to }, dragging }]));
 
-    useEditor.getState().onNodesChange([{ id: "api", type: "position", position: { x: 10, y: 10 }, dragging: true }]);
+    drag(10, true);
     await pass(AUTOSAVE_PAUSE_MS * 3);
     expect(update).not.toHaveBeenCalled();
-    useEditor.getState().onNodesChange([{ id: "api", type: "position", position: { x: 40, y: 40 }, dragging: false }]);
+    drag(40, false);
     await pass(AUTOSAVE_PAUSE_MS);
 
     expect(update).toHaveBeenCalledTimes(1);

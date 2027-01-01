@@ -1,8 +1,10 @@
+import { EdgeChangeset, NodeChangeset } from "@xyflow/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { expectedArrivals, rateAt } from "@/components/editor/WorkloadPanel";
 import catalogJson from "@/test/fixtures/catalog.json";
 import starterJson from "@/test/fixtures/starter.json";
 import { SCHEMA_VERSION } from "@/lib/document";
+import type { ArchEdge, ArchNode } from "@/lib/document";
 import type { ArchitectureDocument, Catalog, Project } from "@/lib/types";
 import { contentKey, useEditor } from "./editor";
 
@@ -95,6 +97,38 @@ describe("editor store", () => {
     const s = useEditor.getState();
     expect(s.nodes.some((n) => n.id === "cache")).toBe(false);
     expect(s.edges.some((e) => e.source === "cache" || e.target === "cache")).toBe(false);
+  });
+
+  it("moves a dragged part as one undoable edit", () => {
+    const from = api().position;
+    const drag = (x: number, dragging: boolean) =>
+      useEditor.getState().onNodesChange(new NodeChangeset<ArchNode>([{ id: "api", type: "position", position: { x, y: 10 }, dragging }]));
+
+    drag(10, true);
+    drag(20, true);
+    drag(30, false);
+
+    expect(api().position).toEqual({ x: 30, y: 10 });
+    expect(useEditor.getState().dirty).toBe(true);
+    useEditor.getState().undo();
+    expect(api().position).toEqual(from);
+  });
+
+  it("selects a part on the canvas without changing the design", () => {
+    useEditor.getState().onNodesChange(new NodeChangeset<ArchNode>([{ id: "api", type: "select", selected: true }]));
+
+    expect(api().selected).toBe(true);
+    expect(useEditor.getState().dirty).toBe(false);
+  });
+
+  it("deletes a link on the canvas as an undoable edit", () => {
+    const [link] = useEditor.getState().edges;
+
+    useEditor.getState().onEdgesChange(new EdgeChangeset<ArchEdge>([{ id: link.id, type: "remove" }]));
+
+    expect(useEditor.getState().edges).toHaveLength(3);
+    useEditor.getState().undo();
+    expect(useEditor.getState().edges).toHaveLength(4);
   });
 
   it("content key ignores layout but tracks config", () => {

@@ -200,13 +200,13 @@ export function useWorkflow() {
     if (!next) return;
     if (next.key === "empty") {
       ed.addNode("traffic_source", { x: 0, y: 0 });
-      window.setTimeout(() => void rf.fitView({ padding: 0.4, maxZoom: 1, duration: 250 }), 30);
+      window.setTimeout(() => void rf.fitView({ padding: "14.3%", maxZoom: 1, duration: 250 }), 30);
     } else if (next.key.startsWith("connect-clients:")) {
       const src = ed.nodes.find((n) => n.id === next.key.slice("connect-clients:".length));
       if (!src) return;
       const id = ed.addNode("service", freeSpot(ed.nodes, { x: src.position.x + STEP_X, y: src.position.y }));
       if (id) useEditor.getState().connect({ source: src.id, target: id, sourceHandle: null, targetHandle: null });
-      window.setTimeout(() => void rf.fitView({ padding: 0.4, maxZoom: 1, duration: 250 }), 30);
+      window.setTimeout(() => void rf.fitView({ padding: "14.3%", maxZoom: 1, duration: 250 }), 30);
     } else if (next.key.startsWith("err:")) {
       const err = ed.issues.find((i) => i.severity === "error");
       if (err) ed.select({ nodeId: err.nodeId ?? null, edgeId: err.edgeId ?? null });

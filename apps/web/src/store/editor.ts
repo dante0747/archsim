@@ -2,14 +2,7 @@
  * Editor state: the graph being edited, selection, undo/redo history and validation issues.
  * All updates are immutable, so history snapshots can share structure safely.
  */
-import {
-  applyEdgeChanges,
-  applyNodeChanges,
-  type Connection,
-  type EdgeChange,
-  type NodeChange,
-  type Viewport,
-} from "@xyflow/react";
+import type { Connection, EdgeChangeset, NodeChangeset, Viewport } from "@xyflow/react";
 import { create } from "zustand";
 import {
   type ArchEdge,
@@ -94,8 +87,8 @@ export interface EditorState extends GraphState {
   pushHistory: (key?: string) => void;
   undo: () => void;
   redo: () => void;
-  onNodesChange: (changes: NodeChange<ArchNode>[]) => void;
-  onEdgesChange: (changes: EdgeChange<ArchEdge>[]) => void;
+  onNodesChange: (changes: NodeChangeset<ArchNode>) => void;
+  onEdgesChange: (changes: EdgeChangeset<ArchEdge>) => void;
   connect: (conn: Connection) => { ok: boolean; reason?: string };
   addNode: (type: string, position: { x: number; y: number }) => string | null;
   /** Add a node configured from a technology preset (preset config merged over the defaults). */
@@ -269,23 +262,24 @@ export const useEditor = create<EditorState>()((set, get) => ({
 
   onNodesChange: (changes) => {
     const s = get();
-    const dragStart = changes.some((c) => c.type === "position" && c.dragging) && !s.dragging;
-    const dragEnd = changes.some((c) => c.type === "position" && c.dragging === false);
-    const removes = changes.some((c) => c.type === "remove");
+    const list = changes.toArray();
+    const dragStart = list.some((c) => c.type === "position" && c.dragging) && !s.dragging;
+    const dragEnd = list.some((c) => c.type === "position" && c.dragging === false);
+    const removes = list.some((c) => c.type === "remove");
     if (dragStart || removes) get().pushHistory();
-    const structural = changes.some((c) => c.type === "position" || c.type === "remove" || c.type === "add");
+    const structural = list.some((c) => c.type === "position" || c.type === "remove" || c.type === "add");
     set((st) => ({
-      nodes: applyNodeChanges(changes, st.nodes),
+      nodes: changes.applyTo(st.nodes),
       dragging: dragStart ? true : dragEnd ? false : st.dragging,
       dirty: st.dirty || structural,
     }));
   },
 
   onEdgesChange: (changes) => {
-    const removes = changes.some((c) => c.type === "remove");
+    const removes = changes.toArray().some((c) => c.type === "remove");
     if (removes) get().pushHistory("remove-edges");
     set((st) => ({
-      edges: applyEdgeChanges(changes, st.edges),
+      edges: changes.applyTo(st.edges),
       dirty: st.dirty || removes,
     }));
   },

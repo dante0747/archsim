@@ -13,7 +13,7 @@ import {
   ReactFlow,
   useNodesInitialized,
   useReactFlow,
-  useStore,
+  useViewportStore,
   ViewportPortal,
 } from "@xyflow/react";
 import { ArrowRight, Cable, MousePointerClick, Play } from "lucide-react";
@@ -162,7 +162,7 @@ export function Canvas() {
   const wrapRef = useRef<HTMLDivElement>(null);
   // How far out the canvas is zoomed, for part cards to keep small text readable (globals.css):
   // "mid" strengthens secondary text, "far" hides the fact rows. Changes only between bands.
-  const zoomBand = useStore((s) => (s.transform[2] >= 0.75 ? "near" : s.transform[2] >= 0.5 ? "mid" : "far"));
+  const zoomBand = useViewportStore((s) => (s.transform[2] >= 0.75 ? "near" : s.transform[2] >= 0.5 ? "mid" : "far"));
   const dark = useIsDark();
   const firstLayout = useRef(true);
   const nodesInitialized = useNodesInitialized();
@@ -323,7 +323,10 @@ export function Canvas() {
         snapGrid={[8, 8]}
         minZoom={0.2}
         maxZoom={2}
-        colorMode={dark ? "dark" : "light"}
+        // Without it React Flow follows the computer's theme when the page has no .dark class.
+        forceColorMode={dark ? "dark" : "light"}
+        // A selected link stays under the parts it passes.
+        elevateEdgesOnSelect={false}
         proOptions={{ hideAttribution: false }}
         aria-label="Architecture canvas"
       >
