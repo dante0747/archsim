@@ -127,8 +127,7 @@ You may use AI coding assistants. The repository gives them its rules:
   change is done, and the rules never bent.
 - [CLAUDE.md](CLAUDE.md) and `.claude/`, which Claude Code loads: the skills `java-conventions`,
   `test-first` and `conventional-commits`; the `java-reviewer` agent, which reviews a Java change
-  before it is committed; and the `site-critic` agent, which reviews archsim.io and the hosted demo
-  before a release.
+  before it is committed; and the `site-critic` agent, which reviews archsim.io before a release.
 
 What an assistant writes gets the same checks and review as anyone's, and:
 
