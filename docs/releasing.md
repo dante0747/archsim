@@ -19,10 +19,8 @@ version moves only when results change, in the pull request that changes them
    before the run is green; run the workflow again once it is.
 3. **First release only:** make both packages public on GitHub (the package's page > Package
    settings > Change visibility). GHCR makes new packages private.
-4. **Publish a GitHub release** for the tag once the images are out. With the repository variable
-   `DEMO_ENABLED` set, `.github/workflows/deploy-demo.yml` then moves the public demo to it over
-   SSH, unless it is a pre-release
-   ([upgrading a public server](deployment.md#10-upgrade-to-a-new-release)).
+4. **Publish a GitHub release** for the tag once the images are out. A public server moves to it by
+   hand ([upgrading a public server](deployment.md#10-upgrade-to-a-new-release)).
 
 The website deploys on every push to main that changes it, not on a release ([website](website.md)).
 

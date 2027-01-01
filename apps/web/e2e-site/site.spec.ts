@@ -126,8 +126,8 @@ test.describe("the browser bar's colour", () => {
   });
 });
 
-test.describe("the demo's privacy notice", () => {
-  test("is a footer link away, and says who runs the demo, how to reach them and what it keeps", async ({ page }) => {
+test.describe("the privacy notice", () => {
+  test("is a footer link away, and says who runs the site, how to reach them and what it keeps", async ({ page }) => {
     await page.goto("/accuracy/");
 
     await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
@@ -137,8 +137,8 @@ test.describe("the demo's privacy notice", () => {
     const main = page.getByRole("main");
     await expect(main).toContainText("Majid Abarghooei");
     await expect(main.getByRole("link", { name: "abarghooeimajid@gmail.com" }).first()).toHaveAttribute("href", "mailto:abarghooeimajid@gmail.com");
-    await expect(main).toContainText("deleted 24 hours after the sandbox starts");
-    await expect(main.getByRole("heading", { level: 2, name: "Having your data deleted" })).toBeVisible();
+    await expect(main).toContainText("This website keeps nothing about you");
+    await expect(main.getByRole("heading", { level: 2, name: "Who serves it" })).toBeVisible();
   });
 });
 

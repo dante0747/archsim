@@ -322,25 +322,6 @@ restarts nothing. Going back to an older release works only if the newer one bro
 (its worker refuses a database past its own schema): otherwise restore the backup taken before the
 upgrade.
 
-The project's own demo deploys from GitHub Actions instead (`.github/workflows/deploy-demo.yml`): on
-each published release that is not a pre-release, or by hand, it connects over SSH with a key
-whose only command is `update.sh`. To set it up, make a key pair, put its public half in the
-server user's `~/.ssh/authorized_keys` with a forced command, and give the workflow the rest:
-
-```text
-restrict,command="/home/<user>/archsim/deploy/update.sh" ssh-ed25519 AAAA... deploy-demo
-```
-
-| In GitHub | What it holds |
-| --- | --- |
-| Environment `demo`, secret `DEMO_SSH_KEY` | The key pair's private half (`ssh-keygen -t ed25519 -N '' -f deploy-demo`) |
-| Environment `demo`, secret `DEMO_HOST` | `<user>@<server address>` (the address, not a name behind Cloudflare) |
-| Environment `demo`, secret `DEMO_KNOWN_HOSTS` | `ssh-keyscan -t ed25519 <server address>`, checked against `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server |
-| Environment `demo`, deployment branches and tags | `main` and `v*` only, so that a run from another branch never gets the key |
-| Repository variable `DEMO_ENABLED` | `true`; until then the workflow is skipped |
-
-Publish a GitHub release once Release images has passed for its tag: the server pulls those images.
-
 ### 11. Backups and restore
 
 The `backup` service dumps the database every night at 03:00 UTC into the `backups` volume and keeps
