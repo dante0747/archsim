@@ -159,7 +159,7 @@ public final class RoundTrip {
 				}
 			}
 		}
-		return read;
+		return List.copyOf(read);
 	}
 
 	private static String call(EdgeSpec link) {

@@ -80,7 +80,7 @@ final class Speed {
 					+ " | " + ParityNumbers.seconds(row.get("python")) + " | " + ParityNumbers.seconds(row.get("java"))
 					+ " | " + ParityNumbers.times(row.get("speedUp")) + " | "
 					+ ParityNumbers.yes(row.get("sameResult").booleanValue()) + " |"));
-		return lines;
+		return List.copyOf(lines);
 	}
 
 	// "5 runs", or "each template's runs (3 to 5)" when they differ

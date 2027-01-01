@@ -138,7 +138,7 @@ final class PriceDiff {
 		List<String> lines = new ArrayList<>(List.of("Rates:", "", "| Rate | Before | After |", "|---|---:|---:|"));
 		lines.addAll(rows);
 		lines.add("");
-		return lines;
+		return List.copyOf(lines);
 	}
 
 	private static String rate(JsonNode rates, String name) {
@@ -156,7 +156,7 @@ final class PriceDiff {
 				"| Type | Before ($/h) | After ($/h) | Change |", TABLE_RULE));
 		sorted.stream().limit(TOP).forEach((move) -> lines.add(move.row()));
 		lines.add("");
-		return lines;
+		return List.copyOf(lines);
 	}
 
 	// what the two snapshots hold but their dates

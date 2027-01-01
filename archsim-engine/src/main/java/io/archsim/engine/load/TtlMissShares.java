@@ -1,5 +1,6 @@
 package io.archsim.engine.load;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,7 +65,7 @@ final class TtlMissShares {
 				shares.put(cache.id(), 1 - traffic(cache, cacheType, load, workload).hitRatio());
 			}
 		}
-		return shares;
+		return Collections.unmodifiableMap(shares);
 	}
 
 	private static List<NodeSpec> ttlCaches(Architecture architecture, ComponentSpec<?> cacheType) {

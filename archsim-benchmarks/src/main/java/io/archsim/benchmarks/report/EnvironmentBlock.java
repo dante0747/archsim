@@ -58,7 +58,7 @@ final class EnvironmentBlock {
 		List<String> lines = new ArrayList<>();
 		byMachine.forEach((machine, experiments) -> lines
 			.add("- CPU for " + Figures.andList(experiments) + ": " + machine + "."));
-		return lines;
+		return List.copyOf(lines);
 	}
 
 	private static String pinning(Map<String, JsonNode> environments, Cpusets cpusets) {

@@ -26,7 +26,7 @@ final class DynamicsFindings {
 		List<RunFinding> findings = new ArrayList<>(FaultFindings.of(run, series));
 		findings.addAll(ServiceFindings.of(run, series));
 		findings.addAll(QueueFindings.of(run.report()));
-		return findings;
+		return List.copyOf(findings);
 	}
 
 }

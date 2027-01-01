@@ -66,7 +66,7 @@ final class CommitMessage {
 			.filter((line) -> AI_TRAILER.matcher(line).lookingAt())
 			.forEach((line) -> problems
 				.add("remove the AI co-author trailer: " + PythonStr.repr(PythonStr.strip(line))));
-		return problems;
+		return List.copyOf(problems);
 	}
 
 	/**

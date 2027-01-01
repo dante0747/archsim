@@ -46,6 +46,15 @@ updates:
       - dependency-name: "org.yaml:snakeyaml"
       - dependency-name: "org.apache.httpcomponents.client5:httpclient5"
       - dependency-name: "org.slf4j:slf4j-nop"
+      # Spring Boot 4.2 brings Spring Framework 7.1, which marks RestTemplate for removal, a warning
+      # that fails the build, while Spring Security still takes nothing else for the sign-in's user
+      # services and token keys. springdoc 3.2.1 and later are built for Boot 4.2. Remove both rules
+      # once Spring Security takes a RestClient there. Until then springdoc gets no security updates
+      # and Spring Boot only those of 4.1; Dependabot's alerts still list them.
+      - dependency-name: "org.springframework.boot*"
+        versions: ["[4.2,)"]
+      - dependency-name: "org.springdoc:*"
+        versions: ["[3.2.1,)"]
       # The tests' PostgreSQL stays on the major the product runs, 16 (compose, CI, the hosted
       # kit, ADR-0033), and takes its minor releases with the group. Moving the product to a new
       # major is a decision of its own, with an upgrade path for existing databases: remove this
