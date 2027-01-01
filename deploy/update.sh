@@ -5,10 +5,9 @@
 #   deploy/update.sh v1.1.0    # a release's tag
 #   deploy/update.sh main      # the newest kit, which runs the newest release's images
 #
-# The demo's deploy workflow (.github/workflows/deploy-demo.yml) runs it over SSH as its key's
-# forced command, and the ref is then the command the workflow sent (SSH_ORIGINAL_COMMAND). When
-# the images cannot be pulled (a release whose images are not published yet, say), the kit goes
-# back to the commit it was on and nothing restarts.
+# An SSH key can have it as its forced command, and the ref is then the command sent over SSH
+# (SSH_ORIGINAL_COMMAND). When the images cannot be pulled (a release whose images are not
+# published yet, say), the kit goes back to the commit it was on and nothing restarts.
 set -eu
 
 # The services that mount a file of the kit: up leaves them on the copy they started with, so

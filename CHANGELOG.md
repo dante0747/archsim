@@ -8,6 +8,11 @@ for when that version changes.
 
 ## [Unreleased]
 
+### Removed
+
+- **The hosted demo.** app.archsim.io is offline, and "Try ArchSim" goes to the quick start, which
+  runs ArchSim on your own machine with Docker.
+
 ## [2.1.0] - 2026-12-14
 
 An architecture diagram becomes a starting design. The import reads a Mermaid flowchart or a C4

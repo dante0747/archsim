@@ -83,10 +83,11 @@ end-to-end tests still find it. `SITE_SCREENSHOTS=1 npm run e2e:site` also saves
 screenshots of the main pages under `apps/web/test-results/site/`. `npm run dev:site` and the app's
 `npm run dev` share `.next/dev`, so run one at a time.
 
-Set `ARCHSIM_SITE_DEMO_URL` to an https URL to send "Try ArchSim" to a hosted demo; without it,
-"Try ArchSim" goes to the home page's quick start. `e2e-site/home.spec.ts` checks the home page at
-eleven widths from 320 to 1,920 pixels: no sideways scrolling, the calls to action as drawn, the
-header, the phone's menu, the product tabs, the copy button and the images.
+"Try ArchSim" goes to the home page's quick start. To send it to a hosted demo instead, set
+`ARCHSIM_SITE_DEMO_URL` to an https URL (in the workflow, the repository variable of that name).
+`e2e-site/home.spec.ts` checks the home page at eleven widths from 320 to 1,920 pixels: no sideways
+scrolling, the calls to action as drawn, the header, the phone's menu, the product tabs, the copy
+button and the images.
 
 ## What search engines see
 
@@ -115,8 +116,7 @@ changelog and `NOTICE`), and on a push to main it also deploys it with GitHub's 
 by hand from the Actions tab on main rebuilds and deploys. CI's `Website (build, links, browsers)`
 job runs the same build and browser checks whenever a change touches what the site reads or
 deletes a file, and on every CI run started by hand, so a broken link fails before a change reaches
-main, not when main deploys ([ci.md](development.md#ci)). The repository variable
-`ARCHSIM_SITE_DEMO_URL` points "Try ArchSim" at the hosted demo.
+main, not when main deploys ([ci.md](development.md#ci)).
 
 The repository's settings, once: Pages' source is **GitHub Actions**, and its custom domain is
 `archsim.io` with HTTPS enforced. The export carries a `CNAME` file naming it. The domain's DNS
